@@ -1,0 +1,358 @@
+using System.Net;
+using DailyFinds;
+
+NSApplication.Init();
+NSApplication.SharedApplication.ActivationPolicy = NSApplicationActivationPolicy.Regular;
+NSApplication.SharedApplication.FinishLaunching();
+return MacTests.RunAll(args.FirstOrDefault() ?? Path.GetTempPath());
+
+namespace DailyFinds
+{
+    /// <summary>Nothing goes online in these tests.</summary>
+    internal sealed class NoWeb : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    internal static class MacTests
+    {
+        private static string pictures = "";
+
+        internal static int RunAll(string folder)
+        {
+            pictures = Directory.CreateDirectory(folder).FullName;
+            int failed = 0;
+            foreach (var (name, test) in new (string, Action)[]
+            {
+                (nameof(TodayIsListed), TodayIsListed), (nameof(EverythingHasAName), EverythingHasAName), (nameof(KeysWork), KeysWork), (nameof(FindsCanBeSavedAndRemoved), FindsCanBeSavedAndRemoved),
+                (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
+                (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
+                (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops)
+            })
+            {
+                try { test(); Console.WriteLine($"ok   {name}"); }
+                catch (Exception error) { failed++; Console.WriteLine($"FAIL {name}: {error}"); }
+            }
+            Console.WriteLine(failed == 0 ? "All Mac tests passed." : $"{failed} Mac tests failed.");
+            return failed == 0 ? 0 : 1;
+        }
+
+        // ---- Helpers ----
+
+        private static void True(bool value, string why) { if (!value) throw new InvalidOperationException(why); }
+        private static void Same<T>(T expected, T found) => True(EqualityComparer<T>.Default.Equals(expected, found), $"Expected: {expected}\nFound: {found}");
+        private static void Wait(double seconds = 0.1) => NSRunLoop.Main.RunUntil(NSDate.FromTimeIntervalSinceNow(seconds));
+
+        private static NSEvent Key(NSWindow window, string text, ushort code, NSEventModifierMask with = 0) =>
+            NSEvent.KeyEvent(NSEventType.KeyDown, CGPoint.Empty, with, NSProcessInfo.ProcessInfo.SystemUptime, window.WindowNumber, null!, text, text, false, code);
+
+        /// <summary>Presses a key the way the Mac hands it to a program: the menus first, then what has the focus.</summary>
+        private static void Press(NSWindow window, string text, ushort code, NSEventModifierMask with = 0)
+        {
+            var key = Key(window, text, code, with);
+            if (with == 0 || !NSApplication.SharedApplication.MainMenu!.PerformKeyEquivalent(key) && !window.PerformKeyEquivalent(key)) window.SendEvent(key);
+            Wait();
+        }
+
+        private static void Command(NSWindow window, string key, bool shift = false) => Press(window, key, 0, NSEventModifierMask.CommandKeyMask | (shift ? NSEventModifierMask.ShiftKeyMask : 0));
+
+        private static void Picture(NSWindow window, string name)
+        {
+            window.OrderFront(null);
+            window.DisplayIfNeeded();
+            Wait(0.3);
+            var view = window.ContentView!;
+            if (view.BitmapImageRepForCachingDisplayInRect(view.Bounds) is not { } image) return;
+            view.CacheDisplay(view.Bounds, image);
+            image.RepresentationUsingTypeProperties(NSBitmapImageFileType.Png, new NSDictionary())?.Save(Path.Combine(pictures, name + ".png"), true);
+        }
+
+        private sealed record App(TempFolder Folder, Services Services, MainWindow Main, List<string> Said, List<string> Opened, List<string> Copied) : IDisposable
+        {
+            public void Dispose() { Services.Close(); Main.Window.Close(); Folder.Dispose(); }
+        }
+
+        private static App Open(Action<Library>? before = null)
+        {
+            var folder = new TempFolder();
+            var services = new Services(folder.Path, new NoWeb());
+            services.Library.SaveChoices(Choices.Default with { Platforms = ["YouTube", "Spotify"] });
+            services.Library.AddDay(Sample.Day(services.Days.Today.ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "s", "Blue Song", "Anna"), Sample.Pick(PickKind.Artist, "a", "Bill", "Bill"), Sample.Pick(PickKind.Album, "l", "Long Album", "Carla")));
+            before?.Invoke(services.Library);
+            List<string> said = [], opened = [], copied = [];
+            var main = new MainWindow(services, (_, _) => { })
+            {
+                Speak = said.Add, OpenAddress = address => { opened.Add(address.AbsoluteUri); return true; }, Copy = copied.Add,
+                Tell = (title, text) => said.Add(title + ": " + text), Ask = (_, _, _) => true
+            };
+            main.Open();
+            main.GoToday();
+            Wait();
+            return new(folder, services, main, said, opened, copied);
+        }
+
+        /// <summary>Everything VoiceOver can reach, as "role: name", with its depth.</summary>
+        private static IEnumerable<(string Role, string Name, NSObject Part)> Parts(NSObject from)
+        {
+            var part = (INSAccessibility)from;
+            string role = part.AccessibilityRole ?? "";
+            string name = new[] { part.AccessibilityLabel, part.AccessibilityTitle, (part.AccessibilityTitleUIElement as NSTextField)?.StringValue, (part.AccessibilityValue as NSString)?.ToString() }.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? "";
+            if (part.AccessibilityElement) yield return (role, name, from);
+            foreach (var child in part.AccessibilityChildren ?? [])
+                if (child is INSAccessibility) foreach (var found in Parts(child)) yield return found;
+        }
+
+        private static void Named(NSWindow window, string title)
+        {
+            var parts = Parts(window.ContentView!).ToList();
+            Console.WriteLine($"-- {title}, as VoiceOver finds it");
+            foreach (var (role, name, _) in parts.Take(90)) Console.WriteLine($"   {role}: {name}");
+            string[] need = ["AXButton", "AXCheckBox", "AXPopUpButton", "AXTable", "AXTextField", "AXTextArea", "AXRadioButton"];
+            var bare = parts.Where(part => need.Contains(part.Role) && part.Name == "").Select(part => part.Role).ToList();
+            True(parts.Count > 5, title + " has nothing to find");
+            True(bare.Count == 0, $"{title} has parts without a name: {string.Join(", ", bare)}");
+        }
+
+        // ---- The main window ----
+
+        private static void TodayIsListed()
+        {
+            using var app = Open();
+            Same((nint)4, app.Main.Today.Table.RowCount);
+            True(app.Main.Today.Entries[0].Text.Contains("Blue Song", StringComparison.Ordinal), app.Main.Today.Entries[0].Text);
+            Same("Blue Song", app.Main.Today.Selected!.Pick!.Title);
+            True(app.Main.Today.Details.Contains("dream pop", StringComparison.Ordinal), app.Main.Today.Details);
+            True(app.Main.Window.FirstResponder == app.Main.Today.Table, "The list does not have the focus: " + app.Main.Window.FirstResponder);
+            Press(app.Main.Window, "\uF701", 125);
+            Same("Bill", app.Main.Today.Selected!.Pick!.Title);
+            Picture(app.Main.Window, "main");
+        }
+
+        private static void EverythingHasAName()
+        {
+            using var app = Open(library => library.SaveFinds([new(Sample.Pick(), new(2026, 12, 1), "note")]));
+            Named(app.Main.Window, "Today");
+            var words = Parts(app.Main.Today.Table).Select(part => part.Name).ToList();
+            True(words.Any(text => text.Contains("Blue Song", StringComparison.Ordinal)), "The song is not in the list for VoiceOver: " + string.Join(" / ", words));
+            Command(app.Main.Window, "2");
+            Named(app.Main.Window, "Finds");
+            Picture(app.Main.Window, "finds");
+            Command(app.Main.Window, "3");
+            Named(app.Main.Window, "History");
+            using var settings = new SettingsWindow(app.Services, app.Services.Library.Choices, false);
+            for (int page = 0; page < settings.Tabs.Count; page++)
+            {
+                settings.Tabs.SelectAt(page);
+                Picture(settings.Window, "settings-" + (page + 1));
+                Named(settings.Window, "Settings, " + settings.Tabs.Item(page).Label);
+            }
+            settings.Window.Close();
+        }
+
+        private static void KeysWork()
+        {
+            using var app = Open();
+            var window = app.Main.Window;
+            Command(window, "o");
+            Same(1, app.Opened.Count);
+            Same("Searching YouTube.", app.Main.Status);
+            Command(window, "p");
+            Same(2, app.Opened.Count);
+            Command(window, "C", true);
+            True(app.Copied.Single().Contains("Blue Song", StringComparison.Ordinal), app.Copied.Single());
+            Command(window, "2");
+            Same("Finds", app.Main.Current.Title);
+            Command(window, "3");
+            Same("History", app.Main.Current.Title);
+            Command(window, "1");
+            Same("Today", app.Main.Current.Title);
+            Command(window, "4");
+            True(app.Said[^1].StartsWith("Your music journey", StringComparison.Ordinal), app.Said[^1]);
+            Command(window, "f");
+            Same("Finds", app.Main.Current.Title);
+            True(window.FirstResponder is NSTextView, "The search field does not have the focus");
+            Command(window, "1");
+            // Return looks for a preview. Nothing is online here, so it says so, and the second Return opens the full song.
+            Press(window, "\r", 36);
+            for (int wait = 0; wait < 100 && !app.Main.Status.StartsWith("No preview", StringComparison.Ordinal) && !app.Main.Status.StartsWith("The preview", StringComparison.Ordinal); wait++) Wait();
+            Console.WriteLine("     Return said: " + app.Main.Status);
+            True(app.Main.Status != "" && app.Main.Previews.Id == null, "Still looking: " + app.Main.Status);
+        }
+
+        private static void FindsCanBeSavedAndRemoved()
+        {
+            using var app = Open();
+            app.Main.AskNote = (_, _) => "lovely";
+            Command(app.Main.Window, "s");
+            Same("Saved to Finds.", app.Said[^1]);
+            Same("lovely", app.Services.Library.Finds.Single().Note);
+            Command(app.Main.Window, "2");
+            Same("Blue Song", app.Main.Finds.Selected!.Pick!.Title);
+            Press(app.Main.Window, "\u007F", 51);
+            Same(0, app.Services.Library.Finds.Count);
+            Same("Removed.", app.Said[^1]);
+            True(app.Main.Finds.Entries[0].Text.StartsWith("Nothing is saved yet", StringComparison.Ordinal), app.Main.Finds.Entries[0].Text);
+        }
+
+        private static void AChangedRowKeepsThePlace()
+        {
+            using var app = Open(library => library.SaveFinds([new(Sample.Pick(id: "1", title: "One"), new(2026, 12, 1), ""), new(Sample.Pick(id: "2", title: "Two"), new(2026, 12, 2), ""), new(Sample.Pick(id: "3", title: "Three"), new(2026, 12, 3), "")]));
+            Command(app.Main.Window, "2");
+            app.Main.Finds.Select(1);
+            app.Services.Library.SaveFinds(app.Services.Library.Finds.Select(find => find.Pick.Id == "2" ? find with { Note = "new" } : find));
+            app.Main.ShowFinds();
+            Same("Two", app.Main.Finds.Selected!.Pick!.Title);
+            // A new one on top moves the row, not the reader.
+            app.Services.Library.SaveFinds(app.Services.Library.Finds.Append(new(Sample.Pick(id: "4", title: "Four"), new(2026, 12, 4), "")));
+            app.Main.ShowFinds();
+            Same("Two", app.Main.Finds.Selected!.Pick!.Title);
+        }
+
+        private static void AFriendsFindIsAdded()
+        {
+            using var app = Open();
+            app.Main.AskSend = (_, _, _) => ("Try this", "Shay");
+            Command(app.Main.Window, "F", true);
+            string message = app.Copied.Single();
+            app.Main.Paste = () => message;
+            Command(app.Main.Window, "V", true);
+            var find = app.Services.Library.Finds.Single();
+            Same("Shay", find.From);
+            Same("Try this", find.Note);
+            app.Main.Paste = () => "Hello";
+            Command(app.Main.Window, "V", true);
+            True(app.Said[^1].Contains("No find was found", StringComparison.Ordinal), app.Said[^1]);
+        }
+
+        private static void NeverAgainAsksHowFar()
+        {
+            using var app = Open();
+            app.Main.AskBlock = pick =>
+            {
+                var form = new Dialogs.NeverForm(pick);
+                Same(3, (int)form.What.ItemCount);
+                True(!form.Collaborations.Enabled, "Collaborations are only for artists");
+                form.Choose(BlockTarget.Artist);
+                form.Collaborations.State = NSCellStateValue.On;
+                return form.Chosen;
+            };
+            Command(app.Main.Window, "b");
+            var block = app.Services.Library.Blocks.Single();
+            Same(BlockTarget.Artist, block.Target);
+            True(block.Wider, "The box was not kept");
+            Same(4, app.Main.Today.Entries.Count);
+        }
+
+        private static void MenusForPicksAreFilled()
+        {
+            using var app = Open();
+            using var shops = new NSMenu();
+            app.Main.FillBuying(shops);
+            True(shops.Items.Length > 5 && shops.Items.All(item => item.Title != ""), "Too few shops");
+            using var platforms = new NSMenu();
+            app.Main.FillPlatforms(platforms);
+            True(platforms.Items.Length >= 2, "Too few platforms");
+            True(shops.Items.Concat(platforms.Items).All(item => !item.Title.Contains("&&", StringComparison.Ordinal)), "Windows menu marks are left");
+            app.Main.Donate();
+            Same("https://www.paypal.com/paypalme/shaysters", app.Opened.Single());
+            string help = MainWindow.KeyboardHelp;
+            True(!help.Contains("Ctrl", StringComparison.Ordinal), "Windows keys in the help");
+        }
+
+        // ---- Settings ----
+
+        private static void Click(NSObject window, string name)
+        {
+            var button = Parts(window).Select(part => part.Part is NSButtonCell cell ? cell.ControlView : part.Part).OfType<NSButton>().FirstOrDefault(button => button.Title == name) ?? throw new InvalidOperationException("No button called " + name);
+            button.PerformClick(button);
+            Wait(0.05);
+        }
+
+        private static void SettingsCanBeChanged()
+        {
+            using var app = Open();
+            using var settings = new SettingsWindow(app.Services, app.Services.Library.Choices, false) { OfferLogin = () => true };
+            settings.Window.OrderFront(null);
+            Click(settings.Window.ContentView!, "An album");
+            settings.Tabs.SelectAt(3);
+            Click(settings.Window.ContentView!, "Before 1950");
+            settings.Tabs.SelectAt(5);
+            Click(settings.Window.ContentView!, "YouTube");
+            settings.Tabs.SelectAt(6);
+            Click(settings.Window.ContentView!, "Show a notification when the day's new picks come");
+            var result = settings.Result;
+            Same("Song,Artist", string.Join(",", result.Kinds));
+            True(!result.Eras.Contains(0) && result.Eras.Contains(1950), "The era was not kept");
+            Same("Spotify", result.DefaultPlatform);
+            True(result.Notify && result.StartWithWindows, "The notification was not kept");
+            True(result.AllGenres && result.AllCountries, "Every genre should still be ticked");
+            Same(0, SettingsWindow.Wrapped(6, false, 7));
+            Same(6, SettingsWindow.Wrapped(0, true, 7));
+            settings.Window.Close();
+        }
+
+        private static void SettingsRefuseNothing()
+        {
+            using var app = Open();
+            string? refused = null;
+            using var settings = new SettingsWindow(app.Services, app.Services.Library.Choices, false) { Refuse = text => refused = text };
+            settings.Tabs.SelectAt(1);
+            settings.Window.OrderFront(null);
+            Click(settings.Window.ContentView!, "Untick All Genres");
+            settings.Tabs.SelectAt(4);
+            settings.Accept();
+            Same("Choose at least one genre.", refused);
+            Same((nint)1, settings.Tabs.IndexOf(settings.Tabs.Selected));
+            settings.Window.Close();
+        }
+
+        private static void LongListsCanBeSearchedAndTicked()
+        {
+            using var app = Open();
+            using var settings = new SettingsWindow(app.Services, app.Services.Library.Choices with { AllGenres = false, GenreIds = [] }, false);
+            settings.Tabs.SelectAt(1);
+            settings.Window.OrderFront(null);
+            var said = new List<string>();
+            settings.Genres.Speak = said.Add;
+            settings.Genres.Search("shoegaze");
+            Same("shoegaze", settings.Genres.Shown[0].Item.Name.ToLowerInvariant());
+            settings.Window.MakeFirstResponder(settings.Genres.Table);
+            Press(settings.Window, " ", 49);
+            True(said.Single().StartsWith("Ticked.", StringComparison.Ordinal), said.Single());
+            True(settings.Result.GenreIds.Contains(settings.Genres.Shown[0].Item.Id), "The genre was not kept");
+            Same((nint)0, settings.Genres.Table.SelectedRow);
+            Press(settings.Window, " ", 49);
+            Same(0, settings.Result.GenreIds.Count);
+            settings.Window.Close();
+        }
+
+        private static void TheNeverAgainListCanBeEmptied()
+        {
+            using var folder = new TempFolder();
+            var library = new Library(folder.Path);
+            library.SaveBlocks([new(BlockTarget.Artist, "1", "One"), new(BlockTarget.Genre, "2", "Two")]);
+            var list = new BlockedWindow(library);
+            Same((nint)2, list.Table.RowCount);
+            list.Remove();
+            Same("Two", library.Blocks.Single().Name);
+            list.Remove();
+            Same(0, library.Blocks.Count);
+            Same((nint)1, list.Table.RowCount);
+        }
+
+        /// <summary>A second of silence, so nothing is heard.</summary>
+        private static void ASoundPlaysAndStops()
+        {
+            using var sound = new MemoryStream();
+            using var write = new BinaryWriter(sound);
+            const int rate = 8000;
+            write.Write("RIFF"u8); write.Write(36 + rate); write.Write("WAVEfmt "u8); write.Write(16); write.Write((short)1); write.Write((short)1);
+            write.Write(rate); write.Write(rate); write.Write((short)1); write.Write((short)8); write.Write("data"u8); write.Write(rate);
+            write.Write(Enumerable.Repeat((byte)128, rate).ToArray());
+            var player = AVFoundation.AVAudioPlayer.FromData(NSData.FromArray(sound.ToArray()), out var error);
+            True(player != null && error == null, "The sound could not be read: " + error);
+            Console.WriteLine("     Playing works here: " + player!.Play());
+            player.Stop();
+        }
+    }
+}

@@ -27,7 +27,7 @@ public sealed class MainActivity : Screen
     private readonly List<(Button Button, Func<string> Text)> settings = [];
     private bool wasMissing, ticking, damageTold;
     private long tried, nextCheck;
-    private AndroidOffer? offered;
+    private GitHubOffer? offered;
     private Version? told;
     private (int Code, Android.Net.Uri Place)? exporting;
 
@@ -423,7 +423,7 @@ public sealed class MainActivity : Screen
         // Once a day, or sooner when GitHub could not be reached.
         nextCheck = now + (long)TimeSpan.FromDays(1).TotalMilliseconds;
         if (asked) Say("Checking for updates.");
-        AndroidOffer? offer;
+        GitHubOffer? offer;
         try { offer = await App.CheckUpdate(); }
         catch (SourceException)
         {

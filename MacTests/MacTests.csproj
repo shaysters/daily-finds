@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Opens the real windows on a Mac, uses them with the keyboard, and reads what VoiceOver would find. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-macos</TargetFramework>
+    <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <ApplicationId>io.github.shaysters.dailyfinds.tests</ApplicationId>
+    <CreatePackage>false</CreatePackage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <Compile Include="../Mac/*.cs" Exclude="../Mac/Program.cs" LinkBase="Mac" />
+    <Compile Include="../Tests/Sample.cs" />
+    <Using Include="AppKit" />
+    <Using Include="Foundation" />
+    <Using Include="CoreGraphics" />
+    <Using Include="ObjCRuntime" />
+  </ItemGroup>
+</Project>
