@@ -32,7 +32,8 @@ internal sealed class TickPage
     {
         this.many = many;
         this.model = model;
-        search = new() { PlaceholderString = "Search " + many, AccessibilityLabel = "Search " + many };
+        search = new() { PlaceholderString = "Search " + many };
+        Ui.Name(search, "Search " + many);
         search.WidthAnchor.ConstraintEqualTo(260).Active = true;
         search.Changed += (_, _) => Show();
         // Without this, Return in the search would press Save.

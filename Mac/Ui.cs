@@ -9,7 +9,12 @@ internal static class Ui
     internal static string Plain(string text) => text.Replace("&", "");
 
     /// <summary>What VoiceOver calls it.</summary>
-    internal static void Name(NSView view, string name) => ((INSAccessibility)view).AccessibilityLabel = name;
+    internal static void Name(NSView view, string name)
+    {
+        ((INSAccessibility)view).AccessibilityLabel = name;
+        // For text fields and buttons, VoiceOver is told by the cell inside.
+        if (view is NSControl { Cell: { } cell }) ((INSAccessibility)cell).AccessibilityLabel = name;
+    }
 
     internal static NSStackView Column(params NSView[] parts)
     {

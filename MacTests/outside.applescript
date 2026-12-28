@@ -1,19 +1,19 @@
 -- Reads the windows of Daily Finds from outside, through the Mac's accessibility service, which VoiceOver also uses.
-on named(part)
+on described(thing)
 	tell application "System Events"
-		set said to role of part
+		set said to role of thing
 		try
-			set said to said & " | " & (description of part)
+			set said to said & " | " & (description of thing)
 		end try
 		try
-			if (title of part) is not missing value then set said to said & " | title: " & (title of part)
+			if (title of thing) is not missing value then set said to said & " | title: " & (title of thing)
 		end try
 		try
-			if (value of part) is not missing value then set said to said & " | value: " & (value of part as text)
+			if (value of thing) is not missing value then set said to said & " | value: " & (value of thing as text)
 		end try
 	end tell
 	return said
-end named
+end described
 
 on run arguments
 	set found to ""
@@ -26,10 +26,10 @@ on run arguments
 			click (first radio button of pages whose title is (item 1 of arguments))
 			delay 1
 		end if
-		set found to "Focus: " & my named(value of attribute "AXFocusedUIElement" of app_) & linefeed
+		set found to "Focus: " & my described(value of attribute "AXFocusedUIElement" of app_) & linefeed
 		set most to 0
-		repeat with part in (entire contents of window 1 of app_)
-			set found to found & "   " & my named(part) & linefeed
+		repeat with thing in (entire contents of window 1 of app_)
+			set found to found & "   " & my described(thing) & linefeed
 			set most to most + 1
 			if most > 60 then exit repeat
 		end repeat

@@ -11,7 +11,7 @@ internal sealed class MainWindow
     private readonly Action<Choices, Choices> applied;
     private readonly NSTabView tabs = new();
     private readonly NSTextField status = Ui.Note("", 700);
-    private readonly NSSearchField search = new() { PlaceholderString = "Search finds", AccessibilityLabel = "Search finds" };
+    private readonly NSSearchField search = new() { PlaceholderString = "Search finds" };
     private readonly NSPopUpButton kind;
     private readonly NSTextField streak = Ui.Label("");
     private readonly List<Menus.Filler> fillers = [];
@@ -50,6 +50,7 @@ internal sealed class MainWindow
         Window.WillClose += (_, _) => Previews.Stop();
 
         var kinds = Ui.Choice<PickKind?>("Show", [(null, "Everything"), (PickKind.Song, "Songs"), (PickKind.Artist, "Artists"), (PickKind.Album, "Albums")], null, _ => ShowFinds(), out kind);
+        Ui.Name(search, "Search finds");
         search.WidthAnchor.ConstraintEqualTo(240).Active = true;
         search.Changed += (_, _) => ShowFinds();
         search.SendsWholeSearchString = true;

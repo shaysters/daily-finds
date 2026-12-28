@@ -5,7 +5,8 @@ internal static class Dialogs
 {
     private static NSTextField Field(string name, string text)
     {
-        var field = new NSTextField { StringValue = text, AccessibilityLabel = name };
+        var field = new NSTextField { StringValue = text };
+        Ui.Name(field, name);
         field.WidthAnchor.ConstraintEqualTo(380).Active = true;
         return field;
     }
