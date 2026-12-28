@@ -60,9 +60,21 @@ jobs:
         run: |
           mkdir -p pictures
           open "pack/Daily Finds.app"
-          sleep 12
+          sleep 10
           screencapture -x pictures/first-start.png || true
           pgrep -fl "Daily Finds.app/Contents/MacOS" || { echo "error: the app did not stay open"; ls ~/Library/Logs/DiagnosticReports; exit 1; }
+          pkill -f "Daily Finds.app/Contents/MacOS"
+      - name: Let the packed app find real music
+        if: always()
+        run: |
+          folder="$PWD/music"; mkdir -p "$folder"
+          cp MacTests/Choices.json "$folder/"
+          open --env DAILYFINDS_FOLDER="$folder" "pack/Daily Finds.app"
+          for wait in $(seq 18); do sleep 5; [ "$(grep -o '"Kind"' "$folder/Days.json" 2>/dev/null | wc -l)" -ge 4 ] && break; done
+          screencapture -x pictures/real-music.png || true
+          ls -la "$folder"
+          pkill -f "Daily Finds.app/Contents/MacOS" || true
+          [ -s "$folder/Days.json" ] || { echo "error: no picks were saved"; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
