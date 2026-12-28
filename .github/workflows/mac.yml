@@ -19,8 +19,8 @@ jobs:
         run: |
           dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
           dotnet --version
-          # This version of the Mac parts belongs to Xcode 26.5.
-          sudo xcode-select -s /Applications/Xcode_26.5.app
+          # This version of the Mac parts belongs to Xcode 26.6.
+          sudo xcode-select -s /Applications/Xcode_26.6.app
           echo '{"microsoft.net.sdk.macos":"26.5.10318/10.0.100"}' > rollback.json
           sudo dotnet workload install macos --from-rollback-file rollback.json
           dotnet workload list
