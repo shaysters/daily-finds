@@ -1,7 +1,5 @@
 namespace DailyFinds;
 
-internal sealed record TickItem(string Id, string Name, string Group, IReadOnlyList<string> ParentIds, int Size);
-
 /// <summary>Takes Enter and Down for itself. Otherwise Enter would press the window's OK button.</summary>
 internal sealed class SearchBox : TextBox
 {
@@ -27,10 +25,10 @@ internal sealed class TickTree : UserControl
     internal TreeView Tree { get; } = new() { CheckBoxes = true, HideSelection = false };
 
     internal static TickTree Of(GenreCatalogue genres, bool all, IReadOnlySet<string> chosen) => new("Genres", "genre", genres.Families,
-        [.. genres.All.Select(genre => new TickItem(genre.Id, genre.Name, genre.Family, genre.ParentIds, genre.Size))], text => genres.Find(text)?.Id, all, chosen);
+        TickModel.Items(genres), text => genres.Find(text)?.Id, all, chosen);
 
     internal static TickTree Of(CountryCatalogue countries, bool all, IReadOnlySet<string> chosen) => new("Countries", "country", countries.Regions,
-        [.. countries.All.Select(country => new TickItem(country.Code, country.Name, country.Region, country.Areas == null ? [] : [Country.Whole(country.Code)], country.Size))],
+        TickModel.Items(countries),
         text => countries.All.FirstOrDefault(country => Names.Key(country.Name) == Names.Key(text))?.Code, all, chosen);
 
     private TickTree(string name, string one, IReadOnlyList<string> groups, IReadOnlyList<TickItem> items, Func<string, string?> find, bool all, IReadOnlySet<string> chosen)
@@ -66,12 +64,8 @@ internal sealed class TickTree : UserControl
         Tree.BeginUpdate();
         foreach (string family in groups)
         {
-            var members = items.Where(item => item.Group == family).OrderBy(genre => genre.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
-            var inside = members.Select(genre => genre.Id).ToHashSet();
-            var above = new Dictionary<string, string>();
-            foreach (var genre in members)
-                foreach (string parent in genre.ParentIds.Where(inside.Contains))
-                    if (!Reaches(above, parent, genre.Id)) { above[genre.Id] = parent; break; }
+            var members = TickModel.Members(items, family);
+            var above = TickModel.Above(members);
             var root = new TreeNode(family) { Name = family };
             foreach (var genre in members) nodes[genre.Id] = new(genre.Name) { Tag = genre };
             foreach (var genre in members) (above.TryGetValue(genre.Id, out string? parent) ? nodes[parent] : root).Nodes.Add(nodes[genre.Id]);
@@ -79,12 +73,6 @@ internal sealed class TickTree : UserControl
         }
         Tree.EndUpdate();
         if (Tree.Nodes.Count > 0) Tree.SelectedNode = Tree.Nodes[0];
-    }
-
-    private static bool Reaches(Dictionary<string, string> above, string from, string target)
-    {
-        for (string? at = from; at != null; at = above.GetValueOrDefault(at)) if (at == target) return true;
-        return false;
     }
 
     internal bool Find(string text)
@@ -135,7 +123,7 @@ internal sealed class TickTree : UserControl
         bool before = working;
         working = true;
         family.Checked = on == below.Length;
-        family.Text = $"{family.Name}, {(on == below.Length ? "all" : on == 0 ? "none" : on)} of {below.Length}";
+        family.Text = TickModel.CountText(family.Name, on, below.Length);
         working = before;
     }
 

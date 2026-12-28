@@ -5,8 +5,15 @@ namespace DailyFinds;
 /// <summary>What is known about an artist. For a person, Began is the year of birth. Text is a short description, and Deezer the address of their page there.</summary>
 public sealed record ArtistAbout(string Id, string? Type, string? From, int? Began, int? Ended, string? Text, DateOnly Checked, string? Deezer = null)
 {
-    /// <summary>For example: About Example: Group from Ghana, active since 1979. A short description.</summary>
-    public string Line(string name)
+    /// <summary>For example: About Example: Group from Ghana, active since 1979. A short description. Null when the pick's row says it all already.</summary>
+    public string? Line(Pick pick)
+    {
+        bool since = pick.Kind == PickKind.Artist && Type != "Person" && Began == pick.Year && Ended == null;
+        var fresh = this with { From = From == pick.CountryName ? null : From, Began = since ? null : Began };
+        return fresh is { From: null, Began: null, Ended: null, Text: null or "" } ? null : fresh.Line(pick.MainArtist ?? pick.ArtistName);
+    }
+
+    internal string Line(string name)
     {
         string? noun = Type switch { "Person" => "Artist", "Group" or "Orchestra" or "Choir" => Type, _ => null };
         string? years = (Type == "Person", Began, Ended) switch

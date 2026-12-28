@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1 - 2026-12-28
+
+- The details of a pick only say what its line in the list does not. They no longer repeat the country or genre, or say that something is not explicit or has no genre. Picks you already have are tidied too.
+- Donate to shaysters, in the Help menu.
+
+## Android 0.9.0 - 2026-12-28
+
+The first Android version, for Android 8 and newer.
+
+- The same picks, choices, previews, finds, history, music journey and AI warnings as on Windows.
+- Made from Android's own lists and buttons for TalkBack. Everything a pick can do is on its page, and in TalkBack's actions menu.
+- Finds from friends work between Windows and Android.
+
 ## 1.0.0 - 2026-12-28
 
 The first public version.

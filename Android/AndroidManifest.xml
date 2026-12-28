@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <!-- The back key can stay on a settings page that still needs a choice. -->
+  <application android:label="Daily Finds" android:icon="@mipmap/icon" android:theme="@style/Main" android:allowBackup="false" android:supportsRtl="true" android:enableOnBackInvokedCallback="false" />
+</manifest>

@@ -27,7 +27,11 @@ public sealed record Prepared(string Fingerprint, DayPicks Day);
 public sealed record Find(Pick Pick, DateOnly Found, string Note, string? From = null);
 
 /// <summary>Wider adds collaborations for an artist, or subgenres for a genre. ListedUnder adds music found through other genres.</summary>
-public sealed record Block(BlockTarget Target, string Id, string Name, bool Wider = false, bool ListedUnder = false);
+public sealed record Block(BlockTarget Target, string Id, string Name, bool Wider = false, bool ListedUnder = false)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Text => $"{Target}: {Name}{(Wider ? Target == BlockTarget.Genre ? ", with subgenres" : ", with collaborations" : "")}{(ListedUnder ? ", and music listed under it" : "")}";
+}
 
 public sealed record Choices(IReadOnlyList<PickKind> Kinds, bool AllGenres, ImmutableHashSet<string> GenreIds,
     ImmutableHashSet<int> Eras, Popularity Popularity, LyricsChoice Lyrics, ImmutableHashSet<DayOfWeek> SurpriseOn,
@@ -41,6 +45,15 @@ public sealed record Choices(IReadOnlyList<PickKind> Kinds, bool AllGenres, Immu
 
     public static Choices Default { get; } = new([PickKind.Song, PickKind.Artist, PickKind.Album], true, [], [.. EveryEra],
         Popularity.Balanced, LyricsChoice.Any, [], true, [], true, false, ["YouTube"], "YouTube", true, false, false, AppearanceMode.System);
+
+    /// <summary>What still needs choosing before anything can be found, or null.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Problem =>
+        Kinds.Count == 0 ? "Choose at least one of song, artist or album." :
+        !AllGenres && GenreIds.IsEmpty ? "Choose at least one genre." :
+        !AllCountries && CountryCodes.IsEmpty ? "Choose at least one country." :
+        Eras.IsEmpty ? "Choose at least one era." :
+        Platforms.Count == 0 ? "Choose at least one platform." : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool AllEras => EveryEra.All(Eras.Contains);

@@ -1,18 +1,19 @@
 # Daily Finds
 
-Daily Finds is a Windows app for discovering music. Each day it gives you a song, an artist and an album, from any genre, any country and any era. You get what the day gives you: once the picks appear, nothing changes them. Save the ones you like and come back to them later.
+Daily Finds is an app for discovering music, for Windows and Android. Each day it gives you a song, an artist and an album, from any genre, any country and any era. You get what the day gives you: once the picks appear, nothing changes them. Save the ones you like and come back to them later.
 
-It is made to be used with a keyboard and a screen reader. It needs no account.
+It is made to be used with a screen reader, and on Windows with only the keyboard. It needs no account.
 
-- [Download the newest version](https://github.com/shaysters/daily-finds/releases/latest)
+- [Download the newest version for Windows](https://github.com/shaysters/daily-finds/releases/latest)
+- [Download for Android](https://github.com/shaysters/daily-finds/releases): the file ending in `.apk`, under the newest version with "Android" in its name
 - [Donate to shaysters with PayPal](https://www.paypal.com/paypalme/shaysters)
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit.
+- Windows 10 or 11, 64-bit, or Android 8 or newer.
 - An internet connection.
 
-## Starting
+## Starting on Windows
 
 1. Download the file ending in `.zip` from the [newest version](https://github.com/shaysters/daily-finds/releases/latest). The two small files next to it are only for the updater.
 2. Extract the whole zip into a new folder somewhere you can write to, such as Documents. The app does not work from inside the zip.
@@ -23,7 +24,20 @@ The first picks can take a minute or two, because the free music databases are o
 
 Your settings and finds are kept in the `User` folder next to the app. An update leaves that folder alone. If you download a new version by hand, copy the folder across. To uninstall, turn off "Start with Windows" in Settings if you used it, then delete the app's folder.
 
+## On Android
+
+There is a first version for phones and tablets with Android 8 or newer. It does what the Windows app does, and is made to be used with TalkBack.
+
+To install it, download the `.apk` file on your phone and open it. Android asks you to allow installs from the app you opened it with, and may warn that it does not know the developer.
+
+- The app has four tabs at the bottom: Today, Finds, History and Settings.
+- Double-tap a pick to open its page, with everything you can do with it. The same things are in TalkBack's actions menu while you are on the pick in a list.
+- Finds are kept on each device. "Send to a friend" also works to send a find to your own other device.
+- The app can tell you when there is a new version, but you download and install it yourself.
+
 ## Keys
+
+These are the keys of the Windows app.
 
 | Key | What it does |
 |---|---|
@@ -105,7 +119,7 @@ Versions before 1.0.0 cannot update themselves. Close the app and copy the new f
 
 ## Privacy
 
-Your choices, finds and history stay on your computer. To find music, the app sends genres, countries, dates and music names to the services below, and nothing about you. Checking for updates asks GitHub for the list of versions.
+Your choices, finds and history stay on your computer or phone. To find music, the app sends genres, countries, dates and music names to the services below, and nothing about you. Checking for updates asks GitHub for the list of versions.
 
 ## Credits
 

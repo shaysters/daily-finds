@@ -18,6 +18,7 @@ internal sealed class MainForm : AppearanceForm
     private const int TicksBetweenTries = 20;
 
     private readonly AppServices app;
+    private readonly PickLists lists;
     private readonly CancellationTokenSource closing = new();
     private readonly System.Windows.Forms.Timer clock = new() { Interval = 30_000 };
     private readonly ToolStripMenuItem openOn = new("Open o&n"), contextBuy = new("Suppor&t the artist");
@@ -61,6 +62,7 @@ internal sealed class MainForm : AppearanceForm
     internal MainForm(AppServices app, bool startHidden = false)
     {
         this.app = app;
+        lists = new(app.Library);
         this.startHidden = startHidden;
         Text = AppInfo.Name;
         ClientSize = new(780, 560);
@@ -126,7 +128,7 @@ internal sealed class MainForm : AppearanceForm
             MenuCommand.Create("&Your music journey...", ShowJourney, Keys.Control | Keys.D4, "Ctrl+4"),
             MenuCommand.Create("&Search finds", () => { Go(Finds); FindSearch.Focus(); FindSearch.SelectAll(); }, Keys.Control | Keys.F)]);
         var help = new ToolStripMenuItem("&Help");
-        help.DropDownItems.AddRange([MenuCommand.Create("&Keyboard commands", () => ShowText("Keyboard commands", KeyboardHelp)), MenuCommand.Create("&Check for updates...", () => _ = CheckForUpdates(Asked.ByUser)), MenuCommand.Create("&About", () => ShowText("About " + AppInfo.Name, AppInfo.About))]);
+        help.DropDownItems.AddRange([MenuCommand.Create("&Keyboard commands", () => ShowText("Keyboard commands", KeyboardHelp)), MenuCommand.Create("&Check for updates...", () => _ = CheckForUpdates(Asked.ByUser)), MenuCommand.Create("&" + AppInfo.DonateText, Donate), MenuCommand.Create("&About", () => ShowText("About " + AppInfo.Name, AppInfo.About))]);
         MainMenuStrip = new MenuStrip { Items = { file, pick, view, help } };
 
         rowMenu.Items.AddRange(PickCommands(false));
@@ -160,7 +162,7 @@ internal sealed class MainForm : AppearanceForm
             menu.DropDownItems.Add(MenuCommand.Create(Entry?.Pick is { } pick ? Platforms.For(platform, Linked(pick)).Label : platform, () => Open(platform)));
         if (Entry?.Pick is not { } chosen) return;
         foreach (var link in Platforms.Others(app.Library.Choices, Linked(chosen), PagesOf(chosen)))
-            menu.DropDownItems.Add(MenuCommand.Create(link.Label.Replace("&", "&&"), () => OpenLink(link, "Opened " + (link.Label.StartsWith("Artist", StringComparison.Ordinal) ? "the a" + link.Label[1..] : link.Label["Open ".Length..]) + ".")));
+            menu.DropDownItems.Add(MenuCommand.Create(link.Label.Replace("&", "&&"), () => OpenLink(link, lists.OpenedText(link))));
     }
 
     internal const string KeyboardHelp = """
@@ -366,19 +368,7 @@ internal sealed class MainForm : AppearanceForm
         if (trouble != null) Report(trouble);
     }
 
-    private string RowText(Pick pick, string? label = null) => ShareText.Row(pick, label, AiMusic.Of(pick, app.Library));
-    private string DetailsText(Pick pick) => ShareText.Details(pick, AiMusic.Of(pick, app.Library));
-
-    private PickEntry[] Rows(DayPicks? day, DateOnly date)
-    {
-        var rows = (day?.Wanted ?? app.Library.Choices.Kinds).Order().Select(kind => day?.Picks.FirstOrDefault(pick => pick.Kind == kind) is { } pick
-            ? new PickEntry(RowText(pick), date, pick, Details: DetailsText(pick))
-            : new PickEntry($"{kind}: still looking", date, null, Details: "This row fills in by itself as soon as something is found.")).ToList();
-        rows.Add(day?.OnThisDay is { } old ? new(RowText(old, "On this day"), date, old, true, Details: DetailsText(old))
-            : day?.OnThisDayDone == true ? new("On this day: no album found for this date", date, null, true)
-            : new("On this day: still looking", date, null, true));
-        return [.. rows];
-    }
+    private PickEntry[] Rows(DayPicks? day, DateOnly date) => [.. lists.Today(day, date)];
 
     // ---- Views ----
 
@@ -395,26 +385,14 @@ internal sealed class MainForm : AppearanceForm
         Go(Today);
     }
 
-    internal void ShowFinds()
-    {
-        string words = Names.Key(FindSearch.Text);
-        bool all = string.IsNullOrWhiteSpace(FindSearch.Text);
-        PickEntry[] rows = [.. app.Library.Finds.Reverse().Where(find => FindKind.SelectedIndex <= 0 || (int)find.Pick.Kind == FindKind.SelectedIndex - 1)
-            .Where(find => all || Names.Key($"{find.Pick.Title} {find.Pick.ArtistName} {find.Pick.GenreName} {find.Note} {find.From} {string.Join(' ', PagesOf(find.Pick)?.Names ?? [])}").Contains(words, StringComparison.Ordinal))
-            .Select(find => new PickEntry(RowText(find.Pick) + (find.From == null ? "" : ", from " + find.From) + (find.Note == "" ? "" : ", note: " + find.Note), find.Found, find.Pick, Find: find,
-                Details: $"{(find.From == null ? "Found" : "Added")} on {find.Found:D}.\r\n{(find.Note == "" ? "" : $"Note: {find.Note}\r\n")}{DetailsText(find.Pick)}"))];
-        Finds.ShowRows(rows.Length > 0 ? rows : [new(app.Library.Finds.Count == 0 ? "Nothing is saved yet. Press Ctrl+S on a pick to save it." : "No finds match.", default, null)]);
-    }
+    internal void ShowFinds() =>
+        Finds.ShowRows(lists.Finds(FindSearch.Text, FindKind.SelectedIndex <= 0 ? null : (PickKind)(FindKind.SelectedIndex - 1), "Nothing is saved yet. Press Ctrl+S on a pick to save it."));
 
     internal void ShowHistory()
     {
         StreakLine.Visible = app.Library.Choices.ShowStreak;
-        var (current, best) = Streak.Count(app.Library.ActiveDates, app.Days.Today);
-        StreakLine.Text = !app.Library.Choices.ShowStreak ? "" : $"Listening streak: {current} {(current == 1 ? "day" : "days")}. Best: {best}.";
-        PickEntry[] rows = [.. app.Library.Days.Where(day => day.Date < app.Days.Today && day.Date != shownDate).Reverse().SelectMany(day =>
-            day.Picks.Select(pick => new PickEntry($"{day.Date:D}, {RowText(pick)}", day.Date, pick, Details: DetailsText(pick)))
-                .Concat(day.OnThisDay is { } old ? [new($"{day.Date:D}, {RowText(old, "On this day")}", day.Date, old, true, Details: DetailsText(old))] : []))];
-        History.ShowRows(rows.Length > 0 ? rows : [new("Earlier days will be listed here.", default, null)]);
+        StreakLine.Text = lists.StreakText(app.Days.Today);
+        History.ShowRows(lists.History(app.Days.Today, shownDate));
     }
 
     /// <summary>Puts a message in the status line and has a screen reader say it.</summary>
@@ -560,8 +538,14 @@ internal sealed class MainForm : AppearanceForm
         OpenLink(link, shop == "Artist's own site" ? "Opened the artist's own site." : (link.Exact ? $"Opened the {char.ToLowerInvariant(shop[0])}{shop[1..]}." : $"Opened a search on {shop["Search ".Length..]}.") + " Nothing is bought until you pay there.");
     }
 
-    private Pick Linked(Pick pick) => Platforms.With(pick, PagesOf(pick));
-    private ArtistMore? PagesOf(Pick pick) => pick.ArtistIds.Count > 0 ? app.Library.Pages(pick.ArtistIds[0]) : null;
+    private Pick Linked(Pick pick) => lists.Linked(pick);
+    private ArtistMore? PagesOf(Pick pick) => lists.Pages(pick);
+
+    private void Donate()
+    {
+        try { app.Open(AppInfo.Donate); Status.Text = AppInfo.DonateOpened; }
+        catch (Exception) { Status.Text = "The donation page could not be opened. It is " + AppInfo.Donate.AbsoluteUri; }
+    }
 
     private void OpenLink(PlatformLink link, string said)
     {
@@ -582,9 +566,8 @@ internal sealed class MainForm : AppearanceForm
 
     private string NoPreview(Pick pick)
     {
-        string platform = Platforms.Full(app.Library.Choices, Linked(pick));
-        string full = pick.Kind switch { PickKind.Song => "the full song", PickKind.Album => "the full album", _ => "this artist's songs" };
-        return "No preview found. Press Enter again " + (Platforms.For(platform, Linked(pick)).Exact ? $"for {full} on {platform}." : $"to search {platform} for {full}.");
+        var (what, platform, exact) = lists.Whole(pick);
+        return "No preview found. Press Enter again " + (exact ? $"for {what} on {platform}." : $"to search {platform} for {what}.");
     }
 
     internal void OpenDefault() => Open(app.Library.Choices.DefaultPlatform);
@@ -605,12 +588,11 @@ internal sealed class MainForm : AppearanceForm
     internal void SaveFind()
     {
         if (Chosen() is not { } pick) return;
-        var saved = app.Library.Finds.FirstOrDefault(find => find.Pick.Kind == pick.Kind && find.Pick.Id == pick.Id);
-        if (AskNote(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), saved?.Note ?? "") is not { } note) return;
-        if (!Saving.Try(Front, () => app.Library.SaveFinds(saved == null ? app.Library.Finds.Append(new(pick, Entry!.Date, note))
-            : app.Library.Finds.Select(find => find == saved ? find with { Note = note } : find)))) return;
+        if (AskNote(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), app.Library.Find(pick)?.Note ?? "") is not { } note) return;
+        bool added = false;
+        if (!Saving.Try(Front, () => added = app.Library.Keep(pick, Entry!.Date, note))) return;
         if (Page == Finds) ShowFinds();
-        Say(saved == null ? "Saved to Finds." : "Note saved.");
+        Say(added ? "Saved to Finds." : "Note saved.");
     }
 
     internal void RemoveFind()
@@ -628,7 +610,7 @@ internal sealed class MainForm : AppearanceForm
         if (Chosen() is not { } pick) return;
         if (pick is { Kind: PickKind.Artist, ArtistIds.Count: 0, GenreId: "" }) { Say("There is not enough to go on here, so this artist cannot be kept away."); return; }
         if (AskBlock(pick) is not { } block) return;
-        if (!Saving.Try(this, () => app.Library.SaveBlocks(app.Library.Blocks.Where(row => row.Target != block.Target || row.Id != block.Id).Append(block)))) return;
+        if (!Saving.Try(this, () => app.Library.Never(block))) return;
         Say($"Never again, from your next new picks: {block.Name}. You can undo this in Settings.");
         WorkIfStarted();
     }
@@ -644,7 +626,7 @@ internal sealed class MainForm : AppearanceForm
     internal void Send()
     {
         if (Chosen() is not { } pick) return;
-        string note = Entry!.Find is { From: null } find ? find.Note : app.Library.Finds.FirstOrDefault(find => find.From == null && find.Pick.Kind == pick.Kind && find.Pick.Id == pick.Id)?.Note ?? "";
+        string note = Entry!.Find is { From: null } find ? find.Note : app.Library.OwnNote(pick);
         if (AskSend(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), note, app.Library.Choices.SenderName) is not { } answer) return;
         if (answer.From != app.Library.Choices.SenderName) Report(Saving.Quietly(() => app.Library.SaveChoices(app.Library.Choices with { SenderName = answer.From })));
         try { app.Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.For(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say("Copied. Paste it into a text, email or chat to your friend."); }
@@ -658,7 +640,7 @@ internal sealed class MainForm : AppearanceForm
         catch (System.Runtime.InteropServices.ExternalException) { Say("Another program is using the clipboard. Try again."); return; }
         if (FindMessage.Read(text, app.Genres, app.Countries) is not { } got) { Tell("Add a find from a friend", "No find was found in what you copied. Copy your friend's whole message, down to its last line, and then choose this again."); return; }
         string name = Picker.NameOf(got.Pick.Kind, got.Pick.Title, got.Pick.ArtistName), from = got.From == "" ? "a friend" : got.From;
-        if (app.Library.Finds.Any(find => find.Pick.Kind == got.Pick.Kind && (find.Pick.Id == got.Pick.Id || Names.Same(Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName), name)))) { Say($"{name} is already in your finds."); return; }
+        if (app.Library.HasFind(got.Pick)) { Say($"{name} is already in your finds."); return; }
         if (!Ask($"Add this to your finds?\n\n{ShareText.Line(got.Pick)}\nFrom {from}{(got.Note == "" ? "" : ", who says: " + got.Note)}")) return;
         if (!Saving.Try(this, () => app.Library.SaveFinds(app.Library.Finds.Append(new(got.Pick, app.Days.Today, got.Note, from))))) return;
         if (Page == Finds) ShowFinds();
@@ -670,7 +652,7 @@ internal sealed class MainForm : AppearanceForm
     // ---- About artists ----
 
     /// <summary>The line about an artist for the details, once it is known.</summary>
-    internal string? AboutText(Pick pick) => pick.ArtistIds.Count > 0 && (app.Library.Artist(pick.ArtistIds[0]) ?? learned.GetValueOrDefault(pick.ArtistIds[0])) is { } about ? about.Line(pick.MainArtist ?? pick.ArtistName) : null;
+    internal string? AboutText(Pick pick) => pick.ArtistIds.Count > 0 && (app.Library.Artist(pick.ArtistIds[0]) ?? learned.GetValueOrDefault(pick.ArtistIds[0])) is { } about ? about.Line(pick) : null;
 
     /// <summary>Looks up the artist of a pick the user stays on. Kept to a started app so tests never go online.</summary>
     internal async void Reading(Pick pick)

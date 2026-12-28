@@ -3,9 +3,9 @@ namespace DailyFinds;
 /// <summary>Asks how far a block should go. Nothing wider is blocked unless its box is ticked.</summary>
 internal sealed class NeverAgainDialog : ChoiceDialog
 {
-    internal const string CollaborationText = "Also when they are a &guest or collaborator";
-    internal const string SubgenreText = "Also its s&ubgenres";
-    internal const string ListedText = "Also music found through &other genres that is listed under it";
+    internal const string CollaborationText = SettingsText.Collaborations;
+    internal const string SubgenreText = SettingsText.Subgenres;
+    internal const string ListedText = SettingsText.ListedUnder;
 
     private readonly Pick pick;
     internal RadioButton? Item { get; }

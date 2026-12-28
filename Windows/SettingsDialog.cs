@@ -3,18 +3,12 @@ namespace DailyFinds;
 /// <summary>First setup and later settings. Nothing here can touch picks that are already showing.</summary>
 internal sealed class SettingsDialog : ChoiceDialog
 {
-    internal const string StartsNext = "Changes start with your next new picks. Today's picks stay as they are.";
-    internal const string AiNote = "Warnings come from community lists, MusicBrainz and Soul Over AI. They can be wrong, and some AI music has no warning.";
-    internal const string LyricsNote = "With an \"only\" choice, music with no label is left out. Labels come from Deezer and Apple and can be wrong.";
+    internal const string StartsNext = SettingsText.StartsNext;
+    internal const string AiNote = SettingsText.AiNote;
+    internal const string LyricsNote = SettingsText.LyricsNote;
 
-    internal const string SurpriseNote = "On a surprise day, every pick comes from genres you did not choose. If every genre is ticked, there is nothing left to surprise you with.";
-    internal const string CountryNote = "Some countries have regions under them. A country covers the music of all its regions, so to hear only a region, tick it without its country. Local artists often have no genre listed, so they mostly come up when every genre is ticked. The language is the one the song or album is titled in. Well known leaves local artists out. Radio hits only come from US charts, so these choices do not apply to them.";
-
-    private static readonly (Popularity Value, string Text)[] PopularityTexts =
-    [
-        (Popularity.Balanced, "&Balanced: anything at all"), (Popularity.HiddenGems, "&Hidden gems: music few people play"),
-        (Popularity.WellKnown, "&Well known: music many people play"), (Popularity.RadioHits, "&Radio hits: songs from the yearly US charts")
-    ];
+    internal const string SurpriseNote = SettingsText.SurpriseNote;
+    internal const string CountryNote = SettingsText.CountryNote;
 
     private readonly Choices before;
     internal Dictionary<PickKind, CheckBox> Kinds { get; } = [];
@@ -56,17 +50,17 @@ internal sealed class SettingsDialog : ChoiceDialog
             var on = (DayOfWeek)(day % 7);
             Surprise[on] = Ui.Check(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(on), choices.SurpriseOn.Contains(on));
         }
-        Local = Ui.Check("Include &local artists, little known outside their area", choices.LocalArtists);
-        Native = Ui.Check("Only music in the country's own lan&guages", choices.NativeLanguage);
+        Local = Ui.Check(SettingsText.Local, choices.LocalArtists);
+        Native = Ui.Check(SettingsText.Native, choices.NativeLanguage);
         Countries = TickTree.Of(countries, choices.AllCountries, choices.CountryCodes);
-        foreach (int era in Choices.EveryEra) Eras[era] = Ui.Check(era == 0 ? "Before 1950" : $"{era}s", choices.Eras.Contains(era));
-        foreach (var (value, text) in PopularityTexts) PopularityButtons[value] = Ui.Radio(text, choices.Popularity == value);
-        foreach (var (value, text) in new[] { (LyricsChoice.Any, "&Any songs"), (LyricsChoice.NonExplicitOnly, "&Non-explicit songs only"), (LyricsChoice.ExplicitOnly, "&Explicit songs only") })
+        foreach (int era in Choices.EveryEra) Eras[era] = Ui.Check(SettingsText.Era(era), choices.Eras.Contains(era));
+        foreach (var (value, text) in SettingsText.Popularities) PopularityButtons[value] = Ui.Radio(text, choices.Popularity == value);
+        foreach (var (value, text) in SettingsText.Lyrics)
         {
             LyricsButtons[value] = Ui.Radio(text, choices.Lyrics == value);
             LyricsButtons[value].AccessibleDescription = value == LyricsChoice.Any ? null : LyricsNote;
         }
-        foreach (var (value, text) in new[] { (AiChoice.Warn, "&Include them, with a warning before the name"), (AiChoice.LeaveOut, "&Leave them out, also when it is not certain") })
+        foreach (var (value, text) in SettingsText.Ai)
         {
             AiButtons[value] = Ui.Radio(text, choices.Ai == value);
             AiButtons[value].AccessibleDescription = AiNote;
@@ -100,7 +94,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         Page("Genres", Genres);
         Page("Countries", Ui.Stack(Countries, Countries, Local, Native, Ui.Label(CountryNote)));
         Page("Eras", Ui.Column(Ui.Group("Music from", [.. Eras.Values])));
-        Page("Music", Ui.Column(Ui.Group("How well known", [.. PopularityTexts.Select(row => PopularityButtons[row.Value])]), Ui.Group("Lyrics", [.. LyricsButtons.Values]), Ui.Label(LyricsNote), Ui.Group("AI artists", [.. AiButtons.Values]), Ui.Label(AiNote)));
+        Page("Music", Ui.Column(Ui.Group("How well known", [.. SettingsText.Popularities.Select(row => PopularityButtons[row.Value])]), Ui.Group("Lyrics", [.. LyricsButtons.Values]), Ui.Label(LyricsNote), Ui.Group("AI artists", [.. AiButtons.Values]), Ui.Label(AiNote)));
         Page("Platforms", Ui.Column(Ui.Group("Platforms I use", [.. PlatformBoxes.Values]), Ui.Label("The &Open command uses:"), DefaultPlatform));
         var app = new List<Control> { Notify, StartWithWindows, CheckUpdates, InstallUpdates, Streak, Ui.Label("App&earance, from the next start:"), Appearance };
         if (showBlocked != null) app.Add(Ui.Button("Never a&gain list...", showBlocked));

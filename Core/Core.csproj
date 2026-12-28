@@ -17,6 +17,9 @@
     <EmbeddedResource Include="AiArtists.json" LogicalName="DailyFinds.AiArtists.json" />
     <EmbeddedResource Include="Countries.json" LogicalName="DailyFinds.Countries.json" />
     <InternalsVisibleTo Include="Tests" />
+    <InternalsVisibleTo Include="LiveCheck" />
     <InternalsVisibleTo Include="WindowsTests" />
+    <InternalsVisibleTo Include="DailyFinds" />
+    <InternalsVisibleTo Include="DailyFinds.Android" />
   </ItemGroup>
 </Project>

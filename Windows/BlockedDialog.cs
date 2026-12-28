@@ -13,8 +13,7 @@ internal sealed class BlockedDialog : AppearanceForm
 
     private sealed record Row(Block Block)
     {
-        public override string ToString() =>
-            $"{Block.Target}: {Block.Name}{(Block.Wider ? Block.Target == BlockTarget.Genre ? ", with subgenres" : ", with collaborations" : "")}{(Block.ListedUnder ? ", and music listed under it" : "")}";
+        public override string ToString() => Block.Text;
     }
 
     internal BlockedDialog(Library library)

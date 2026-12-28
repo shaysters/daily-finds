@@ -1,8 +1,5 @@
 namespace DailyFinds;
 
-/// <summary>One line of a list. Pick is null while that row is still empty.</summary>
-internal sealed record PickEntry(string Text, DateOnly Date, Pick? Pick, bool OnThisDay = false, Find? Find = null, string Details = "");
-
 internal sealed class PickList : AppearanceList
 {
     internal PickList(string name)
@@ -97,7 +94,7 @@ internal sealed class PickPage : TabPage
     {
         var row = List.Selected;
         string text = row?.Details ?? "", before = Details.Text;
-        if (row?.Pick is { } pick && about(pick) is { } line) text += "\r\n" + line;
+        if (row?.Pick is { } pick) text = PickLists.Whole(text, about(pick));
         if (before == text) return;
         int at = Details.SelectionStart;
         Details.Text = text;

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <AssemblyName>DailyFinds.Android</AssemblyName>
+    <ApplicationId>io.github.shaysters.dailyfinds</ApplicationId>
+    <!-- Its own number until it has been heard on real phones. The code must go up with every version. -->
+    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+    <!-- Saved files are read by reflection. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <NoWarn>$(NoWarn);CA1422</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <TrimmerRootAssembly Include="System.Collections.Immutable" RootMode="library" />
+    <Using Include="Android.App" />
+    <Using Include="Android.Content" />
+    <Using Include="Android.OS" />
+    <Using Include="Android.Views" />
+    <Using Include="Android.Widget" />
+    <Using Remove="System.Threading" />
+    <Using Include="System.OperationCanceledException" Alias="OperationCanceledException" />
+    <Using Include="System.Threading.CancellationToken" Alias="CancellationToken" />
+    <Using Include="System.Threading.CancellationTokenSource" Alias="CancellationTokenSource" />
+  </ItemGroup>
+</Project>
