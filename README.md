@@ -5,8 +5,7 @@ Daily Finds is a Windows app for discovering music. Each day it gives you a song
 It is made to be used with a keyboard and a screen reader. It needs no account.
 
 - [Download the newest version](https://github.com/shaysters/daily-finds/releases/latest)
-- [Join the Discord](https://discord.gg/KNDXhztGGK)
-- [Support shaysters on Patreon](https://patreon.com/ShayMods626)
+- [Donate to shaysters with PayPal](https://www.paypal.com/paypalme/shaysters)
 
 ## Requirements
 
