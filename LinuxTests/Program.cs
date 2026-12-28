@@ -10,6 +10,17 @@ return LinuxTests.RunAll(args.FirstOrDefault() ?? System.IO.Path.GetTempPath());
 namespace DailyFinds
 {
     /// <summary>Nothing goes online in these tests.</summary>
+    /// <summary>Answers only when told to.</summary>
+    internal sealed class SlowWeb : HttpMessageHandler
+    {
+        internal TaskCompletionSource Answer = new();
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c)
+        {
+            await Answer.Task.WaitAsync(c);
+            return new(HttpStatusCode.NotFound);
+        }
+    }
+
     internal sealed class NoWeb : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
@@ -71,10 +82,10 @@ namespace DailyFinds
             public void Dispose() { Services.Close(); Main.Previews.Stop(); Ui.Gone(Main.Window); Ui.Finish(Main.Window); Wait(); Folder.Dispose(); }
         }
 
-        private static App Open(Action<Library>? before = null, TimeProvider? clock = null)
+        private static App Open(Action<Library>? before = null, TimeProvider? clock = null, HttpMessageHandler? web = null)
         {
             var folder = new TempFolder();
-            var services = new Services(folder.Path, new NoWeb(), clock);
+            var services = new Services(folder.Path, web ?? new NoWeb(), clock);
             services.Library.SaveChoices(Choices.Default with { Platforms = ["YouTube", "Spotify"] });
             services.Library.AddDay(Sample.Day(services.Days.Today.ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "s", "Blue Song", "Anna"), Sample.Pick(PickKind.Artist, "a", "Bill", "Bill"), Sample.Pick(PickKind.Album, "l", "Long Album", "Carla")));
             before?.Invoke(services.Library);
@@ -538,11 +549,14 @@ namespace DailyFinds
 
         private static void AskingTwiceForUpdatesIsAnswered()
         {
-            using var app = Open();
+            var web = new SlowWeb();
+            using var app = Open(web: web);
             _ = app.Main.CheckForUpdates(false);
             app.Said.Clear();
             _ = app.Main.CheckForUpdates(true);
             Same("Already checking for updates.", app.Said.FirstOrDefault());
+            web.Answer.SetResult();
+            Wait();
         }
 
         private static void OnlyOneCopyUsesAFolder()
