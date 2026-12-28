@@ -105,5 +105,5 @@ internal sealed class Services
 
     internal Version Version => Version.Parse(context.PackageManager!.GetPackageInfo(context.PackageName!, 0)!.VersionName!);
 
-    internal async Task<AndroidOffer?> CheckUpdate() => AndroidUpdate.Newest(await Task.Run(() => http.Json(AndroidUpdate.Address, CancellationToken.None)), Version);
+    internal async Task<GitHubOffer?> CheckUpdate() => GitHubOffer.Android(await Task.Run(() => http.Json(GitHubOffer.Address, CancellationToken.None)), Version);
 }

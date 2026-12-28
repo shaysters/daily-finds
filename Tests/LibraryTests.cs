@@ -92,8 +92,17 @@ public class LibraryTests
         using var folder = new TempFolder();
         var library = new Library(folder.Path);
         library.SaveBlocks([new Block(BlockTarget.Genre, "g1", "dream pop")]);
-        using (new FileStream(folder.File("Blocks.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
-            Assert.ThrowsAny<Exception>(() => library.SaveBlocks([]));
+        if (OperatingSystem.IsWindows())
+            using (new FileStream(folder.File("Blocks.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+                Assert.ThrowsAny<Exception>(() => library.SaveBlocks([]));
+        else
+        {
+            // An open file stops nothing on a Mac. A folder that cannot be written to does.
+            var mode = File.GetUnixFileMode(folder.Path);
+            File.SetUnixFileMode(folder.Path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            try { Assert.ThrowsAny<Exception>(() => library.SaveBlocks([])); }
+            finally { File.SetUnixFileMode(folder.Path, mode); }
+        }
         Assert.Single(library.Blocks);
         Assert.Single(new Library(folder.Path).Blocks);
         Assert.Equal([folder.File("Blocks.json")], Directory.GetFiles(folder.Path));

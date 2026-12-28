@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-macos</TargetFramework>
+    <SupportedOSPlatformVersion>13.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifiers>osx-arm64;osx-x64</RuntimeIdentifiers>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <AssemblyName>DailyFinds.Mac</AssemblyName>
+    <ApplicationId>io.github.shaysters.dailyfinds</ApplicationId>
+    <ApplicationTitle>Daily Finds</ApplicationTitle>
+    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <CreatePackage>false</CreatePackage>
+    <!-- Signed by scripts/sign-mac.sh, without a time stamp and without a paid Apple account. -->
+    <EnableCodeSigning>false</EnableCodeSigning>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <BundleResource Include="AppIcon.icns" Condition="Exists('AppIcon.icns')" />
+    <Using Include="AppKit" />
+    <Using Include="Foundation" />
+    <Using Include="CoreGraphics" />
+    <Using Include="ObjCRuntime" />
+  </ItemGroup>
+</Project>

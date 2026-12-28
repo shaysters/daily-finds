@@ -38,6 +38,8 @@ public class BugHuntTests
     [Fact]
     public async Task AFileLockedForAMomentIsStillRead()
     {
+        // Only Windows keeps others out of an open file.
+        if (!OperatingSystem.IsWindows()) return;
         using var folder = new TempFolder();
         new Library(folder.Path).SaveChoices(Choices.Default with { Kinds = [PickKind.Album] });
         var held = new FileStream(folder.File("Choices.json"), FileMode.Open, FileAccess.Read, FileShare.None);
