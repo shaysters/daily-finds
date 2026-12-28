@@ -475,6 +475,7 @@ namespace DailyFinds
         private static void OpeningAtLoginIsAFile()
         {
             True(!File.Exists(Desktop.LoginFile), "This computer already has the file");
+            Same("You &amp; Me &lt;live&gt;", Desktop.Escaped("You & Me <live>"));
             Desktop.OpenAtLogin(true);
             string text = File.ReadAllText(Desktop.LoginFile);
             using (var app = Open())
