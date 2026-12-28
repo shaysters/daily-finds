@@ -30,6 +30,9 @@ internal sealed partial class MainWindow
     internal Func<string, string, string, (string Note, string From)?> AskSend = Dialogs.Send;
     internal Func<Pick, Block?> AskBlock = Dialogs.Never;
     internal Action<string, string> Tell = Ui.Show;
+    internal Func<(OnClose Answer, bool Remember)?> AskClosing = () => Dialogs.Closing();
+    /// <summary>What closing the app fully does.</summary>
+    internal Action Quit = () => NSApplication.SharedApplication.Terminate(null);
     internal Func<string> Paste = () => NSPasteboard.GeneralPasteboard.GetStringForType(PlainText) ?? "";
     internal Action<string> Copy = text => { NSPasteboard.GeneralPasteboard.ClearContents(); NSPasteboard.GeneralPasteboard.SetStringForType(text, PlainText); };
 
@@ -45,6 +48,13 @@ internal sealed partial class MainWindow
         };
         Window.ReleaseWhenClosed(false);
         Window.WillClose += (_, _) => Previews.Stop();
+        Window.WindowShouldClose = _ =>
+        {
+            var how = HowToClose();
+            // After the window has closed, so that nothing of it is still at work.
+            if (how == OnClose.Quit) NSApplication.SharedApplication.BeginInvokeOnMainThread(() => Quit());
+            return how != null;
+        };
 
         var kinds = Ui.Choice<PickKind?>("Show", [(null, "Everything"), (PickKind.Song, "Songs"), (PickKind.Artist, "Artists"), (PickKind.Album, "Albums")], null, _ => ShowFinds(), out kind);
         Ui.Name(search, "Search finds");
@@ -195,7 +205,7 @@ internal sealed partial class MainWindow
         Delete: remove the selected find
         Command Comma: Settings
         Command 0: open the window again after closing it. Opening the app from the Dock does the same
-        Command W: close the window. The app keeps running, so the daily notification can still come
+        Command W: close the window. With the daily notification on, you choose whether the app keeps running
         Command Q: quit
         Tab: move on to the details and the search. To reach the buttons with Tab as well, turn on Keyboard navigation in System Settings, under Keyboard
         With VoiceOver, VO Shift M opens the menu for the selected pick

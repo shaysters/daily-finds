@@ -20,5 +20,8 @@ public static class SettingsText
         [(LyricsChoice.Any, "&Any songs"), (LyricsChoice.NonExplicitOnly, "&Non-explicit songs only"), (LyricsChoice.ExplicitOnly, "&Explicit songs only")];
     public static IReadOnlyList<(AiChoice Value, string Text)> Ai { get; } =
         [(AiChoice.Warn, "&Include them, with a warning before the name"), (AiChoice.LeaveOut, "&Leave them out, also when it is not certain")];
+    public const string ClosingTitle = "When I close the window, with the notification on";
+    public static IReadOnlyList<(OnClose Value, string Text)> Closings { get; } =
+        [(OnClose.Ask, "Ask &me"), (OnClose.Quit, "&Close the app fully"), (OnClose.KeepRunning, "Keep it &running, so the notification can come")];
     public static string Era(int era) => era == 0 ? "Before 1950" : $"{era}s";
 }

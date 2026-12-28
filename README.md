@@ -8,6 +8,9 @@ It is made to be used with a screen reader, and on a computer with only the keyb
 
 - [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Windows-x64-1.0.1.zip) (version 1.0.1)
 - [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Mac-0.9.0.zip) (version 0.9.0)
+- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.deb) (version 0.9.0)
+- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.tar.gz) (version 0.9.0)
+- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.tar.gz) (version 0.9.0)
 - [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Android-0.9.0.apk) (version 0.9.0)
 
 How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).
@@ -38,7 +41,7 @@ There is a first version for Macs with macOS 13 or newer, with an Apple or an In
 2. Move "Daily Finds" to your Applications folder and open it.
 3. The first time, macOS says it could not check the app, because it has no paid Apple certificate. Choose "Done". If you trust the app, open System Settings, choose Privacy & Security, and near the end of that page choose "Open Anyway" next to Daily Finds. After that it opens normally.
 
-- Closing the window with Command W leaves the app running, so the daily notification can still come. Command Q quits it.
+- Command W closes the window, and Command Q quits the app. With the daily notification on, closing asks whether the app should keep running, as described under "Closing the app".
 - To get a closed window back, open the app again from the Dock, or press Command 0.
 - To reach the buttons with Tab, turn on "Keyboard navigation" in System Settings, under Keyboard. VoiceOver's own keys reach them either way.
 - "Check for Updates" and Settings are in the Daily Finds menu.
@@ -65,7 +68,7 @@ This installs it for you only, and needs no password. `uninstall.sh` in the same
 After that, Daily Finds is in your applications menu.
 
 - Previews need GStreamer. The `.deb` file brings most of it. If the app says it cannot play a preview, also install the package `gstreamer1.0-libav` (on Fedora `gstreamer1-plugin-libav`, on Arch `gst-libav`).
-- Control W closes the window. With the daily notification on, the app keeps running so that the notification can come. Open the app again to get the window back. Control Q quits.
+- Control W closes the window, and Control Q quits the app. With the daily notification on, closing asks whether the app should keep running, as described under "Closing the app". To get a closed window back, open the app again.
 - The app can tell you when there is a new version, but you download and install it yourself.
 - Your settings and finds are in the folder `.local/share/daily-finds` in your home folder, and stay when you change to a new version.
 
@@ -118,6 +121,17 @@ These are the keys on Windows and Linux. On a Mac, use Command in place of Ctrl.
 - **Platforms:** Spotify, Apple Music, YouTube, YouTube Music, Deezer, Tidal, Amazon Music, Qobuz, Bandcamp and SoundCloud.
 
 Changes start with your next new picks. Today's stay as they are.
+
+## Closing the app
+
+The daily notification only comes while the app is running. With it turned on, closing the window asks what you want:
+
+- **Close fully:** the app ends, and there is no notification until you open it again.
+- **Keep running:** only the window closes, and the notification can come.
+
+The app can remember your answer. Change it in Settings, on the App page. Without the notification, closing always closes the app fully.
+
+While the app runs, its files are in use. Close it fully before you move, replace or delete its folder. On Windows, Exit in the File menu always closes it fully.
 
 ## Getting to know an artist
 

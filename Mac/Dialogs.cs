@@ -27,6 +27,19 @@ internal static class Dialogs
             ? (Cut(message.StringValue, FindMessage.MaxNote), Cut(sender.StringValue, FindMessage.MaxName)) : null;
     }
 
+    /// <summary>Asks whether closing the window closes the app.</summary>
+    internal static (OnClose Answer, bool Remember)? Closing()
+    {
+        static string Plain(string text) => text.Replace("&", "");
+        var box = Ui.Box(DailyFinds.Closing.Question, DailyFinds.Closing.About, Plain(DailyFinds.Closing.Quit), Plain(DailyFinds.Closing.Keep), "Cancel");
+        box.ShowsSuppressionButton = true;
+        box.SuppressionButton!.Title = Plain(DailyFinds.Closing.Remember);
+        nint chosen = box.RunModal();
+        Ui.Closed();
+        bool remember = box.SuppressionButton.State == NSCellStateValue.On;
+        return chosen == (nint)(long)NSAlertButtonReturn.First ? (OnClose.Quit, remember) : chosen == (nint)(long)NSAlertButtonReturn.Second ? (OnClose.KeepRunning, remember) : null;
+    }
+
     /// <summary>Asks how far a block should go. Nothing wider is blocked unless its box is ticked.</summary>
     internal static Block? Never(Pick pick)
     {

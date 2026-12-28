@@ -27,7 +27,7 @@ internal sealed class Desk : IDisposable
         Days = new(Library, new Picker(Music, Genres, new Random(1)), Genres, Clock);
         Form = new(new(Library, Genres, new([new("GH", "Ghana", "Africa", ["aka"], 670)]), Days, (_, _, _) => Waiting ?? Task.FromResult<PreviewHit?>(Preview), Player, new Startup(() => RunEntry, value => RunEntry = value), Clock, Updates, Opened.Add, text => Copied = text, () => Pasted, About, (_, _, _) => Start(), (id, c) => Learned(id)))
         {
-            Ask = _ => throw new InvalidOperationException("Unexpected question"), AskNote = (_, _) => "", AskBlock = _ => null
+            Ask = _ => throw new InvalidOperationException("Unexpected question"), AskNote = (_, _) => "", AskBlock = _ => null, AskClosing = () => throw new InvalidOperationException("Unexpected question about closing")
         };
     }
 

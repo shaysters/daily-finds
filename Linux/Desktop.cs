@@ -66,6 +66,9 @@ internal static partial class Desktop
     private static Chosen? chosen;
     private static nint notice;
 
+    /// <summary>Notifications read some signs as formatting. GtkSharp's own Markup.EscapeText crashes on ARM processors.</summary>
+    internal static string Escaped(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
     /// <returns>False when this computer cannot show it.</returns>
     internal static bool Notify(string title, string text, bool sound, Action open)
     {
@@ -73,7 +76,7 @@ internal static partial class Desktop
         {
             if (!notify_is_initted() && !notify_init(AppInfo.Name)) return false;
             ClearNotice();
-            notice = notify_notification_new(title, GLib.Markup.EscapeText(text), Id);
+            notice = notify_notification_new(title, Escaped(text), Id);
             notify_notification_set_hint_string(notice, "desktop-entry", Id);
             if (sound) notify_notification_set_hint_string(notice, "sound-name", "message-new-instant");
             chosen = (_, _, _) => open();

@@ -17,6 +17,7 @@ internal sealed class SettingsDialog : ChoiceDialog
     internal Dictionary<Popularity, RadioButton> PopularityButtons { get; } = [];
     internal Dictionary<LyricsChoice, RadioButton> LyricsButtons { get; } = [];
     internal Dictionary<AiChoice, RadioButton> AiButtons { get; } = [];
+    internal Dictionary<OnClose, RadioButton> ClosingButtons { get; } = [];
     internal TickTree Genres { get; }
     internal TickTree Countries { get; }
     internal Dictionary<DayOfWeek, CheckBox> Surprise { get; } = [];
@@ -54,6 +55,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         Native = Ui.Check(SettingsText.Native, choices.NativeLanguage);
         Countries = TickTree.Of(countries, choices.AllCountries, choices.CountryCodes);
         foreach (int era in Choices.EveryEra) Eras[era] = Ui.Check(SettingsText.Era(era), choices.Eras.Contains(era));
+        foreach (var (value, text) in SettingsText.Closings) ClosingButtons[value] = Ui.Radio(text, choices.Closing == value);
         foreach (var (value, text) in SettingsText.Popularities) PopularityButtons[value] = Ui.Radio(text, choices.Popularity == value);
         foreach (var (value, text) in SettingsText.Lyrics)
         {
@@ -96,7 +98,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         Page("Eras", Ui.Column(Ui.Group("Music from", [.. Eras.Values])));
         Page("Music", Ui.Column(Ui.Group("How well known", [.. SettingsText.Popularities.Select(row => PopularityButtons[row.Value])]), Ui.Group("Lyrics", [.. LyricsButtons.Values]), Ui.Label(LyricsNote), Ui.Group("AI artists", [.. AiButtons.Values]), Ui.Label(AiNote)));
         Page("Platforms", Ui.Column(Ui.Group("Platforms I use", [.. PlatformBoxes.Values]), Ui.Label("The &Open command uses:"), DefaultPlatform));
-        var app = new List<Control> { Notify, StartWithWindows, CheckUpdates, InstallUpdates, Streak, Ui.Label("App&earance, from the next start:"), Appearance };
+        var app = new List<Control> { Notify, Ui.Group(SettingsText.ClosingTitle, [.. ClosingButtons.Values]), StartWithWindows, CheckUpdates, InstallUpdates, Streak, Ui.Label("App&earance, from the next start:"), Appearance };
         if (showBlocked != null) app.Add(Ui.Button("Never a&gain list...", showBlocked));
         Page("App", Ui.Column([.. app]));
 
@@ -136,7 +138,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         {
             Kinds = [.. Kinds.Where(pair => pair.Value.Checked).Select(pair => pair.Key)], AllGenres = all, GenreIds = all ? [] : [.. Genres.Chosen],
             Eras = [.. Eras.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],
-            Popularity = PopularityButtons.First(pair => pair.Value.Checked).Key, Lyrics = LyricsButtons.First(pair => pair.Value.Checked).Key, Ai = AiButtons.First(pair => pair.Value.Checked).Key,
+            Popularity = PopularityButtons.First(pair => pair.Value.Checked).Key, Lyrics = LyricsButtons.First(pair => pair.Value.Checked).Key, Ai = AiButtons.First(pair => pair.Value.Checked).Key, Closing = ClosingButtons.First(pair => pair.Value.Checked).Key,
             SurpriseOn = [.. Surprise.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],
             AllCountries = Countries.All, CountryCodes = Countries.All ? [] : [.. Countries.Chosen], LocalArtists = Local.Checked, NativeLanguage = Native.Checked, Platforms = [.. PlatformBoxes.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],
             DefaultPlatform = (string)DefaultPlatform.SelectedItem!, ShowStreak = Streak.Checked, Notify = Notify.Checked,

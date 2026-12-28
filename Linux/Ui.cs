@@ -126,16 +126,36 @@ internal static class Ui
 
     // ---- Boxes ----
 
+    /// <summary>Closes a window for good. Never use Destroy for a window: GtkSharp then gives back a reference that is not its own, and the app crashes later.</summary>
+    internal static void Finish(Window window)
+    {
+        window.Hide();
+        // Later, because a key or a button of this window may still be at work.
+        GLib.Idle.Add(() => { window.Dispose(); return false; });
+    }
+
     /// <summary>Asks something. Escape is the same as the last button.</summary>
     /// <returns>True when the first button was chosen.</returns>
     internal static bool Ask(string title, string text, string yes, string? no = null, Widget? inside = null, Widget? first = null)
     {
-        // Destroyed when it closes, so there is nothing left to dispose of.
+        // Run closes it.
         var box = new MessageDialog(Front, DialogFlags.Modal, MessageType.Other, ButtonsType.None, false, "{0}", title) { Title = title };
         if (text != "") box.SecondaryText = text.ReplaceLineEndings("\n");
         box.SecondaryUseMarkup = false;
         if (inside != null) ((Box)box.ContentArea).PackStart(inside, false, false, 0);
         return Run(box, yes, no, first);
+    }
+
+    /// <summary>Asks something with two answers and Cancel.</summary>
+    /// <returns>True for the first answer, false for the second, null for Cancel and Escape.</returns>
+    internal static bool? Ask3(string title, string text, string first, string second, string no, Widget inside)
+    {
+        var box = new MessageDialog(Front, DialogFlags.Modal, MessageType.Other, ButtonsType.None, false, "{0}", title) { Title = title, SecondaryText = text, SecondaryUseMarkup = false };
+        ((Box)box.ContentArea).PackStart(inside, false, false, 0);
+        bool other = false;
+        box.Response += (_, args) => other = args.ResponseId == ResponseType.No;
+        bool yes = Run(box, first, no, null, null, second);
+        return yes ? true : other ? false : null;
     }
 
     /// <summary>A longer text in a window of its own.</summary>
@@ -165,9 +185,10 @@ internal static class Ui
         return done && path != "";
     }
 
-    internal static bool Run(Dialog box, string yes, string? no, Widget? first, Action? before = null)
+    internal static bool Run(Dialog box, string yes, string? no, Widget? first, Action? before = null, string? other = null)
     {
         if (no != null) box.AddButton(Keyed(no), ResponseType.Cancel);
+        if (other != null) box.AddButton(Keyed(other), ResponseType.No);
         var main = box.AddButton(Keyed(yes), ResponseType.Accept);
         box.DefaultResponse = ResponseType.Accept;
         box.ContentArea.BorderWidth = 12;
@@ -175,6 +196,6 @@ internal static class Ui
         if (box is not FileChooserDialog) (first ?? main).GrabFocus();
         Opened(box);
         try { bool done = box.Run() == (int)ResponseType.Accept; if (done) before?.Invoke(); return done; }
-        finally { Gone(box); box.Hide(); box.Destroy(); }
+        finally { Gone(box); Finish(box); }
     }
 }
