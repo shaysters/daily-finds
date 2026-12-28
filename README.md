@@ -6,16 +6,16 @@ It is made to be used with a screen reader, and on a computer with only the keyb
 
 ## Download
 
-- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Windows-x64-1.0.1.zip) (version 1.0.1)
-- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Mac-0.9.0.zip) (version 0.9.0)
-- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.deb) (version 0.9.0)
-- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.tar.gz) (version 0.9.0)
-- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.tar.gz) (version 0.9.0)
-- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Android-0.9.0.apk) (version 0.9.0)
+- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Windows-x64-1.0.2.zip) (version 1.0.2)
+- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Mac-0.9.1.zip) (version 0.9.1)
+- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-x64-0.9.1.deb) (version 0.9.1)
+- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-x64-0.9.1.tar.gz) (version 0.9.1)
+- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-arm64-0.9.1.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-arm64-0.9.1.tar.gz) (version 0.9.1)
+- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Android-0.9.1.apk) (version 0.9.1)
 
 How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).
 
-- [Donate to shaysters with PayPal](https://www.paypal.com/paypalme/shaysters)
+- [Donate with PayPal](https://www.paypal.com/paypalme/shaysters)
 
 ## Requirements
 
@@ -42,7 +42,7 @@ There is a first version for Macs with macOS 13 or newer, with an Apple or an In
 3. The first time, macOS says it could not check the app, because it has no paid Apple certificate. Choose "Done". If you trust the app, open System Settings, choose Privacy & Security, and near the end of that page choose "Open Anyway" next to Daily Finds. After that it opens normally.
 
 - Command W closes the window, and Command Q quits the app. With the daily notification on, closing asks whether the app should keep running, as described under "Closing the app".
-- To get a closed window back, open the app again from the Dock, or press Command 0.
+- If the app keeps running, get its window back by opening the app again from the Dock, or with Command 0.
 - To reach the buttons with Tab, turn on "Keyboard navigation" in System Settings, under Keyboard. VoiceOver's own keys reach them either way.
 - "Check for Updates" and Settings are in the Daily Finds menu.
 - The keys are the ones below with Command in place of Ctrl. "Keyboard Commands" in the Help menu lists them.
@@ -57,7 +57,7 @@ There are two kinds of file. Choose the one with `x64` in its name for most comp
 
 **On Ubuntu, Debian, Linux Mint and their relatives:** download the file ending in `.deb` and open it with your software installer. Or, in a terminal, in the folder with the file:
 
-    sudo apt install ./DailyFinds-Linux-x64-0.9.0.deb
+    sudo apt install ./DailyFinds-Linux-x64-0.9.1.deb
 
 **On other systems, such as Fedora or Arch:** download the file ending in `.tar.gz` and extract it. In a terminal, in the extracted folder:
 
@@ -131,7 +131,7 @@ The daily notification only comes while the app is running. With it turned on, c
 
 The app can remember your answer. Change it in Settings, on the App page. Without the notification, closing always closes the app fully.
 
-While the app runs, its files are in use. Close it fully before you move, replace or delete its folder. On Windows, Exit in the File menu always closes it fully.
+On Windows, the app's files are in use while it runs. Close it fully before you move, replace or delete its folder. Exit in the File menu always closes it fully.
 
 ## Getting to know an artist
 

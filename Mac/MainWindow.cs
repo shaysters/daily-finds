@@ -50,6 +50,8 @@ internal sealed partial class MainWindow
         Window.WillClose += (_, _) => Previews.Stop();
         Window.WindowShouldClose = _ =>
         {
+            // It would play over the question.
+            Previews.Stop();
             var how = HowToClose();
             // After the window has closed, so that nothing of it is still at work.
             if (how == OnClose.Quit) NSApplication.SharedApplication.BeginInvokeOnMainThread(() => Quit());
@@ -204,7 +206,7 @@ internal sealed partial class MainWindow
         Command F: search your finds
         Delete: remove the selected find
         Command Comma: Settings
-        Command 0: open the window again after closing it. Opening the app from the Dock does the same
+        Command 0: open the window again, if the app kept running after you closed it. Opening the app from the Dock does the same
         Command W: close the window. With the daily notification on, you choose whether the app keeps running
         Command Q: quit
         Tab: move on to the details and the search. To reach the buttons with Tab as well, turn on Keyboard navigation in System Settings, under Keyboard
