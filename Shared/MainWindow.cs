@@ -198,7 +198,7 @@ internal sealed partial class MainWindow
     // ---- The day ----
 
     /// <summary>Says once that a new day can be opened, when its picks are there or the search for them has ended.</summary>
-    private void AnnounceNewDay()
+    internal void AnnounceNewDay()
     {
         var today = App.Days.Today;
         if (today <= shown || today == announced || !Visible || Busy) return;

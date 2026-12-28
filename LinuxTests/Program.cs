@@ -522,14 +522,16 @@ namespace DailyFinds
             app.Services.Library.SavePrepared(new(app.Services.Days.Fingerprint(), Sample.Day(today.AddDays(1).ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "n", "New Song", "Dora"), Sample.Pick(PickKind.Artist, "o", "Olga", "Olga"), Sample.Pick(PickKind.Album, "p", "New Album", "Petra"))));
             clock.Now = clock.Now.AddDays(1);
             app.Said.Clear();
-            // Nothing can be saved while the folder is read-only.
-            if (OperatingSystem.IsWindows()) return;
-            var before = File.GetUnixFileMode(app.Folder.Path);
-            File.SetUnixFileMode(app.Folder.Path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-            try { for (int turn = 0; turn < 3; turn++) app.Main.Tick(); Wait(); }
-            finally { File.SetUnixFileMode(app.Folder.Path, before); }
-            True(app.Said.Count(text => text.StartsWith("This could not be saved", StringComparison.Ordinal)) == 1, string.Join(" | ", app.Said));
-            app.Main.Tick();
+            // Nothing can be saved over a folder with the same name.
+            string file = app.Folder.File("Days.json"), aside = file + ".aside";
+            File.Move(file, aside);
+            Directory.CreateDirectory(file);
+            for (int turn = 0; turn < 3; turn++) app.Main.AnnounceNewDay();
+            Wait();
+            True(app.Said.Count == 1 && !app.Said[0].Contains("ew picks"), string.Join(" | ", app.Said));
+            Directory.Delete(file);
+            File.Move(aside, file);
+            app.Main.AnnounceNewDay();
             Wait();
             True(app.Said[^1].Contains("ew picks"), string.Join(" | ", app.Said));
         }
