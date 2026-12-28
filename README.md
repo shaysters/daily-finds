@@ -4,9 +4,14 @@ Daily Finds is an app for discovering music, for Windows, Mac and Android. Each 
 
 It is made to be used with a screen reader, and on Windows and Mac with only the keyboard. It needs no account.
 
-- [Download the newest version for Windows](https://github.com/shaysters/daily-finds/releases/latest)
-- [Download for Mac](https://github.com/shaysters/daily-finds/releases): the file ending in `.zip`, under the newest version with "Mac" in its name
-- [Download for Android](https://github.com/shaysters/daily-finds/releases): the file ending in `.apk`, under the newest version with "Android" in its name
+## Download
+
+- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Windows-x64-1.0.1.zip) (version 1.0.1)
+- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Mac-0.9.0.zip) (version 0.9.0)
+- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Android-0.9.0.apk) (version 0.9.0)
+
+How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).
+
 - [Donate to shaysters with PayPal](https://www.paypal.com/paypalme/shaysters)
 
 ## Requirements
@@ -16,7 +21,7 @@ It is made to be used with a screen reader, and on Windows and Mac with only the
 
 ## Starting on Windows
 
-1. Download the file ending in `.zip` from the [newest version](https://github.com/shaysters/daily-finds/releases/latest). The two small files next to it are only for the updater.
+1. Download the Windows file with the link above.
 2. Extract the whole zip into a new folder somewhere you can write to, such as Documents. The app does not work from inside the zip.
 3. Open `DailyFinds.exe`. Windows may warn that it does not know the app, because it has no paid Windows certificate. If you trust it, choose "More info", then "Run anyway".
 4. Choose what you want, or press Enter to start with everything.
