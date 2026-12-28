@@ -351,7 +351,7 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         internal bool Allowed(Genre genre) => Picker.Allowed(ask, rules, genre) && catalogue.Find(genre.Id) != null;
         internal bool EraFits(int? year) => ask.Choices.AllEras || year is { } known && ask.Choices.Eras.Contains(Choices.EraOf(known));
         internal bool Known(PickKind kind, string id, string? name) => Everything.Any(pick => pick.Kind == kind &&
-            (pick.Id == id || name != null && kind != PickKind.Artist && Names.Same(NameOf(kind, pick.Title, pick.ArtistName), name)));
+            (pick.Id == id || name != null && kind != PickKind.Artist && Names.SameWork(NameOf(kind, pick.Title, pick.ArtistName), name)));
 
         internal bool CountryResting(string code, Func<string, string> of) => Found
             .Concat(ask.History.Where(day => Math.Abs(day.Date.DayNumber - ask.Date.DayNumber) <= CountryRestDays).SelectMany(day => day.Picks))

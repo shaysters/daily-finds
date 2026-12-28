@@ -25,8 +25,8 @@ public sealed class BlockRules
     public bool Blocked(PickKind kind, string id, string name, IReadOnlyList<string> artistIds, IReadOnlyList<string> tagGenreIds) =>
         tagGenreIds.Any(listed.Contains) || blocks.Any(block => block.Target switch
         {
-            BlockTarget.Song => kind == PickKind.Song && (block.Id == id || Names.Same(block.Name, name)),
-            BlockTarget.Album => kind == PickKind.Album && (block.Id == id || Names.Same(block.Name, name)),
+            BlockTarget.Song => kind == PickKind.Song && (block.Id == id || Names.SameWork(block.Name, name)),
+            BlockTarget.Album => kind == PickKind.Album && (block.Id == id || Names.SameWork(block.Name, name)),
             BlockTarget.Artist => block.Wider ? artistIds.Contains(block.Id) : artistIds.FirstOrDefault() == block.Id,
             _ => false
         });

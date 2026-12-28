@@ -104,6 +104,6 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
     public override bool ApplicationShouldTerminateAfterLastWindowClosed(NSApplication sender) => false;
     public override bool ApplicationShouldHandleReopen(NSApplication sender, bool hasVisibleWindows) { if (!hasVisibleWindows) Main?.Open(); return true; }
     public override bool SupportsSecureRestorableState(NSApplication application) => true;
-    public override void DidBecomeActive(NSNotification notification) { ClearNotice(); Main?.Tick(); }
+    public override void DidBecomeActive(NSNotification notification) { ClearNotice(); Main?.Tick(); Main?.SayMissed(); }
     public override void WillTerminate(NSNotification notification) { clock?.Invalidate(); Main?.Previews.Stop(); App?.Close(); }
 }

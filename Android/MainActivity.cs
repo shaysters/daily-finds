@@ -30,6 +30,10 @@ public sealed class MainActivity : Screen
     private GitHubOffer? offered;
     private Version? told;
     private (int Code, Android.Net.Uri Place)? exporting;
+    // A message that came while the saved files were still being read.
+    private bool arrived;
+    /// <summary>What a page that just closed itself had to say.</summary>
+    internal static string? Leaving;
 
     internal static Intent Opening(Context from, string action) => new Intent(from, typeof(MainActivity)).SetAction(action)!.AddFlags(Front);
 
@@ -47,7 +51,7 @@ public sealed class MainActivity : Screen
             Go(was.GetInt("tab"));
         }
         if (exporting is { } export) Write(export.Code, export.Place);
-        if (!Again && Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) != true) Received(Intent);
+        if (arrived || !Again && Intent?.Flags.HasFlag(ActivityFlags.LaunchedFromHistory) != true) Received(Intent);
     }
 
     protected override void OnSaveInstanceState(Bundle state)
@@ -68,7 +72,7 @@ public sealed class MainActivity : Screen
     {
         base.OnNewIntent(intent);
         Intent = intent;
-        if (Shown) Received(intent);
+        if (Shown) Received(intent); else arrived = true;
     }
 
     private void Received(Intent? intent)
@@ -156,6 +160,7 @@ public sealed class MainActivity : Screen
     {
         // What was changed on another page is only written on its button, so TalkBack stays where it was.
         foreach (var (button, text) in settings) if (text() is var now && button.Text != now) button.Text = now;
+        if (Leaving is { } word) { Leaving = null; clock.PostDelayed(() => Say(word), 700); }
         if (tab < 0) return;
         App.Keeper.ClearNotice();
         App.Keeper.Plan();

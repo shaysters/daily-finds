@@ -106,12 +106,14 @@ internal static class PickMenu
         });
     }
 
+    internal const string Removed = "Removed.";
+
     private static void Remove(Screen screen, PickEntry entry) =>
         screen.Box("Remove from Finds?", Name(entry.Pick!)).SetPositiveButton("Remove", (_, _) =>
         {
             var library = screen.App.Library;
             if (!screen.Save(() => library.SaveFinds(library.Finds.Where(find => find.Pick.Kind != entry.Pick!.Kind || find.Pick.Id != entry.Pick.Id)))) return;
-            screen.Say("Removed.");
+            screen.Say(Removed);
             screen.Reload();
         })!.SetNegativeButton("Cancel", (_, _) => { })!.Show();
 

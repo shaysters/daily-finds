@@ -31,6 +31,7 @@ internal static class Program
             if (setup.ShowDialog() != DialogResult.OK || !Saving.Try(null, () => DailyNotice.Save(library, setup.Result, TimeProvider.System.GetLocalNow()))) return;
             startup.Set(setup.Result.StartWithWindows);
         }
+        else startup.Repair(library.Choices.StartWithWindows);
         var http = new Http();
         var guide = new ArtistGuide(http, library, TimeProvider.System);
         var random = Random.Shared;

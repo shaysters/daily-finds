@@ -34,7 +34,9 @@ internal sealed partial class Wiki(Http http, TimeProvider time)
         if (years.TryGetValue(year, out var known)) return known;
         var page = await http.Json($"https://en.wikipedia.org/w/api.php?action=parse&page=Billboard_Year-End_Hot_100_singles_of_{year}&prop=wikitext&format=json&redirects=1", c).ConfigureAwait(false);
         Hit[] hits = page.Str("parse", "wikitext", "*") is { } text ? [.. Rows(text, year)] : [];
-        return years[year] = hits;
+        // Only remembered when it was really read, or there is no such page.
+        if (page?["parse"] != null || page.Str("error", "code") == "missingtitle") years[year] = hits;
+        return hits;
     }
 
     private static IEnumerable<Hit> Rows(string text, int year)
@@ -61,7 +63,7 @@ internal sealed partial class Wiki(Http http, TimeProvider time)
     internal async Task<IReadOnlyList<AlbumOfDay>> OnThisDay(DateOnly date, CancellationToken c)
     {
         var dates = Enumerable.Range(1950, Math.Max(0, time.GetLocalNow().Year - 1950)).Where(year => date.Day <= DateTime.DaysInMonth(year, date.Month))
-            .Select(year => $"\"{year}-{date:MM-dd}T00:00:00Z\"^^xsd:dateTime");
+            .Select(year => $"\"{year}{date.ToString("-MM-dd", CultureInfo.InvariantCulture)}T00:00:00Z\"^^xsd:dateTime");
         string query = $$"""
             SELECT ?title ?artist ?d ?mb WHERE {
               VALUES ?d { {{string.Join(' ', dates)}} }

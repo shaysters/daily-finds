@@ -20,9 +20,11 @@ public static class FindsExport
 
     public static string Csv(IEnumerable<Find> finds)
     {
-        var text = new StringBuilder("Date,Kind,Title,Artist,Year,Genre,Note,From\r\n");
+        // Excel only splits the columns at the sign Windows is set to.
+        char sign = CultureInfo.CurrentCulture.TextInfo.ListSeparator.Trim() == ";" ? ';' : ',';
+        var text = new StringBuilder().AppendJoin(sign, "Date", "Kind", "Title", "Artist", "Year", "Genre", "Note", "From").Append("\r\n");
         foreach (var find in finds)
-            text.AppendJoin(',', new[]
+            text.AppendJoin(sign, new[]
             {
                 find.Found.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), find.Pick.Kind.ToString(), Cell(find.Pick.Title), Cell(find.Pick.ArtistName),
                 find.Pick.Year?.ToString(CultureInfo.InvariantCulture), Cell(find.Pick.GenreName), Cell(find.Note), Cell(find.From ?? "")
@@ -34,6 +36,6 @@ public static class FindsExport
     private static string Cell(string value)
     {
         if (value.Length > 0 && "=+-@\t\r".Contains(value[0])) value = "'" + value;
-        return value.AsSpan().IndexOfAny(",\"\r\n") >= 0 ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
+        return value.AsSpan().IndexOfAny(",;\t\"\r\n") >= 0 ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
     }
 }

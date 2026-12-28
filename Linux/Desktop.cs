@@ -7,6 +7,25 @@ internal static partial class Desktop
 {
     internal const string Id = "io.github.shaysters.dailyfinds";
 
+    /// <summary>Keeps a second copy away from the same folder. The system lets go of it when the app ends, however it ends.</summary>
+    /// <returns>Null when another copy has it.</returns>
+    internal static IDisposable? Alone(string folder)
+    {
+        for (int turn = 0; ; turn++)
+        {
+            try
+            {
+                Directory.CreateDirectory(folder);
+                return new FileStream(Path.Combine(folder, ".running"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            // The first copy can be ending at this very moment.
+            catch (IOException error) when (error.HResult == 11 && turn < 20) { Thread.Sleep(100); }
+            catch (IOException error) when (error.HResult == 11) { return null; }
+            // A folder nothing can be written to is told about when something is saved.
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return new MemoryStream(); }
+        }
+    }
+
     // ---- Links ----
 
     internal static bool OpenAddress(Uri address)

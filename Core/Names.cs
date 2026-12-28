@@ -62,6 +62,14 @@ public static partial class Names
     public static bool Same(string? left, string? right) =>
         !string.IsNullOrWhiteSpace(left) && !string.IsNullOrWhiteSpace(right) && Core(left) == Core(right);
 
+    /// <summary>The same for names such as "Title by Artist". Each part is compared by itself, because a title can be only a sign, such as ÷.</summary>
+    public static bool SameWork(string? left, string? right)
+    {
+        if (left == null || right == null) return false;
+        int one = left.LastIndexOf(" by ", StringComparison.Ordinal), other = right.LastIndexOf(" by ", StringComparison.Ordinal);
+        return one <= 0 || other <= 0 ? Same(left, right) : Same(left[..one], right[..other]) && Same(left[(one + 4)..], right[(other + 4)..]);
+    }
+
     private static string Core(string value) => Key(Article().Replace(Remaster().Replace(value, ""), ""));
 
     [GeneratedRegex(@"\s*[\(\[][^\)\]]*\bremaster[^\)\]]*[\)\]]|\s+-\s+[^-]*\bremaster.*$", RegexOptions.IgnoreCase)]
