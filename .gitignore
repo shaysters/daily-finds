@@ -1,0 +1,7 @@
+bin/
+obj/
+.superpowers/
+TestResults/
+publish/
+User/
+Tools/GenreBuilder/cache/

@@ -1,0 +1,187 @@
+using System.Text.Json;
+
+namespace DailyFinds;
+
+/// <param name="Day">Null when nothing at all could be found yet.</param>
+public sealed record DayResult(DayPicks? Day, string? Problem);
+
+/// <summary>Gives each date its picks once. What has been stored for a day is only ever added to.</summary>
+public sealed class DayService(Library library, Picker picker, GenreCatalogue catalogue, TimeProvider time)
+{
+    public const string Unreadable = "Your settings or your Never again list could not be read, so no new music is chosen until they can be.";
+    private const int MostMissedDays = 7, ArtistRestDays = 90;
+    // Held while searching, which can take minutes. Showing a day must never wait for it.
+    private readonly SemaphoreSlim gate = new(1);
+    private readonly Lock storing = new();
+
+    /// <summary>A stored day gained a pick. Raised on a background thread.</summary>
+    public event Action<DayPicks>? DayFilled;
+
+    public DateOnly Today => DayAt(time.GetLocalNow(), library);
+
+    /// <summary>The day whose picks count now. A day starts at the time the user chose, and one that has been shown is never taken back by choosing a later time.</summary>
+    public static DateOnly DayAt(DateTimeOffset localNow, Library library)
+    {
+        var date = DateOnly.FromDateTime(localNow.DateTime);
+        return TimeOnly.FromDateTime(localNow.DateTime) >= library.Choices.NewDayAt || library.Day(date) != null ? date : date.AddDays(-1);
+    }
+
+    /// <summary>Today's picks if they can be shown without asking any service.</summary>
+    public DayPicks? Ready() => Stored();
+
+    public async Task<DayResult> GetToday(CancellationToken c)
+    {
+        await gate.WaitAsync(c).ConfigureAwait(false);
+        try
+        {
+            if (Stored() is { } ready) return new(ready, null);
+            return await Make(Today, library.Choices.Kinds, c).ConfigureAwait(false);
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>Fills rows that are still empty, today first.</summary>
+    /// <returns>Why something is still missing, or null.</returns>
+    public async Task<string?> FillMissing(CancellationToken c)
+    {
+        await gate.WaitAsync(c).ConfigureAwait(false);
+        try
+        {
+            if (!library.CanPick) return Stored() is { Complete: true } ? null : Unreadable;
+            string? problem = null;
+            foreach (var day in library.Days.Where(day => !day.Complete && Today.DayNumber - day.Date.DayNumber is >= 0 and <= MostMissedDays).Reverse().ToArray())
+            {
+                var missing = day.Missing().ToArray();
+                string? trouble = missing.Length == 0 ? null : (await Make(day.Date, missing, c).ConfigureAwait(false)).Problem;
+                if (day.Date == Today) problem = trouble;
+                if (day.OnThisDayDone) continue;
+                var (album, done) = await picker.OnThisDay(Request(day.Date, [], day.Surprise), c).ConfigureAwait(false);
+                if (!done) continue;
+                var filled = library.FillDay(day.Date, [], album, onThisDayDone: true);
+                DayFilled?.Invoke(filled);
+            }
+            return problem;
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>Keeps the next day ready, hidden from the user, and makes it again when their choices change.</summary>
+    public async Task PrepareTomorrow(CancellationToken c)
+    {
+        await gate.WaitAsync(c).ConfigureAwait(false);
+        try
+        {
+            var date = Today.AddDays(1);
+            if (!library.CanPick || library.Day(date) != null || Stored() is { } shown && shown.Date > Today) return;
+            string print = Fingerprint();
+            var choices = library.Choices;
+            var day = library.Prepared is { } kept && kept.Fingerprint == print && kept.Day.Date == date ? kept.Day
+                : new DayPicks(date, IsSurprise(choices, date), choices.Kinds, [], null, false);
+            foreach (var kind in day.Missing().ToArray())
+            {
+                var found = await picker.Pick(Request(date, [kind], day.Surprise, day), c).ConfigureAwait(false);
+                if (found.Picks.Count == 0) continue;
+                day = day with { Picks = [.. day.Picks.Concat(found.Picks).OrderBy(pick => pick.Kind)] };
+                library.SavePrepared(new(print, day));
+            }
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>Gives picks to days the app was not opened, up to the last seven.</summary>
+    public async Task FillMissedDays(CancellationToken c)
+    {
+        await gate.WaitAsync(c).ConfigureAwait(false);
+        try
+        {
+            var today = Today;
+            if (library.Days.LastOrDefault(day => day.Date < today) is not { } last) return;
+            int gap = Math.Min(MostMissedDays, today.DayNumber - last.Date.DayNumber - 1);
+            for (int back = gap; back > 0; back--)
+            {
+                if ((await Make(today.AddDays(-back), library.Choices.Kinds, c).ConfigureAwait(false)).Day == null) return;
+                library.FillDay(today.AddDays(-back), [], null, onThisDayDone: true);
+            }
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>Only on the weekdays the user chose, and only when some genres are left to be surprised by.</summary>
+    internal bool IsSurprise(Choices choices, DateOnly date)
+    {
+        return choices.SurpriseOn.Contains(date.DayOfWeek) && GenresLeft(choices);
+    }
+
+    private bool GenresLeft(Choices choices)
+    {
+        if (choices.AllGenres) return false;
+        var rules = new BlockRules(library.Blocks, catalogue);
+        return catalogue.All.Any(genre => !choices.GenreIds.Contains(genre.Id) && !rules.GenreBlocked(genre.Id));
+    }
+
+    private DayPicks? Stored()
+    {
+        lock (storing) return StoredNow();
+    }
+
+    private DayPicks? StoredNow()
+    {
+        var today = Today;
+        if (library.Day(today) is { } day) return day;
+        // The clock went back: stay with the newest day already seen. When earlier days are stored too and it is more than
+        // a time zone away, the clock was ahead by mistake, and that day waits for its own date.
+        if (library.Days.LastOrDefault() is { } newest && newest.Date > today && (newest.Date.DayNumber - today.DayNumber == 1 || library.Days[0].Date > today)) return newest;
+        if (library.Prepared is not { } prepared || prepared.Day.Date != today || prepared.Fingerprint != Fingerprint()) return null;
+        var usable = prepared.Day.Picks.Where(StillNew).ToArray();
+        if (usable.Length == 0) return null;
+        library.AddDay(prepared.Day with { Picks = usable });
+        library.SavePrepared(null);
+        return library.Day(today);
+
+        bool StillNew(Pick pick) => !library.Days.Any(old => old.Picks.Any(seen => seen.Kind == pick.Kind && seen.Id == pick.Id ||
+            Math.Abs(old.Date.DayNumber - today.DayNumber) <= ArtistRestDays && seen.ArtistIds.Any(pick.ArtistIds.Contains)));
+    }
+
+    /// <summary>Finds and stores picks one at a time, so whatever was found stays if the connection drops.</summary>
+    private async Task<DayResult> Make(DateOnly date, IReadOnlyList<PickKind> kinds, CancellationToken c)
+    {
+        var day = library.Day(date);
+        if (!library.CanPick) return new(day, Unreadable);
+        var choices = library.Choices;
+        bool surprise = day?.Surprise ?? IsSurprise(choices, date);
+        string? problem = null;
+        foreach (var kind in kinds)
+        {
+            var found = await picker.Pick(Request(date, [kind], surprise), c).ConfigureAwait(false);
+            problem ??= found.Problem;
+            if (found.Picks.Count > 0)
+            {
+                lock (storing)
+                {
+                    // The prepared day may have been shown while this was searching. It stays, and its gaps are filled later.
+                    if (day == null && library.Day(date) is { } shown) return new(shown, null);
+                    if (day == null) library.AddDay(day = new(date, surprise, choices.Kinds, found.Picks, null, false));
+                    else day = library.FillDay(date, found.Picks, null);
+                }
+                DayFilled?.Invoke(day);
+            }
+            else if (found.Problem == Picker.CannotReach) break;
+        }
+        return new(day, problem);
+    }
+
+    private PickRequest Request(DateOnly date, IReadOnlyList<PickKind> kinds, bool surprise, DayPicks? hidden = null) =>
+        new(date, kinds, library.Choices, library.Blocks, hidden == null ? library.Days : [.. library.Days, hidden],
+            // A row left empty on a surprise day can still be filled after every genre was ticked.
+            surprise && GenresLeft(library.Choices));
+
+    internal string Fingerprint()
+    {
+        var choices = library.Choices;
+        return JsonSerializer.Serialize(new
+        {
+            choices.Kinds, choices.AllGenres, Genres = choices.GenreIds.Order(StringComparer.Ordinal), Eras = choices.Eras.Order(), choices.Popularity, choices.Lyrics,
+            Surprise = choices.SurpriseOn.Order(), choices.AllCountries, Countries = choices.CountryCodes.Order(StringComparer.Ordinal), choices.LocalArtists, choices.NativeLanguage, choices.Ai, Blocks = library.Blocks
+        });
+    }
+}

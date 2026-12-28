@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <AssemblyName>DailyFinds.Core</AssemblyName>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Only for trying a pretend update on this computer, see scripts/try-update.ps1. -->
+    <UpdateKey Condition="'$(UpdateKey)' == ''">UpdatePublicKey.xml</UpdateKey>
+    <DefineConstants Condition="'$(UpdateTest)' == 'true'">$(DefineConstants);UPDATE_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Vendor/Onj.SignedUpdater/Onj.SignedUpdater.csproj" />
+    <EmbeddedResource Include="$(UpdateKey)" LogicalName="DailyFinds.UpdatePublicKey.xml" />
+    <EmbeddedResource Include="Hanzi.txt" LogicalName="DailyFinds.Hanzi.txt" />
+    <EmbeddedResource Include="Genres.json" LogicalName="DailyFinds.Genres.json" />
+    <EmbeddedResource Include="AiArtists.json" LogicalName="DailyFinds.AiArtists.json" />
+    <EmbeddedResource Include="Countries.json" LogicalName="DailyFinds.Countries.json" />
+    <InternalsVisibleTo Include="Tests" />
+    <InternalsVisibleTo Include="WindowsTests" />
+  </ItemGroup>
+</Project>

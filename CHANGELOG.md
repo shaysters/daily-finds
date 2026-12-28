@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.0.0 - 2026-12-28
+
+The first public version.
+
+- A song, an artist and an album each day, kept exactly as they are once shown.
+- Choices for genres, countries, eras, platforms, how well known the music is, and explicit or non-explicit songs.
+- Music from every country, with local artists, and an option for only music in each country's own languages.
+- New picks at midnight your time, or at a time you choose. The notification comes with them.
+- Updates: the app can check for a new version, show what is new and install it. Finds and settings are never touched.
+- Surprise days on the weekdays you choose.
+- Previews, opening on ten platforms, finds with notes, history, On this day, sharing, a listening streak and a daily notification.
+- Support the artist, a menu for buying their music: the page of the song, album or artist on Bandcamp, Qobuz or Apple when it is known, and a search there or on Amazon and Beatport otherwise.
+- Support the artist also starts with the artist's own website when it is known, and offers CDs, vinyl and cassettes.
+- "Open on" lists the artist's pages on many more services, including regional ones.
+- Names are matched in every alphabet, on every service the app asks, and with the artist's other names.
+- Over 2,900 genres, many of them regional.
+- Regions with a music life of their own, such as Scotland, Catalonia or Okinawa, under their country in Settings, and former countries such as the Soviet Union.
+- The pages in Settings and setup go round: after the last one comes the first.
+- About the artist, in the details of each pick.
+- Where to start with an artist: their best-known songs and albums.
+- Your music journey, which counts the countries, genres and decades you have been given.
+- Finds between friends, as a message that can be sent any way you like.
+- Never again, with a choice of how far it goes.
+- The full song or album with one key, on its exact page where the app knows it. When a pick has no preview, the app offers this instead.
+- AI artists: a warning before the name when community lists say an artist is AI, uses AI or is possibly AI, and a choice in Settings to leave them out.
+- Built on StreamSift by Andre Louis.

@@ -1,0 +1,726 @@
+# Genres to add beyond MusicBrainz's list: name | family. Vague words, musical terms and hate music are left out on purpose.
+chamber music | Classical
+polyphony | Classical
+bel canto | Classical
+atonality | Classical
+aleatoric music | Classical
+divertimento | Classical
+pavane | Classical
+early music | Classical
+microtonal music | Classical
+furniture music | Classical
+light music | Classical
+russian classical music | Classical
+church cantata | Classical
+indie classical | Classical
+classical electronic | Classical
+chorale | Classical
+bourrée | Classical
+gigue | Classical
+piano quintet | Classical
+loure | Classical
+berceuse | Classical
+choral music | Classical
+tintinnabuli | Classical
+neo-classic | Classical
+concertante | Classical
+battaglia | Classical
+hymn | Gospel and religious
+religious music | Gospel and religious
+psalm | Gospel and religious
+christian music | Gospel and religious
+byzantine music | Gospel and religious
+jewish music | Gospel and religious
+islamic music | Gospel and religious
+liturgical music | Gospel and religious
+sufi music | Gospel and religious
+sephardic music | Gospel and religious
+black gospel | Gospel and religious
+african gospel | Gospel and religious
+christmas carol | Gospel and religious
+carol | Gospel and religious
+christian r&b | Gospel and religious
+christian death metal | Metal
+pentecostal | Gospel and religious
+film score | Stage, screen and spoken
+parody music | Stage, screen and spoken
+novelty | Stage, screen and spoken
+musical comedy | Stage, screen and spoken
+theme music | Stage, screen and spoken
+video game music | Stage, screen and spoken
+anime music | Stage, screen and spoken
+theatre music | Stage, screen and spoken
+show tune | Stage, screen and spoken
+trailer music | Stage, screen and spoken
+circus music | Stage, screen and spoken
+spy music | Stage, screen and spoken
+nursery rhyme | Stage, screen and spoken
+children's pop | Stage, screen and spoken
+jingle | Stage, screen and spoken
+epic music | Stage, screen and spoken
+nerd music | Stage, screen and spoken
+meditation music | Ambient and new age
+incidental music | Stage, screen and spoken
+traditional folk music | Folk and singer-songwriter
+world music | Folk and singer-songwriter
+protest song | Folk and singer-songwriter
+murder ballad | Folk and singer-songwriter
+american folk music | Folk and singer-songwriter
+australian folk | Folk and singer-songwriter
+canto nuevo | Latin
+nueva canción latinoamericana | Latin
+sung poetry | European folk
+appalachian music | Country and bluegrass
+american roots music | Country and bluegrass
+acoustic music | Folk and singer-songwriter
+new acoustic music | Folk and singer-songwriter
+folk baroque | Folk and singer-songwriter
+folk and roll | Folk and singer-songwriter
+clawhammer | Country and bluegrass
+combat folk | Folk and singer-songwriter
+new weird america | Folk and singer-songwriter
+women's music | Folk and singer-songwriter
+torch song | Pop
+fanfare | Classical
+military march | Classical
+a cappella | Folk and singer-songwriter
+volkslied | European folk
+reel | European folk
+jig | European folk
+polska | European folk
+ukrainian folk | European folk
+nordic folk music | European folk
+alpine folk music | European folk
+italian folk | European folk
+greek folk | European folk
+wienerlied | European folk
+neue volksmusik | European folk
+romanian folk music | European folk
+english folk music | European folk
+basque music | European folk
+russian folk music | European folk
+balkan folk music | European folk
+danish folk | European folk
+balkan brass | European folk
+kulning | European folk
+lăutărească | European folk
+romani | European folk
+gwerz | European folk
+sami | Indigenous and Pacific
+armenian folk music | Middle Eastern
+kozak | European folk
+celtic fusion | European folk
+freestyle rap | Hip hop
+mumble rap | Hip hop
+dirty rap | Hip hop
+golden age hip hop | Hip hop
+soundcloud rap | Hip hop
+african hip hop | Hip hop
+australian hip hop | Hip hop
+canadian hip hop | Hip hop
+electro hip hop | Hip hop
+hipster hop | Hip hop
+arabic hip hop | Hip hop
+latin hip hop | Hip hop
+progressive rap | Hip hop
+native american hip hop | Hip hop
+american hip hop | Hip hop
+dmv hip hop | Hip hop
+psychedelic rap | Hip hop
+psychedelic hip hop | Hip hop
+smartlap | Hip hop
+indie hip hop | Hip hop
+screamo rap | Hip hop
+emo trap | Hip hop
+shadow rap | Hip hop
+japanese hip hop | Hip hop
+french hip hop | Hip hop
+uk rap | Hip hop
+german hip hop | Hip hop
+spanish hip hop | Hip hop
+russian hip hop | Hip hop
+chinese hip hop | Hip hop
+midwest hip hop | Hip hop
+swedish hip hop | Hip hop
+belgian hip hop | Hip hop
+desi hip hop | Hip hop
+hip hop tuga | Hip hop
+brazilian hip hop | Hip hop
+serbian hip hop | Hip hop
+dutch hip hop | Hip hop
+finnish hip hop | Hip hop
+austrian hip hop | Hip hop
+romanian hip hop | Hip hop
+cumbia rap | Latin
+extreme metal | Metal
+traditional heavy metal | Metal
+new wave of american heavy metal | Metal
+bay area thrash metal | Metal
+swedish death metal | Metal
+latin metal | Metal
+pirate metal | Metal
+punk metal | Metal
+teutonic thrash metal | Metal
+oriental metal | Metal
+red and anarchist black metal | Metal
+synth metal | Metal
+nu metalcore | Metal
+post-black metal | Metal
+proto-metal | Metal
+ambient black metal | Metal
+florida death metal | Metal
+brazilian thrash metal | Metal
+stoner doom | Metal
+epic metal | Metal
+ukrainian metal | Metal
+black doom | Metal
+japanese metal | Metal
+progressive death metal | Metal
+math metal | Metal
+hungarian metal | Metal
+true metal | Metal
+deathrash | Metal
+dream metal | Metal
+gothenburg metal | Metal
+opera metal | Metal
+death country | Country and bluegrass
+atmospheric doom metal | Metal
+crabcore | Metal
+proto doom | Metal
+first wave black metal | Metal
+canadian heavy metal | Metal
+modern metal | Metal
+buddhist metal | Metal
+epic heavy metal | Metal
+new york death metal | Metal
+blues metal | Metal
+freak metal | Metal
+metal fusion | Metal
+gothic doom metal | Metal
+space metal | Metal
+german metal | Metal
+melodic speed metal | Metal
+scandinavian metal | Metal
+crustgrind | Metal
+ragga metal | Metal
+underground metal | Metal
+american metal | Metal
+horror metal | Metal
+psychedelic metal | Metal
+melodic death doom | Metal
+transcore | Metal
+symphonic gothic metal | Metal
+technical metal | Metal
+scandinavian death metal | Metal
+ethno metal | Metal
+atmospheric death metal | Metal
+gothic death-doom | Metal
+symphonic power metal | Metal
+troll metal | Metal
+pagan metal | Metal
+love metal | Metal
+kangpunk | Punk and hardcore
+british invasion | Rock
+college rock | Rock
+shock rock | Rock
+album-oriented rock | Rock
+russian rock | Rock
+rock in opposition | Rock
+cello rock | Rock
+wizard rock | Rock
+chinese rock | Rock
+argentine rock | Rock
+gothabilly | Rock
+british rock | Rock
+wagnerian rock | Rock
+finnish rock | Rock
+ukrainian rock | Rock
+german rock | Rock
+christian alternative rock | Rock
+brazilian rock | Rock
+progg | Rock
+korean rock | Rock
+cock rock | Rock
+nu gaze | Rock
+chicano rock | Rock
+latin alternative | Rock
+rock en español | Rock
+trip rock | Rock
+new prog | Rock
+nagoya kei | Rock
+oshare kei | Rock
+iranian rock | Rock
+belarusian rock | Rock
+modern rock | Rock
+pagan rock | Rock
+proto-prog | Rock
+uruguayan rock | Rock
+chilean rock | Rock
+italian progressive rock | Rock
+israeli rock | Rock
+pinoy rock | Rock
+norwegian rock | Rock
+belgian rock | Rock
+greek rock | Rock
+american rock | Rock
+french rock | Rock
+peruvian rock | Rock
+indigenous rock | Rock
+dark rock | Rock
+italian rock | Rock
+portuguese rock | Rock
+colombian rock | Rock
+spanish rock | Rock
+mexican rock | Rock
+detroit rock | Rock
+thai rock | Rock
+danish rock | Rock
+australian rock | Rock
+canadian rock | Rock
+irish rock | Rock
+dutch rock | Rock
+lithuanian rock | Rock
+blog rock | Rock
+indian rock | Rock
+post-progressive | Rock
+time lord rock | Rock
+venezuelan rock | Rock
+icelandic rock | Rock
+polish rock | Rock
+crank wave | Rock
+bubblegrunge | Rock
+grungegaze | Rock
+tango rock | Rock
+swiss rock | Rock
+boerenrock | Rock
+new zealand rock | Rock
+soft grunge | Rock
+jewish rock | Rock
+new wave of classic rock | Rock
+french progressive rock | Rock
+italian folk rock | Rock
+pakistani rock | Rock
+politrock | Rock
+lounge rock | Rock
+kölschrock | Rock
+neo-glam | Rock
+australian indie rock | Rock
+free rock | Rock
+ska rock | Rock
+electrogaze | Rock
+riff-rock | Rock
+digital rock | Rock
+chamber rock | Rock
+loud rock | Rock
+street rock | Rock
+soul rock | Rock
+turkish rock | Rock
+rock noir | Rock
+kindie rock | Rock
+swedish rock | Rock
+low rock | Rock
+rock triste | Rock
+brass rock | Rock
+schweinerock | Rock
+schwobarock | Rock
+power ballad | Rock
+dolewave | Rock
+kosmische musik | Rock
+no-fi | Rock
+adult album alternative | Rock
+windmill scene | Rock
+russian post-punk | Rock
+christian punk | Punk and hardcore
+taqwacore | Punk and hardcore
+trallpunk | Punk and hardcore
+punk pathetique | Punk and hardcore
+new york hardcore | Punk and hardcore
+german punk | Punk and hardcore
+early hardcore | Punk and hardcore
+positive hardcore | Punk and hardcore
+afro-punk | Punk and hardcore
+brazilian punk rock | Punk and hardcore
+swedish punk | Punk and hardcore
+emo revival | Punk and hardcore
+nardcore | Punk and hardcore
+egg punk | Punk and hardcore
+japanese hardcore | Punk and hardcore
+chicago hardcore | Punk and hardcore
+punkabilly | Punk and hardcore
+punk revival | Punk and hardcore
+punk funk | Punk and hardcore
+77 punk | Punk and hardcore
+avant-punk | Punk and hardcore
+chicano punk | Punk and hardcore
+greek punk | Punk and hardcore
+french punk | Punk and hardcore
+punk'n'roll | Punk and hardcore
+gothic punk | Punk and hardcore
+depro-punk | Punk and hardcore
+canadian punk rock | Punk and hardcore
+siberian punk | Punk and hardcore
+l.a. punk | Punk and hardcore
+australian hardcore | Punk and hardcore
+political punk | Punk and hardcore
+new york punk | Punk and hardcore
+neo punk | Punk and hardcore
+israeli punk | Punk and hardcore
+estonian punk | Punk and hardcore
+bubblegum punk | Punk and hardcore
+chain punk | Punk and hardcore
+cleveland punk | Punk and hardcore
+chaotic hardcore | Punk and hardcore
+progressive punk | Punk and hardcore
+youth crew | Punk and hardcore
+funkcore | Punk and hardcore
+new orleans jazz | Jazz
+trad jazz | Jazz
+west coast jazz | Jazz
+jazz guitar | Jazz
+punk jazz | Jazz
+polish jazz | Jazz
+ska jazz | Jazz
+m-base | Jazz
+mainstream jazz | Jazz
+japanese jazz | Jazz
+folk jazz | Jazz
+yass | Jazz
+straight-ahead jazz | Jazz
+ethno jazz | Jazz
+german jazz | Jazz
+chamber jazz | Jazz
+dutch jazz | Jazz
+modern jazz | Jazz
+continental jazz | Jazz
+french jazz | Jazz
+british jazz | Jazz
+danish jazz | Jazz
+italian jazz | Jazz
+swedish jazz | Jazz
+european free jazz | Jazz
+progressive jazz | Jazz
+brazilian jazz | Jazz
+canadian jazz | Jazz
+south african jazz | Jazz
+australian jazz | Jazz
+new york jazz | Jazz
+balkan jazz | Jazz
+finnish jazz | Jazz
+european jazz | Jazz
+hot jazz | Jazz
+jazz trumpet | Jazz
+jazz waltz | Jazz
+israeli jazz | Jazz
+russian jazz | Jazz
+electronic jazz | Jazz
+retro-swing | Jazz
+twelve-bar blues | Blues
+memphis blues | Blues
+west coast blues | Blues
+detroit blues | Blues
+east coast blues | Blues
+gospel blues | Blues
+hokum | Blues
+new york blues | Blues
+dirty blues | Blues
+urban blues | Blues
+canadian blues | Blues
+acid blues | Blues
+juke joint blues | Blues
+new blues | Blues
+post-disco | R&B, soul and funk
+slow jam | R&B, soul and funk
+psychedelic funk | R&B, soul and funk
+memphis soul | R&B, soul and funk
+retro-soul | R&B, soul and funk
+brown-eyed soul | R&B, soul and funk
+nu-funk | R&B, soul and funk
+afro-soul | R&B, soul and funk
+modern soul | R&B, soul and funk
+classic soul | R&B, soul and funk
+future soul | R&B, soul and funk
+british soul | R&B, soul and funk
+uptown soul | R&B, soul and funk
+urban contemporary | R&B, soul and funk
+disco-pop | R&B, soul and funk
+blaxploitation | R&B, soul and funk
+cinematic soul | R&B, soul and funk
+disco house | House and techno
+adult contemporary music | Pop
+sadcore | Rock
+arabic pop | Middle Eastern
+pinoy pop | Pop
+austropop | Pop
+orchestral pop | Pop
+french pop | Pop
+hokkien pop | Pop
+experimental pop | Pop
+azerbaijani pop | Pop
+indo pop | Pop
+pop melayu | Pop
+middle of the road | Pop
+hong kong english pop | Pop
+swedish pop | Pop
+vocaloid | Pop
+pop urbaine | Pop
+dprk-pop | Pop
+techno-pop | Pop
+dark pop | Pop
+british pop | Pop
+variety | Pop
+electronic pop | Pop
+gothic pop | Pop
+american pop | Pop
+wonky pop | Pop
+akiba-pop | Pop
+norwegian pop | Pop
+celtic pop | Pop
+scandinavian pop | Pop
+industrial pop | Pop
+sad pop | Pop
+garage pop | Pop
+new pop | Pop
+russian pop | Pop
+nouvelle chanson | Pop
+moroccan pop | Middle Eastern
+nueva ola | Latin
+cowboy pop | Country and bluegrass
+maidcore | Pop
+mashup | Electronic
+dubtronica | Electronic
+ethnic electronica | Electronic
+live electronic | Electronic
+hard dance | Electronic
+funkstep | Electronic
+asian underground | Electronic
+trancecore | Electronic
+ambient industrial | Experimental
+french electronic music | Electronic
+industrial dance | Electronic
+chilean electronic | Electronic
+electro-goth | Electronic
+intelligent drum and bass | Electronic
+speedbass | Electronic
+german electronic | Electronic
+synth music | Electronic
+clownstep | Electronic
+psydub | Electronic
+indie dance | Electronic
+bloghouse | House and techno
+dark industrial | Experimental
+alternative electronic | Electronic
+old school ebm | Electronic
+anhalt ebm | Electronic
+hardcore continuum | Electronic
+halfstep | Electronic
+underground dance music | Electronic
+minimal glitch | Electronic
+electro-orchestral | Electronic
+powwow-step | Electronic
+clicks & cuts | Electronic
+dancecore | Electronic
+bass music | Electronic
+uk bass | Electronic
+tracker music | Electronic
+8-bit music | Electronic
+eurorock | Electronic
+raglife | Electronic
+bakalao | Electronic
+afro tech | House and techno
+soulful house | House and techno
+minimal house | House and techno
+breaktrance | House and techno
+stadium house | House and techno
+minimal psytrance | House and techno
+deepkho | House and techno
+club house | House and techno
+filter house | House and techno
+deep trance | House and techno
+dark house | House and techno
+pumping house | House and techno
+symphonic trance | House and techno
+german techno | House and techno
+classic trance | House and techno
+dream house | House and techno
+danger music | Experimental
+japanoise | Experimental
+sound sculpture | Experimental
+isolationism | Experimental
+avant-funk | Experimental
+generative improvisation | Experimental
+musical improvisation | Experimental
+outsider music | Experimental
+intuitive | Experimental
+cosmic disco | R&B, soul and funk
+space music | Ambient and new age
+reggae fusion | Reggae and ska
+singjay | Reggae and ska
+bluebeat | Reggae and ska
+early dancehall | Reggae and ska
+japanese reggae | Reggae and ska
+african reggae | Reggae and ska
+brazilian reggae | Reggae and ska
+conscious reggae | Reggae and ska
+political reggae | Reggae and ska
+smooth reggae | Reggae and ska
+experimental dub | Reggae and ska
+australian country | Country and bluegrass
+new country | Country and bluegrass
+hillbilly | Country and bluegrass
+twang | Country and bluegrass
+argentine tango | Latin
+tropical music | Latin
+norteño-sax | Latin
+neotango | Latin
+tierra caliente | Latin
+urbano | Latin
+campirano | Latin
+mexican folk music | Latin
+andean music | Latin
+flamenco chill | European folk
+pambiche | Caribbean
+icaro | Indigenous and Pacific
+garifuna | Caribbean
+tonada | Latin
+afro-peruvian | Latin
+conjunto | Latin
+capoeira | Brazilian
+vanguarda paulista | Brazilian
+afro-caribbean | Caribbean
+brukdown | Caribbean
+boeremusiek | African
+azonto | African
+stambeli | African
+rebita | African
+hausa | African
+yoruba | African
+igbo | African
+bubu | African
+logobi | African
+mozambique | Caribbean
+arabic music | Middle Eastern
+peşrev | Middle Eastern
+fasıl | Middle Eastern
+kurdish music | Middle Eastern
+khaliji | Middle Eastern
+chaabi | Middle Eastern
+chaoui | Middle Eastern
+berber | Middle Eastern
+tarab | Middle Eastern
+şarkı | Middle Eastern
+iranian folk music | Middle Eastern
+raga | South Asian
+dadra | South Asian
+kirana gharana | South Asian
+rampur-sahaswan gharana | South Asian
+filmi-ghazal | South Asian
+rabindra sangeet | South Asian
+indian folk music | South Asian
+pakistani folk | South Asian
+tamang selo | South Asian
+sindhi | South Asian
+sangeet natak | South Asian
+newar | South Asian
+dōjin | East Asian
+chinese traditional music | East Asian
+korean traditional | East Asian
+hayashi | East Asian
+morin khuur | East Asian
+mongolian throat singing | East Asian
+karawitan | Southeast Asian
+tuvan throat singing | East Asian
+throat singing | Indigenous and Pacific
+overtone singing | Indigenous and Pacific
+inuit music | Indigenous and Pacific
+indigenous australian music | Indigenous and Pacific
+māori | Indigenous and Pacific
+welsh folk music | European folk
+swedish folk music | European folk
+serbian folk music | European folk
+gaelic music | European folk
+lithuanian folk | European folk
+finnish folk | European folk
+portuguese folk music | European folk
+occitan folk music | European folk
+scottish folk music | European folk
+french folk music | European folk
+gaelic folk | European folk
+icelandic folk music | European folk
+irish fiddle | European folk
+greek hip hop | Hip hop
+houston hip hop | Hip hop
+chicago hip hop | Hip hop
+nigerian hip hop | Hip hop
+irish rap | Hip hop
+irish hip hop | Hip hop
+israeli hip hop | Hip hop
+pinoy hip hop | Hip hop
+hungarian hip hop | Hip hop
+scottish hip hop | Hip hop
+thai hip hop | Hip hop
+welsh hip hop | Hip hop
+indian hip hop | Hip hop
+malaysian hip hop | Hip hop
+twin cities hip hop | Hip hop
+northwest hip hop | Hip hop
+bay area hip hop | Hip hop
+croatian hip hop | Hip hop
+ethiopian hip hop music | Hip hop
+sri lankan hip hop | Hip hop
+low bap | Hip hop
+boston hardcore | Punk and hardcore
+christian ska | Reggae and ska
+avanzada regia | Rock
+cool cymru | Rock
+romo | Pop
+korean indie | Rock
+new wave of traditional heavy metal | Metal
+creole music | Caribbean
+cuban folk | Latin
+afro-cuban | Latin
+seis | Caribbean
+parranda | Latin
+ringbang | Caribbean
+kaiso | Caribbean
+tropical fusion | Latin
+música popular colombiana | Latin
+afro-brazilian | Brazilian
+circassian | Middle Eastern
+gazel | Middle Eastern
+nuubaat | Middle Eastern
+sahrawi music | African
+afro fusion | African
+mande music | African
+mbira music | African
+shona | African
+xhosa | African
+wolof | African
+zulu | African
+edo funk | African
+pygmy | African
+sundanese | Southeast Asian
+shamanic music | Indigenous and Pacific
+indigenous music | Indigenous and Pacific
+pueblo | Indigenous and Pacific
+sioux | Indigenous and Pacific
+aztec music | Indigenous and Pacific
+canadian folk music | Folk and singer-songwriter
+french-canadian | Folk and singer-songwriter
+loft jazz | Jazz
+nordic jazz | Jazz
+wandelweiser | Experimental
+xenharmonic | Experimental
+post-noise | Experimental
+systems music | Classical
+music theatre | Stage, screen and spoken
+educational music | Stage, screen and spoken
+song poem | Stage, screen and spoken
+collegiate a cappella | Pop
+holiday music | Stage, screen and spoken
+halloween music | Stage, screen and spoken
+hanukkah | Gospel and religious
+mormon | Gospel and religious
+quaker | Gospel and religious
+game boy music | Electronic
+internet music | Electronic
+beautiful music | Pop

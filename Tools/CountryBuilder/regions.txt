@@ -1,0 +1,113 @@
+# code | name | group in the app | the country's own three-letter languages | area names in MusicBrainz, separated by commas
+GB-SCT|Scotland|Europe|gla sco|Scotland,Glasgow,Edinburgh,Aberdeen,Dundee,Inverness,Stirling,Paisley,Isle of Skye,Orkney Islands,Shetland Islands
+GB-WLS|Wales|Europe|cym|Wales,Cardiff,Swansea,Wrexham,Aberystwyth,Carmarthen,Caernarfon
+GB-NIR|Northern Ireland|Europe|gle|Northern Ireland,Belfast,Derry,Armagh,Newry,Lisburn
+GB-ENG|England|Europe|eng|England,London,Manchester,Liverpool,Birmingham,Bristol,Leeds,Sheffield,Newcastle upon Tyne,Nottingham,Brighton
+GB-CON|Cornwall|Europe|cor|Cornwall,Truro,Penzance
+ES-CT|Catalonia|Europe|cat|Catalunya,Catalonia,Barcelona,Girona,Lleida,Tarragona,Sabadell,Terrassa,Reus,Manresa
+ES-PV|Basque Country|Europe|eus|Euskadi,Basque Country,País Vasco,Bilbao,Donostia,Donostia-San Sebastián,San Sebastián,Vitoria-Gasteiz
+ES-GA|Galicia|Europe|glg|Galicia,A Coruña,Vigo,Santiago de Compostela,Ourense,Lugo,Pontevedra
+ES-AN|Andalusia|Europe|spa|Andalucía,Andalusia,Sevilla,Seville,Granada,Málaga,Cádiz,Córdoba,Jerez de la Frontera,Almería,Huelva,Jaén
+ES-AS|Asturias|Europe|ast|Asturias,Oviedo,Gijón,Avilés
+ES-CN|Canary Islands|Europe|spa|Canarias,Canary Islands,Las Palmas de Gran Canaria,Santa Cruz de Tenerife,Tenerife,Gran Canaria
+ES-IB|Balearic Islands|Europe|cat|Illes Balears,Balearic Islands,Palma,Palma de Mallorca,Mallorca,Ibiza,Eivissa,Menorca
+ES-VC|Valencia|Europe|cat|Comunitat Valenciana,Valencia,València,Alicante,Castellón de la Plana,Elche,Alcoy
+FR-BRE|Brittany|Europe|bre|Bretagne,Brittany,Rennes,Brest,Quimper,Lorient,Vannes,Saint-Malo,Saint-Brieuc
+FR-COR|Corsica|Europe|cos|Corse,Corsica,Ajaccio,Bastia
+FR-OCC|Occitania|Europe|oci|Occitanie,Toulouse,Montpellier,Nîmes,Perpignan
+IT-88|Sardinia|Europe|srd|Sardegna,Sardinia,Cagliari,Sassari,Nuoro,Olbia
+IT-82|Sicily|Europe|scn|Sicilia,Sicily,Palermo,Catania,Messina,Siracusa,Trapani
+IT-72|Naples and Campania|Europe|nap|Campania,Napoli,Naples,Salerno,Caserta,Benevento
+IT-75|Apulia|Europe|ita|Puglia,Apulia,Bari,Lecce,Taranto,Brindisi,Foggia
+DE-BY|Bavaria|Europe|bar|Bayern,Bavaria,München,Munich,Nürnberg,Nuremberg,Augsburg,Regensburg
+PT-20|Azores|Europe|por|Açores,Azores,Ponta Delgada
+PT-30|Madeira|Europe|por|Madeira,Funchal
+NL-FR|Friesland|Europe|fry|Fryslân,Friesland,Leeuwarden,Drachten,Sneek,Heerenveen
+BE-VLG|Flanders|Europe|nld|Vlaanderen,Flanders,Antwerpen,Antwerp,Gent,Ghent,Brugge,Leuven,Hasselt
+BE-WAL|Wallonia|Europe|fra wln|Wallonie,Wallonia,Liège,Charleroi,Namur,Mons
+GR-M|Crete|Europe|ell|Κρήτη,Crete,Heraklion,Chania,Rethymno
+RS-VO|Vojvodina|Europe|srp hun|Vojvodina,Novi Sad,Subotica
+RU-TA|Tatarstan|Europe|tat|Tatarstan,Kazan,Татарстан,Казань,Naberezhnye Chelny
+RU-TY|Tuva|Central Asia|tyv|Tuva,Kyzyl,Тыва,Кызыл,Tyva
+RU-BA|Bashkortostan|Europe|bak|Bashkortostan,Ufa,Башкортостан,Уфа
+RU-SA|Sakha|East Asia|sah|Sakha,Yakutsk,Sakha (Yakutia),Саха,Якутск
+RU-CE|Chechnya|Europe|che|Chechnya,Grozny,Чечня,Грозный,Chechen Republic
+RU-DA|Dagestan|Europe|ava kum lez lbe|Dagestan,Makhachkala,Дагестан,Махачкала
+RU-BU|Buryatia|East Asia|bua|Buryatia,Ulan-Ude,Бурятия,Улан-Удэ
+RU-UD|Udmurtia|Europe|udm|Udmurtia,Izhevsk,Удмуртия,Ижевск
+RU-KR|Karelia|Europe|krl|Karelia,Petrozavodsk,Карелия,Петрозаводск
+RU-AL|Altai|Central Asia|alt|Altai Republic,Gorno-Altaysk
+CA-QC|Quebec|North America|fra|Québec,Quebec,Montréal,Montreal,Sherbrooke,Gatineau,Trois-Rivières
+CA-NL|Newfoundland and Labrador|North America|eng|Newfoundland and Labrador,Newfoundland,St. John's
+CA-NS|Nova Scotia|North America|eng gla|Nova Scotia,Halifax,Cape Breton,Sydney,Dartmouth
+CA-NU|Nunavut|North America|iku|Nunavut,Iqaluit
+US-HI|Hawaii|Oceania|haw|Hawaii,Honolulu,Hilo,Maui,Oahu,Kauai
+US-LA|Louisiana|North America|eng fra lou|Louisiana,New Orleans,Baton Rouge,Shreveport,Opelousas
+US-AK|Alaska|North America|eng ypk esu ipk|Alaska,Anchorage,Fairbanks,Juneau
+JP-47|Okinawa|East Asia|ryu jpn|Okinawa,Naha,沖縄県,那覇市,Okinawa-ken
+JP-01|Hokkaido|East Asia|ain jpn|Hokkaido,Hokkaidō,Sapporo,北海道,札幌市
+CN-XZ|Tibet|East Asia|bod|Tibet,Lhasa,西藏,西藏自治区,拉萨市,Xizang
+CN-XJ|Xinjiang|Central Asia|uig|Xinjiang,Ürümqi,新疆,新疆维吾尔自治区,乌鲁木齐市
+CN-NM|Inner Mongolia|East Asia|mon khk|Inner Mongolia,Hohhot,内蒙古自治区,Nei Mongol
+IN-WB|West Bengal|South Asia|ben|West Bengal,Kolkata,Calcutta
+IN-TN|Tamil Nadu|South Asia|tam|Tamil Nadu,Chennai,Madras,Madurai,Coimbatore
+IN-KL|Kerala|South Asia|mal|Kerala,Kochi,Thiruvananthapuram,Kozhikode,Thrissur
+IN-PB|Punjab, India|South Asia|pan|Punjab,Ludhiana,Amritsar,Jalandhar,Patiala
+IN-MH|Maharashtra|South Asia|mar|Maharashtra,Mumbai,Bombay,Pune,Nagpur
+IN-AS|Assam|South Asia|asm|Assam,Guwahati
+IN-GJ|Gujarat|South Asia|guj|Gujarat,Ahmedabad,Surat,Vadodara
+IN-KA|Karnataka|South Asia|kan|Karnataka,Bangalore,Bengaluru,Mysore,Mysuru
+IN-RJ|Rajasthan|South Asia|mwr|Rajasthan,Jaipur,Jodhpur,Jaisalmer,Bikaner,Barmer
+IN-GA|Goa|South Asia|kok gom|Goa,Panaji,Margao
+IN-MZ|Mizoram|South Asia|lus|Mizoram,Aizawl
+IN-ML|Meghalaya|South Asia|kha|Meghalaya,Shillong
+IN-NL|Nagaland|South Asia|njo|Nagaland,Kohima,Dimapur
+IN-TG|Telangana|South Asia|tel|Telangana,Hyderabad
+IN-JK|Kashmir|South Asia|kas|Jammu and Kashmir,Kashmir,Srinagar
+PK-PB|Punjab, Pakistan|South Asia|pan pnb|Punjab,Lahore,Faisalabad,Multan,Rawalpindi
+PK-SD|Sindh|South Asia|snd|Sindh,Karachi,Hyderabad
+PK-KP|Khyber Pakhtunkhwa|South Asia|pus pbt|Khyber Pakhtunkhwa,Peshawar,Swat
+PK-BA|Balochistan|South Asia|bal|Balochistan,Quetta
+ID-BA|Bali|Southeast Asia|ban|Bali,Denpasar,Ubud
+ID-JB|West Java|Southeast Asia|sun|Jawa Barat,West Java,Bandung,Bogor
+ID-JT|Central Java|Southeast Asia|jav|Jawa Tengah,Central Java,Surakarta,Semarang,Solo
+ID-YO|Yogyakarta|Southeast Asia|jav|Yogyakarta,Jogjakarta
+ID-SU|North Sumatra|Southeast Asia|bbc|Sumatera Utara,North Sumatra,Medan
+ID-SB|West Sumatra|Southeast Asia|min|Sumatera Barat,West Sumatra,Padang
+MY-13|Sarawak|Southeast Asia|iba|Sarawak,Kuching
+MY-12|Sabah|Southeast Asia|dtp|Sabah,Kota Kinabalu
+PH-CEB|Cebu|Southeast Asia|ceb|Cebu,Cebu City
+IQ-KR|Kurdistan Region of Iraq|Middle East and Caucasus|ckb kmr kur|Kurdistan Region,Kurdistan,Erbil,Sulaymaniyah,Duhok
+GE-AJ|Adjara|Middle East and Caucasus|kat|Adjara,Batumi
+TZ-ZNZ|Zanzibar|Africa|swa swh|Zanzibar,Unguja,Pemba,Zanzibar City
+NG-LA|Lagos|Africa|yor|Lagos,Ikeja
+NG-KN|Kano|Africa|hau|Kano
+ET-TI|Tigray|Africa|tir|Tigray,Mekelle
+ZA-KZN|KwaZulu-Natal|Africa|zul|KwaZulu-Natal,Durban,Pietermaritzburg
+ZA-WC|Western Cape|Africa|afr xho|Western Cape,Cape Town,Stellenbosch
+AU-TAS|Tasmania|Oceania|eng|Tasmania,Hobart,Launceston
+AU-NT|Northern Territory|Oceania|dhg rop|Northern Territory,Darwin,Alice Springs,Arnhem Land,Elcho Island,Yirrkala
+CL-IP|Easter Island|Oceania|rap|Isla de Pascua,Easter Island,Rapa Nui,Hanga Roa
+BR-BA|Bahia|South America|por|Bahia,Salvador,Feira de Santana
+BR-PE|Pernambuco|South America|por|Pernambuco,Recife,Olinda,Caruaru
+BR-PA|Pará|South America|por|Pará,Belém,Santarém
+BR-CE|Ceará|South America|por|Ceará,Fortaleza,Juazeiro do Norte
+BR-MA|Maranhão|South America|por|Maranhão,São Luís
+BR-RS|Rio Grande do Sul|South America|por|Rio Grande do Sul,Porto Alegre,Caxias do Sul,Pelotas
+BR-MG|Minas Gerais|South America|por|Minas Gerais,Belo Horizonte,Uberlândia,Juiz de Fora
+MX-OAX|Oaxaca|Central America|spa zap|Oaxaca,Oaxaca de Juárez,Juchitán de Zaragoza
+MX-VER|Veracruz|Central America|spa|Veracruz,Xalapa,Tlacotalpan
+MX-YUC|Yucatán|Central America|yua spa|Yucatán,Mérida
+MX-JAL|Jalisco|Central America|spa|Jalisco,Guadalajara,Zapopan
+MX-CHP|Chiapas|Central America|tzo tzh spa|Chiapas,Tuxtla Gutiérrez,San Cristóbal de las Casas
+CO-ANT|Antioquia|South America|spa|Antioquia,Medellín,Envigado
+CO-ATL|Atlántico and Bolívar|South America|spa|Atlántico,Barranquilla,Cartagena,San Basilio de Palenque
+PE-CUS|Cusco|South America|quz que|Cusco,Cuzco
+PE-AYA|Ayacucho|South America|quy que|Ayacucho,Huamanga
+AR-A|Salta and Jujuy|South America|spa|Salta,Jujuy,San Salvador de Jujuy
+SU|Soviet Union|Former countries|rus|
+YU|Yugoslavia|Former countries|hbs srp hrv bos slv mkd|
+XC|Czechoslovakia|Former countries|ces slk|
+XG|East Germany|Former countries|deu|
+CS|Serbia and Montenegro|Former countries|srp|
+AN|Netherlands Antilles|Former countries|pap|

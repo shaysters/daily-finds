@@ -1,0 +1,116 @@
+# Daily Finds
+
+Daily Finds is a Windows app for discovering music. Each day it gives you a song, an artist and an album, from any genre, any country and any era. You get what the day gives you: once the picks appear, nothing changes them. Save the ones you like and come back to them later.
+
+It is made to be used with a keyboard and a screen reader. It needs no account.
+
+- [Download the newest version](https://github.com/shaysters/daily-finds/releases/latest)
+- [Join the Discord](https://discord.gg/KNDXhztGGK)
+- [Support shaysters on Patreon](https://patreon.com/ShayMods626)
+
+## Requirements
+
+- Windows 10 or 11, 64-bit.
+- An internet connection.
+
+## Starting
+
+1. Download the file ending in `.zip` from the [newest version](https://github.com/shaysters/daily-finds/releases/latest). The two small files next to it are only for the updater.
+2. Extract the whole zip into a new folder somewhere you can write to, such as Documents. The app does not work from inside the zip.
+3. Open `DailyFinds.exe`. Windows may warn that it does not know the app, because it has no paid Windows certificate. If you trust it, choose "More info", then "Run anyway".
+4. Choose what you want, or press Enter to start with everything.
+
+The first picks can take a minute or two, because the free music databases are often busy. Each one appears as soon as it is found. After that, the next ones are prepared in the background.
+
+Your settings and finds are kept in the `User` folder next to the app. An update leaves that folder alone. If you download a new version by hand, copy the folder across. To uninstall, turn off "Start with Windows" in Settings if you used it, then delete the app's folder.
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| Up and Down | Move through the list. |
+| Tab | Move to the details, then the buttons. |
+| Enter | Play or stop a preview. When there is none, press it again for the full song. |
+| Escape | Stop the preview. |
+| Ctrl+O | Open the pick on your platform. |
+| Ctrl+P | Go to the full song or album: its exact page on any platform where the app knows it, yours first, or a search on your main platform. |
+| Ctrl+U | Support the artist by buying their music, with a choice of shops. |
+| Ctrl+S | Save the pick to Finds, or edit its note. |
+| Ctrl+B | Never again. |
+| Ctrl+T | Where to start with this artist. |
+| Ctrl+Shift+C | Copy the pick as text, to share. |
+| Ctrl+Shift+F | Send the pick to a friend. |
+| Ctrl+Shift+V | Add a find from a friend, after copying their message. |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Today, Finds and History. |
+| Ctrl+4 | Your music journey. |
+| Ctrl+F | Search your finds. |
+| Delete | Remove the selected find. |
+| Ctrl+Comma | Settings. |
+| Shift+F10 or the Applications key | Menu for the selected pick. |
+
+## What you can choose
+
+- **Picks:** a song, an artist, an album, or any mix.
+- **When new picks come:** at midnight your time, or at a time you choose. The notification, if you turn it on, comes with them.
+- **Surprise days:** on the weekdays you tick, every pick comes from genres you did not choose.
+- **Genres:** over 2,900, grouped into families.
+- **Countries:** every country gets turns. Many also have regions under them that you can tick on their own, such as Scotland or Catalonia. A country and its regions share one turn. Local artists, little known outside their area, are included unless you turn them off. You can also ask for only music in each country's own languages.
+- **Eras:** any decades from before 1950 to now.
+- **Music:** hidden gems, balanced, well known or radio hits, and explicit or non-explicit songs. AI artists come with a warning before the name, or you can leave them out.
+- **Platforms:** Spotify, Apple Music, YouTube, YouTube Music, Deezer, Tidal, Amazon Music, Qobuz, Bandcamp and SoundCloud.
+
+Changes start with your next new picks. Today's stay as they are.
+
+## Getting to know an artist
+
+- The details of each pick end with a few lines about the artist: where they are from, when they started, and a short description when Wikipedia or Wikidata has one.
+- **Where to start** lists the artist's best-known songs and albums, going by listeners on Deezer. You can preview, open, buy or save each one. Artists who are not on Deezer have no list.
+
+## Your music journey
+
+A page that counts the countries, genres, decades and artists you have been given so far, with your newest countries. It only looks back, and never changes what is picked.
+
+## Finds between friends
+
+"Send to a friend" copies one message with the pick, a link, and your note and name if you want them. Paste it into a text, email or chat. Anyone can read it. A friend who has the app copies the whole message and chooses "Add a find from a friend". It goes into their Finds, marked with your name, and never touches their daily picks.
+
+The message is plain text, so it can work the same way on other devices. How it is built is described in docs/find-message.md, in the source code.
+
+## Never again
+
+Press Ctrl+B on a pick to keep that song, artist or genre away. You choose how far it goes. Undo it in Settings, on the App page.
+
+Nothing else you do changes what is picked. There are no likes or ratings: picks are random within the genres, countries, eras and other choices you make in Settings.
+
+## Updates
+
+Choose Check for updates in the Help menu to see whether there is a new version. It shows what is new, and you choose whether to install it. The app then closes, updates and opens again. Your finds, history and settings are never touched.
+
+In Settings, on the App page, you can turn off the automatic check, or have updates installed without being asked after you close the window.
+
+Versions before 1.0.0 cannot update themselves. Close the app and copy the new files over the old folder once. Your finds stay.
+
+## Good to know
+
+- Artists come from open music databases that volunteers fill in. An artist nobody has added cannot come up. Anyone can add one at <https://musicbrainz.org>.
+- Local music and hidden gems often have no preview.
+- "Support the artist" starts with the artist's own website, when the music databases list one. After that come shops for downloads (Bandcamp, Qobuz, Apple, Amazon and Beatport), shops for CDs, vinyl and cassettes (Amazon, Discogs, eBay, and CDJapan for Japanese music), and any other shop listed for the artist. You pay on the shop's own site.
+- Not every artist sells in every shop. Used copies, as on Discogs and eBay, pay the seller and not the artist. Qobuz, Apple, Amazon and eBay links go to their US sites unless the exact page is known.
+- "Open on" also lists the artist's pages on other services, such as Yandex Music, Melon, QQ Music or Anghami, when the music databases know them.
+- Names are matched in every alphabet, also when a service lists the artist under a name in Latin letters. Finding your saved music works with either name.
+- When the exact page on your platform is not known, the app opens a search instead and says so.
+- Radio hits come from yearly US charts.
+- Explicit labels come from Deezer and Apple and can be wrong.
+- AI warnings come from community lists and can be wrong too. An artist nobody has listed yet comes without a warning, and "possibly AI" is not certain.
+- A song's language is the language it is titled in, which is not always the language it is sung in.
+
+## Privacy
+
+Your choices, finds and history stay on your computer. To find music, the app sends genres, countries, dates and music names to the services below, and nothing about you. Checking for updates asks GitHub for the list of versions.
+
+## Credits
+
+- Built on [StreamSift](https://github.com/OnjLouis/StreamSift) by Andre Louis, used under the MIT License.
+- Music information: MusicBrainz, ListenBrainz, Wikidata and Wikipedia. Links, labels and previews: Deezer and Apple.
+- AI warnings: MusicBrainz, and data provided by [Soul Over AI](https://souloverai.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modified: only the artist page numbers and how sure the list is were kept.
+- Country names and languages: Unicode CLDR.
