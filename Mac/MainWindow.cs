@@ -210,12 +210,12 @@ internal sealed class MainWindow
         if (NSApplication.SharedApplication.ModalWindow is { } box)
         {
             // Only the box can be used until it is closed.
-            NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+            Ui.Activate();
             box.MakeKeyAndOrderFront(null);
             return;
         }
         if (!Window.IsVisible && App.Days.Today != shown) ShowToday();
-        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        Ui.Activate();
         if (Window.IsMiniaturized) Window.Deminiaturize(null);
         Window.MakeKeyAndOrderFront(null);
         AppDelegate.ClearNotice();
@@ -490,7 +490,9 @@ internal sealed class MainWindow
     private void Export(bool csv)
     {
         if (App.Library.Finds.Count == 0) { Say("There are no finds to export yet."); return; }
-        using var panel = new NSSavePanel { NameFieldStringValue = csv ? "My finds.csv" : "My finds.txt", CanCreateDirectories = true };
+        using var panel = NSSavePanel.SavePanel;
+        panel.NameFieldStringValue = csv ? "My finds.csv" : "My finds.txt";
+        panel.CanCreateDirectories = true;
         if (panel.RunModal() != 1 || panel.Url?.Path is not { } path) return;
         if (Path.GetExtension(path) == "" && !File.Exists(path + (csv ? ".csv" : ".txt"))) path += csv ? ".csv" : ".txt";
         if (Saved(() => File.WriteAllText(path, csv ? FindsExport.Csv(App.Library.Finds) : FindsExport.Text(App.Library.Finds), new UTF8Encoding(true)))) Say("Exported.");

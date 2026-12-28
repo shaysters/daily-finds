@@ -65,7 +65,7 @@ namespace DailyFinds
             var view = window.ContentView!;
             if (view.BitmapImageRepForCachingDisplayInRect(view.Bounds) is not { } image) return;
             view.CacheDisplay(view.Bounds, image);
-            image.RepresentationUsingTypeProperties(NSBitmapImageFileType.Png, new NSDictionary())?.Save(Path.Combine(pictures, name + ".png"), true);
+            image.RepresentationUsingTypeProperties(NSBitmapImageFileType.Png, new NSDictionary())?.Save(NSUrl.FromFilename(Path.Combine(pictures, name + ".png")), true);
         }
 
         private sealed record App(TempFolder Folder, Services Services, MainWindow Main, List<string> Said, List<string> Opened, List<string> Copied) : IDisposable

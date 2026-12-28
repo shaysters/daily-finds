@@ -118,6 +118,13 @@ internal static class Ui
     /// <summary>Tab goes through every control in the order they stand in.</summary>
     internal static void TabOrder(NSWindow window) { window.AutorecalculatesKeyViewLoop = true; window.RecalculateKeyViewLoop(); }
 
+    /// <summary>Brings the app to the front.</summary>
+    internal static void Activate()
+    {
+        if (OperatingSystem.IsMacOSVersionAtLeast(14)) NSApplication.SharedApplication.Activate();
+        else NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+    }
+
     // ---- Boxes ----
 
     internal static NSAlert Box(string title, string text, params string[] buttons)

@@ -26,7 +26,7 @@ internal sealed class AnswerWindow(CGRect size) : NSWindow(size, NSWindowStyle.T
         PreventsApplicationTerminationWhenModal = false;
         Ui.TabOrder(this);
         Center();
-        NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
+        Ui.Activate();
         bool finished = NSApplication.SharedApplication.RunModalForWindow(this) == 1;
         Ui.Closed();
         return finished;
