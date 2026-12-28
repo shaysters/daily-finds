@@ -1,7 +1,7 @@
 namespace DailyFinds;
 
-/// <summary>Everything the windows work with. Used on the main thread.</summary>
-internal sealed class Services
+/// <summary>Everything the windows of the Mac and Linux apps work with. Used on the main thread.</summary>
+internal sealed partial class Services
 {
     private readonly Http http;
     private readonly Dictionary<string, ArtistAbout> learned = [];
@@ -138,9 +138,4 @@ internal sealed class Services
         }
         catch (OperationCanceledException) { }
     }
-
-    // ---- New versions ----
-
-    internal static Version Version { get; } = Version.Parse(NSBundle.MainBundle.ObjectForInfoDictionary("CFBundleShortVersionString")?.ToString() ?? "0.0.0");
-    internal async Task<GitHubOffer?> CheckUpdate() => GitHubOffer.Mac(await Task.Run(() => http.Json(GitHubOffer.Address, closing.Token)), Version);
 }

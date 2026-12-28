@@ -2,8 +2,6 @@ using AVFoundation;
 
 namespace DailyFinds;
 
-internal enum PreviewEnd { Playing, Stopped, None, Unreachable }
-
 /// <summary>Plays one short preview at a time.</summary>
 internal sealed class Previews(PreviewFinder finder)
 {

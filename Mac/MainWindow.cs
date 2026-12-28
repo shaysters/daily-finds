@@ -3,9 +3,9 @@ using System.Text;
 namespace DailyFinds;
 
 /// <summary>The window with today's picks, the finds and the history, and every command.</summary>
-internal sealed class MainWindow
+internal sealed partial class MainWindow
 {
-    private const string NewDayText = "New picks are ready. Press Command 1 to see them.", Finding = "Finding a preview...";
+    private const string NewDayText = "New picks are ready. Press Command 1 to see them.";
     private const string PlayText = "Play Preview", StopText = "Stop Preview";
     private const int TicksBetweenTries = 20;
     private readonly Action<Choices, Choices> applied;
@@ -15,13 +15,10 @@ internal sealed class MainWindow
     private readonly NSPopUpButton kind;
     private readonly NSTextField streak = Ui.Label("");
     private readonly List<Menus.Filler> fillers = [];
-    private DateOnly shown, lastToday, announced;
-    private DateTime nextCheck;
+    private DateOnly shown, lastToday;
     private int ticks;
     private StartWindow? starting;
-    private string? fullOffered;
-    private Version? told;
-    private bool checking, started, offeredLater;
+    private bool started;
 
     private const string PlainText = "public.utf8-plain-text";
     // Tests take the place of these, so that they open nothing and say nothing.
@@ -247,37 +244,12 @@ internal sealed class MainWindow
         AnnounceNewDay();
     }
 
-    /// <summary>Says once that a new day can be opened, when its picks are there or the search for them has ended.</summary>
-    private void AnnounceNewDay()
-    {
-        var today = App.Days.Today;
-        if (today <= shown || today == announced || !Window.IsVisible || NSApplication.SharedApplication.ModalWindow != null) return;
-        DayPicks? day = null;
-        if (Services.Try(() => day = App.Days.Ready()) is { } trouble) { Say(trouble); return; }
-        if (day?.Date != today || day.Missing().Any() && App.Working) return;
-        announced = today;
-        News(NewDayText);
-    }
-
-    internal void Filled(DayPicks day)
-    {
-        AnnounceNewDay();
-        if (day.Date != shown) return;
-        bool waiting = Today.Entries.Any(entry => entry.Pick == null && !entry.OnThisDay);
-        Today.Show(App.Lists.Today(day, day.Date));
-        LearnToday();
-        if (waiting && !day.Missing().Any()) News("All of today's picks are here.");
-    }
-
-    internal void ShowToday()
-    {
-        DayPicks? day = null;
-        string? trouble = Services.Try(() => day = App.Days.Ready());
-        shown = day?.Date ?? App.Days.Today;
-        Today.Show(App.Lists.Today(day, shown), true);
-        LearnToday();
-        if (trouble != null) Say(trouble);
-    }
+    /// <summary>True while a box or the settings are open.</summary>
+    private static bool Busy => NSApplication.SharedApplication.ModalWindow != null;
+    private bool Visible => Window.IsVisible;
+    private const string ReturnKey = "Return", UpdateMenu = AppInfo.Name;
+    private const string HowToUpdate = "Quit " + AppInfo.Name + ", open the zip and move the new app to your Applications folder.";
+    private void Focus(PickPage page) => Window.MakeFirstResponder(page.Table);
 
     // ---- Views ----
 
@@ -312,7 +284,8 @@ internal sealed class MainWindow
         Speak(text);
     }
 
-    private void Write(string text) { if (starting != null) starting.Status = text; else status.StringValue = text; }
+    private void ShowStatus(string text) => status.StringValue = text;
+    private void Write(string text) { if (starting != null) starting.Status = text; else ShowStatus(text); }
 
     /// <summary>For news, which must still be there after the window for where to start closes.</summary>
     private void News(string text)
@@ -322,60 +295,6 @@ internal sealed class MainWindow
     }
 
     // ---- What can be done with a pick ----
-
-    private Pick? Chosen()
-    {
-        if (Entry?.Pick is { } pick) return pick;
-        Say(Entry == null || Active != Today ? "Nothing is selected." : "This one has not been found yet.");
-        return null;
-    }
-
-    private void Listened(PickEntry entry)
-    {
-        if (starting == null && !entry.OnThisDay && entry.Date == App.Days.Today && Current != Finds && Services.Try(() => App.Library.MarkActive(entry.Date)) is { } trouble) Say(trouble);
-    }
-
-    internal async void TogglePreview() => await Preview();
-
-    internal async Task Preview()
-    {
-        if (Chosen() is not { } pick || Entry is not { } entry) return;
-        if (fullOffered == pick.Id && (starting?.Status ?? Status).StartsWith("No preview found.", StringComparison.Ordinal)) { OpenFull(); return; }
-        bool same = Previews.Id == pick.Id;
-        StopPreview();
-        if (same) return;
-        Write(Finding);
-        var playing = Previews.Play(pick, App.Library.Choices.Lyrics);
-        // A look in every alphabet can take a while, and silence would sound as if nothing happened.
-        if (await Task.WhenAny(playing, Task.Delay(4000)) != playing && Previews.Id == pick.Id) Speak("Still looking for a preview.");
-        switch (await playing)
-        {
-            case PreviewEnd.Playing:
-                // The song's own name is already known, so only say what an artist or album is playing.
-                if (pick.Kind == PickKind.Song) Write("Playing " + Previews.Title); else Say("Playing " + Previews.Title);
-                Listened(entry);
-                break;
-            case PreviewEnd.None:
-                fullOffered = pick.Id;
-                var (what, platform, exact) = App.Lists.Whole(pick);
-                Say("No preview found. Press Return again " + (exact ? $"for {what} on {platform}." : $"to search {platform} for {what}."));
-                break;
-            case PreviewEnd.Unreachable: Say("The preview could not be reached. Try again in a moment."); break;
-        }
-    }
-
-    internal void StopPreview()
-    {
-        Previews.Stop();
-        ClearOld();
-    }
-
-    private void ClearOld()
-    {
-        static bool Old(string text) => text == Finding || text.StartsWith("Playing ", StringComparison.Ordinal);
-        if (Old(Status)) status.StringValue = "";
-        if (starting != null && Old(starting.Status)) starting.Status = "";
-    }
 
     private void ShowPlaying()
     {
@@ -393,101 +312,6 @@ internal sealed class MainWindow
         menu.PopUpMenu(menu.ItemAt(0), new CGPoint(20, 20), Active.Table);
     }
 
-    private void OpenShop(PlatformLink link)
-    {
-        string shop = link.Label.Split(',')[0];
-        OpenLink(link, shop == "Artist's own site" ? "Opened the artist's own site." : (link.Exact ? $"Opened the {char.ToLowerInvariant(shop[0])}{shop[1..]}." : $"Opened a search on {shop["Search ".Length..]}.") + " Nothing is bought until you pay there.");
-    }
-
-    private Pick Linked(Pick pick) => App.Lists.Linked(pick);
-
-    internal void Donate() => Write(OpenAddress(AppInfo.Donate) ? AppInfo.DonateOpened : "The donation page could not be opened. It is " + AppInfo.Donate.AbsoluteUri);
-
-    private void OpenLink(PlatformLink link, string said)
-    {
-        if (Entry is not { } entry) return;
-        if (!OpenAddress(link.Address)) { Say("Your browser could not be opened."); return; }
-        Write(said);
-        Listened(entry);
-    }
-
-    internal void OpenFull() { if (Chosen() is { } pick) Open(Platforms.Full(App.Library.Choices, Linked(pick))); }
-    internal void OpenDefault() => Open(App.Library.Choices.DefaultPlatform);
-
-    private void Open(string platform)
-    {
-        if (Chosen() is not { } pick) return;
-        var link = Platforms.For(platform, Linked(pick));
-        OpenLink(link, link.Exact ? $"Opened in {platform}." : $"Searching {platform}.");
-    }
-
-    /// <summary>Saves something the user asked for, or explains why it could not.</summary>
-    private bool Saved(Action save)
-    {
-        if (Services.Try(save) is not { } trouble) return true;
-        Tell("Not saved", trouble);
-        return false;
-    }
-
-    internal void SaveFind()
-    {
-        if (Chosen() is not { } pick || Entry is not { } entry) return;
-        if (AskNote(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), App.Library.Find(pick)?.Note ?? "") is not { } note) return;
-        bool added = false;
-        if (!Saved(() => added = App.Library.Keep(pick, entry.Date, note))) return;
-        if (Current == Finds) ShowFinds();
-        Say(added ? "Saved to Finds." : "Note saved.");
-    }
-
-    internal void RemoveFind()
-    {
-        if (starting != null || Current != Finds || Entry?.Find is not { } find) return;
-        if (!Ask("Remove from Finds?", Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName), "Remove")) return;
-        if (!Saved(() => App.Library.SaveFinds(App.Library.Finds.Where(row => row != find)))) return;
-        ShowFinds();
-        Window.MakeFirstResponder(Finds.Table);
-        Say("Removed.");
-    }
-
-    internal void NeverAgain()
-    {
-        if (Chosen() is not { } pick) return;
-        if (pick is { Kind: PickKind.Artist, ArtistIds.Count: 0, GenreId: "" }) { Say("There is not enough to go on here, so this artist cannot be kept away."); return; }
-        if (AskBlock(pick) is not { } block || !Saved(() => App.Library.Never(block))) return;
-        App.Forget();
-        Say($"Never again, from your next new picks: {block.Name}. You can undo this in Settings.");
-        if (started) _ = App.Work();
-    }
-
-    internal void Share()
-    {
-        if (Chosen() is not { } pick) return;
-        Copy(ShareText.For(pick, Platforms.For(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
-        Say("Copied.");
-    }
-
-    /// <summary>Copies one message that anyone can read, and that a friend's copy of the app can add to Finds.</summary>
-    internal void Send()
-    {
-        if (Chosen() is not { } pick) return;
-        string note = Entry!.Find is { From: null } find ? find.Note : App.Library.OwnNote(pick);
-        if (AskSend(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), note, App.Library.Choices.SenderName) is not { } answer) return;
-        if (answer.From != App.Library.Choices.SenderName) Services.Try(() => App.Library.SaveChoices(App.Library.Choices with { SenderName = answer.From }));
-        Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.For(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
-        Say("Copied. Paste it into a text, email or chat to your friend.");
-    }
-
-    internal void AddFromFriend()
-    {
-        if (FindMessage.Read(Paste(), App.Genres, App.Countries) is not { } got) { Tell("Add a find from a friend", "No find was found in what you copied. Copy your friend's whole message, down to its last line, and then choose this again."); return; }
-        string name = Picker.NameOf(got.Pick.Kind, got.Pick.Title, got.Pick.ArtistName), from = got.From == "" ? "a friend" : got.From;
-        if (App.Library.HasFind(got.Pick)) { Say($"{name} is already in your finds."); return; }
-        if (!Ask("Add this to your finds?", $"{ShareText.Line(got.Pick)}\nFrom {from}{(got.Note == "" ? "" : ", who says: " + got.Note)}", "Add")) return;
-        if (!Saved(() => App.Library.SaveFinds(App.Library.Finds.Append(new(got.Pick, App.Days.Today, got.Note, from))))) return;
-        if (Current == Finds) ShowFinds();
-        Say($"Added to Finds: {name}, from {from}.");
-    }
-
     private void Export(bool csv)
     {
         if (App.Library.Finds.Count == 0) { Say("There are no finds to export yet."); return; }
@@ -497,31 +321,6 @@ internal sealed class MainWindow
         if (panel.RunModal() != 1 || panel.Url?.Path is not { } path) return;
         if (Path.GetExtension(path) == "" && !File.Exists(path + (csv ? ".csv" : ".txt"))) path += csv ? ".csv" : ".txt";
         if (Saved(() => File.WriteAllText(path, csv ? FindsExport.Csv(App.Library.Finds) : FindsExport.Text(App.Library.Finds), new UTF8Encoding(true)))) Say("Exported.");
-    }
-
-    // ---- About artists ----
-
-    /// <summary>Looks up the artist of a pick the user stays on.</summary>
-    private async void Reading(Pick pick)
-    {
-        if (!started) return;
-        await Task.Delay(600);
-        if (Entry?.Pick == pick) await App.Learn([pick]);
-    }
-
-    private void LearnToday() { if (started) _ = App.Learn([.. Today.Entries.Select(entry => entry.Pick).OfType<Pick>()]); }
-
-    /// <summary>A warning that came after the music was shown is put in the lists, and said when it is about the pick someone is on.</summary>
-    internal void Learned(string? warning)
-    {
-        if (warning != null)
-        {
-            string? before = Entry?.Text;
-            if (App.Library.Day(shown) is { } day) Today.Show(App.Lists.Today(day, shown));
-            if (Current == Finds) ShowFinds(); else if (Current == History) ShowHistory();
-            if (Entry is { Pick: { } pick } entry && entry.Text != before && AiMusic.Label(AiMusic.Of(pick, App.Library)) is { } text) Say($"{pick.ArtistName}: {text}.");
-        }
-        foreach (var page in Pages) page.ShowDetails();
     }
 
     internal async void WhereToStart()
@@ -544,7 +343,7 @@ internal sealed class MainWindow
         catch (Exception) { trouble = "This could not be looked up right now. Close this window and try again in a moment."; }
         if (starting != sheet) return;
         page.Show(found.Count > 0 ? [.. found.Select(row => new PickEntry($"{row.Kind}: {row.Title}", App.Days.Today, row))] : [new(trouble ?? $"Nothing certain was found for {name}. This comes from Deezer, which does not have everyone.", default, null)], true);
-        Say(found.Count > 0 ? $"{Count(PickKind.Song)} and {Count(PickKind.Album)}. Return plays a preview." : page.Entries[0].Text);
+        Say(found.Count > 0 ? $"{Count(PickKind.Song)} and {Count(PickKind.Album)}. {ReturnKey} plays a preview." : page.Entries[0].Text);
 
         string Count(PickKind kind) => found.Count(row => row.Kind == kind) is var count && count == 1 ? $"1 {kind.ToString().ToLowerInvariant()}" : $"{count} {kind.ToString().ToLowerInvariant()}s";
     }
@@ -571,37 +370,6 @@ internal sealed class MainWindow
         _ = App.Work();
     }
 
-    internal async Task CheckForUpdates(bool asked)
-    {
-        if (checking || !asked && (DateTime.UtcNow < nextCheck || !App.Library.Choices.CheckUpdates)) return;
-        checking = true;
-        // Once a day, or sooner when GitHub could not be reached.
-        nextCheck = DateTime.UtcNow.AddDays(1);
-        try
-        {
-            if (asked) Say("Checking for updates.");
-            var offer = await App.CheckUpdate();
-            if (offer == null) { if (asked) Say($"You have the newest version, {Services.Version}."); return; }
-            if (!asked && (offer.Version == told || !InFront || NSApplication.SharedApplication.ModalWindow != null || starting != null))
-            {
-                // Not while someone is busy. It is offered at a later look.
-                if (offer.Version != told) nextCheck = DateTime.UtcNow.AddMinutes(10);
-                return;
-            }
-            bool first = told == null && !offeredLater;
-            told = offer.Version;
-            if (!asked && !first) { Say($"Version {offer.Version} is available. Choose Check for Updates in the {AppInfo.Name} menu."); return; }
-            if (Offer($"Version {offer.Version} is available", offer.Notes + $"\n\nThe download opens in your browser. Quit {AppInfo.Name}, open the zip and move the new app to your Applications folder. Your finds and settings are kept."))
-                Write(OpenAddress(offer.Download) ? "The download opened in your browser." : "Your browser could not be opened.");
-        }
-        catch (SourceException)
-        {
-            nextCheck = DateTime.UtcNow.AddMinutes(10);
-            if (asked) Say("GitHub could not be reached. Try again in a moment.");
-        }
-        catch (OperationCanceledException) { }
-        finally { checking = false; if (!asked) offeredLater = true; }
-    }
 }
 
 /// <summary>An artist's best-known songs and albums. The main window does the work, on the row selected here.</summary>

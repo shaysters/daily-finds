@@ -23,5 +23,7 @@
     <InternalsVisibleTo Include="DailyFinds.Android" />
     <InternalsVisibleTo Include="DailyFinds.Mac" />
     <InternalsVisibleTo Include="MacTests" />
+    <InternalsVisibleTo Include="daily-finds" />
+    <InternalsVisibleTo Include="LinuxTests" />
   </ItemGroup>
 </Project>

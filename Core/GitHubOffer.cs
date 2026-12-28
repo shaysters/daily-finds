@@ -9,6 +9,8 @@ public sealed record GitHubOffer(Version Version, string Notes, Uri Download)
 
     public static GitHubOffer? Android(JsonNode? releases, Version current) => Newest(releases, current, "android-v", ".apk");
     public static GitHubOffer? Mac(JsonNode? releases, Version current) => Newest(releases, current, "mac-v", ".zip");
+    /// <param name="file">The ending of the kind of download this computer uses.</param>
+    public static GitHubOffer? Linux(JsonNode? releases, Version current, string file) => Newest(releases, current, "linux-v", file);
 
     private static GitHubOffer? Newest(JsonNode? releases, Version current, string tag, string file) => releases.Rows()
         .Where(release => release.At("draft")?.ToString() != "true" && release.At("prerelease")?.ToString() != "true")
