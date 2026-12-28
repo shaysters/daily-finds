@@ -8,4 +8,4 @@ Icon=io.github.shaysters.dailyfinds
 Terminal=false
 Categories=AudioVideo;Audio;GTK;
 Keywords=music;discover;song;album;artist;
-StartupWMClass=io.github.shaysters.dailyfinds
+StartupWMClass=daily-finds

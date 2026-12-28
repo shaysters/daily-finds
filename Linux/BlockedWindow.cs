@@ -40,7 +40,7 @@ internal sealed class BlockedWindow
 
     internal void Run()
     {
-        using var box = new Dialog { Title = "Never again", TransientFor = Ui.Front, Modal = true };
+        var box = new Dialog { Title = "Never again", TransientFor = Ui.Front, Modal = true };
         box.SetDefaultSize(560, 400);
         ((Box)box.ContentArea).PackStart(view, true, true, 0);
         Ui.Run(box, "&Close", null, List);

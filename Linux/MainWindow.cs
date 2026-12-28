@@ -17,7 +17,7 @@ internal sealed partial class MainWindow
     private PickKind? kind;
     private int ticks;
     private StartWindow? starting;
-    private bool started;
+    private bool started, wanted, toldHidden;
 
     // Tests take the place of these, so that they open nothing and say nothing.
     internal Func<Uri, bool> OpenAddress = Desktop.OpenAddress;
@@ -32,11 +32,13 @@ internal sealed partial class MainWindow
     internal Action<string> Copy = text => { var board = Clipboard.Get(Gdk.Selection.Clipboard); board.Text = text; board.Store(); };
     /// <summary>What Quit does.</summary>
     internal Action Quit = Application.Quit;
+    internal Func<string, string, bool> Notify;
 
     /// <param name="applied">Told about changed settings, with the new ones first.</param>
     internal MainWindow(Services app, Action<Choices, Choices> applied)
     {
         this.applied = applied;
+        Notify = (title, text) => Desktop.Notify(title, text, false, () => Application.Invoke((_, _) => Open()));
         App = app;
         Previews = new(App.Finder);
         Window = new(AppInfo.Name) { IconName = Desktop.Id };
@@ -62,7 +64,13 @@ internal sealed partial class MainWindow
         all.ShowAll();
         Window.KeyPressEvent += Pressed;
         Window.DeleteEvent += (_, args) => { args.RetVal = true; Close(); };
-        Window.FocusInEvent += (_, _) => { Desktop.ClearNotice(); Tick(false); };
+        Window.FocusInEvent += (_, _) =>
+        {
+            Desktop.ClearNotice();
+            Tick(false);
+            // News that came while another program was in front is said now, if it is still true.
+            if (Ui.TakeMissed() is { } news && news == Status) Speak(news);
+        };
         Previews.Changed += ShowPlaying;
         Previews.Needs += text => Say(text);
         App.Days.DayFilled += day => Application.Invoke((_, _) => Filled(day));
@@ -214,6 +222,7 @@ internal sealed partial class MainWindow
         if (Ui.Box is { } box)
         {
             // Only the box can be used until it is closed.
+            wanted = !Window.Visible;
             box.Present();
             return;
         }
@@ -236,6 +245,8 @@ internal sealed partial class MainWindow
         if (!App.Library.Choices.Notify) { Quit(); return; }
         Window.Hide();
         Ui.Gone(Window);
+        // Once each time the app runs is enough.
+        toldHidden = toldHidden || Notify(AppInfo.Name + " is still running", $"It stays open for your daily notification. To get the window back, open {AppInfo.Name} again. To close it fully, press Control Q in the window.");
     }
 
     internal void Start()
@@ -245,6 +256,7 @@ internal sealed partial class MainWindow
         LearnToday();
         _ = CheckForUpdates(false);
         if (App.Library.DamagedFiles.Count > 0) Tell("Some saved files could not be read", $"These files could not be read: {string.Join(", ", App.Library.DamagedFiles)}.\n\nThey were left exactly as they are, and nothing new will be saved to them. They are in this folder:\n{App.Library.Folder}\n\nIf you have a backup, quit {AppInfo.Name} and put it there. To start fresh, move the damaged file somewhere else.");
+        if (wanted) Open();
     }
 
     internal void Tick(bool count = true)
@@ -330,8 +342,9 @@ internal sealed partial class MainWindow
     private void Export(bool csv)
     {
         if (App.Library.Finds.Count == 0) { Say("There are no finds to export yet."); return; }
-        using var panel = new FileChooserDialog("Export finds", Ui.Front, FileChooserAction.Save) { DoOverwriteConfirmation = true, CurrentName = csv ? "My finds.csv" : "My finds.txt" };
+        var panel = new FileChooserDialog("Export finds", Ui.Front, FileChooserAction.Save) { DoOverwriteConfirmation = true, CurrentName = csv ? "My finds.csv" : "My finds.txt" };
         if (!Ui.Run(panel, "&Save", "&Cancel", null, out string path)) return;
+        if (Path.GetExtension(path) == "" && !File.Exists(path + (csv ? ".csv" : ".txt"))) path += csv ? ".csv" : ".txt";
         if (Saved(() => File.WriteAllText(path, csv ? FindsExport.Csv(App.Library.Finds) : FindsExport.Text(App.Library.Finds), new System.Text.UTF8Encoding(csv)))) Say("Exported.");
     }
 

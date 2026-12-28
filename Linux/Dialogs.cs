@@ -46,6 +46,8 @@ internal static class Dialogs
             if (pick.ArtistIds.Count > 0) options.Add((BlockTarget.Artist, "This artist: " + (pick.MainArtist ?? pick.ArtistName)));
             if (pick.GenreId != "") options.Add((BlockTarget.Genre, "This genre: " + pick.GenreName));
             target = options[0].Item1;
+            // A name can have an ampersand of its own.
+            options = [.. options.Select(row => (row.Item1, row.Item2.Replace("&", "&&")))];
             var row = Ui.Choice("Never &again", options, target, next => { target = next; Fit(); }, out var what);
             What = what;
             View = Ui.Column(row, Collaborations, Subgenres, Listed);

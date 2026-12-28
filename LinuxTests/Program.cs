@@ -82,7 +82,7 @@ namespace DailyFinds
             var main = new MainWindow(services, (_, _) => { })
             {
                 Speak = said.Add, OpenAddress = address => { opened.Add(address.AbsoluteUri); return true; }, Copy = copied.Add,
-                Tell = (title, text) => said.Add(title + ": " + text), Ask = (_, _, _) => true, Quit = () => said.Add("Quit")
+                Tell = (title, text) => said.Add(title + ": " + text), Ask = (_, _, _) => true, Quit = () => said.Add("Quit"), Notify = (title, _) => { said.Add(title); return true; }
             };
             main.Open();
             main.GoToday();
@@ -105,10 +105,11 @@ namespace DailyFinds
 
         private static void Named(Window window, string title)
         {
+            // The menu inside a choice list has no name of its own. The list itself has one.
             var parts = Parts(window.Accessible).ToList();
             Console.WriteLine($"-- {title}, as Orca finds it");
             foreach (var (role, name) in parts.Where(part => part.Role is not ("Filler" or "Panel" or "Viewport" or "Separator" or "ScrollBar")).Take(70)) Console.WriteLine($"   {role}: {name}");
-            string[] need = ["PushButton", "CheckBox", "ComboBox", "TreeTable", "Table", "Entry", "Text", "PageTab", "MenuItem", "Menu"];
+            string[] need = ["PushButton", "CheckBox", "ComboBox", "TreeTable", "Table", "Entry", "Text", "PageTab", "MenuItem"];
             var bare = parts.Where(part => need.Contains(part.Role) && part.Name == "").Select(part => part.Role).ToList();
             True(parts.Count > 5, title + " has nothing to find");
             True(bare.Count == 0, $"{title} has parts without a name: {string.Join(", ", bare)}");
@@ -375,6 +376,8 @@ namespace DailyFinds
 
         private static void NamesKeepTheirSigns()
         {
+            var form = new Dialogs.NeverForm(Sample.Pick() with { Title = "You & Me" });
+            True(form.What.ActiveText.Contains("You & Me", StringComparison.Ordinal), form.What.ActiveText);
             using var app = Open();
             using var settings = Shown(new(app.Services, app.Services.Library.Choices, false));
             settings.Tabs.CurrentPage = 1;
@@ -403,7 +406,15 @@ namespace DailyFinds
             var starting = app.Main.Previews.Start(sound.ToArray(), CancellationToken.None);
             for (int wait = 0; wait < 60 && !starting.IsCompleted; wait++) Wait(0.05);
             True(starting.IsCompleted && starting.Result == null, "It did not play: " + (starting.IsCompleted ? starting.Result : "still starting"));
+            True(app.Main.Previews.Sounding, "It is not playing");
+            // The sound is one second long, and closes by itself.
+            Wait(3);
+            True(!app.Main.Previews.Sounding, "It did not notice the end");
+            starting = app.Main.Previews.Start("not a sound"u8.ToArray(), CancellationToken.None);
+            for (int wait = 0; wait < 60 && !starting.IsCompleted; wait++) Wait(0.05);
+            Same(Previews.NoPlayer, starting.IsCompleted ? starting.Result : "still starting");
             app.Main.Previews.Stop();
+            True(!app.Main.Previews.Sounding, "It did not stop");
         }
 
         private static void PagesGoRound()
@@ -426,28 +437,37 @@ namespace DailyFinds
             app.Services.Library.SaveChoices(app.Services.Library.Choices with { Notify = true });
             app.Said.Clear();
             Press("ctrl+w");
-            True(!app.Main.Window.Visible && app.Said.Count == 0, "It did not wait in the background");
+            True(!app.Main.Window.Visible, "It did not wait in the background");
+            Same("Daily Finds is still running", app.Said.Single());
             app.Main.Open();
             Wait(0.4);
             True(app.Main.Window.Visible && app.Main.Window.Focus == app.Main.Today.List, "It did not come back");
         }
+
+        /// <summary>Does something once a box has opened and has the keys.</summary>
+        private static void InBox(Action act) => GLib.Timeout.Add(100, () =>
+        {
+            if (Ui.Box is not { IsActive: true }) return true;
+            GLib.Timeout.Add(300, () => { act(); return false; });
+            return false;
+        });
 
         /// <summary>The boxes themselves, which the other tests answer without opening.</summary>
         private static void BoxesAnswerToKeys()
         {
             using var app = Open();
             app.Main.AskNote = Dialogs.Note;
-            GLib.Timeout.Add(600, () => { Press("n"); Press("i"); Press("Return"); return false; });
+            InBox(() => { Press("n"); Press("i"); Press("Return"); });
             app.Main.SaveFind();
             Same("ni", app.Services.Library.Finds.Single().Note);
-            GLib.Timeout.Add(600, () => { Press("Escape"); return false; });
+            InBox(() => { Press("Escape"); });
             Same(null, Dialogs.Never(Sample.Pick()));
-            GLib.Timeout.Add(600, () => { Picture("reading"); Press("Return"); return false; });
+            InBox(() => { Picture("reading"); Press("Return"); });
             Ui.Show("Keyboard commands", MainWindow.KeyboardHelp);
-            GLib.Timeout.Add(600, () => { Press("Return"); return false; });
+            InBox(() => { Press("Return"); });
             using var settings = new SettingsWindow(app.Services, app.Services.Library.Choices, false);
             True(settings.Run() != null, "Enter did not save the settings");
-            GLib.Timeout.Add(600, () => { Press("Escape"); return false; });
+            InBox(() => { Press("Escape"); });
             using var again = new SettingsWindow(app.Services, app.Services.Library.Choices, false);
             True(again.Run() == null, "Escape did not cancel the settings");
         }
@@ -457,7 +477,14 @@ namespace DailyFinds
             True(!File.Exists(Desktop.LoginFile), "This computer already has the file");
             Desktop.OpenAtLogin(true);
             string text = File.ReadAllText(Desktop.LoginFile);
-            Desktop.OpenAtLogin(false);
+            using (var app = Open())
+            {
+                using var ticked = new SettingsWindow(app.Services, app.Services.Library.Choices with { StartWithWindows = true }, false);
+                True(ticked.Next.StartWithWindows, "The box is not ticked");
+                Desktop.OpenAtLogin(false);
+                using var gone = new SettingsWindow(app.Services, app.Services.Library.Choices with { StartWithWindows = true }, false);
+                True(!gone.Next.StartWithWindows, "The box is ticked without the file");
+            }
             True(text.Contains("--background", StringComparison.Ordinal) && !File.Exists(Desktop.LoginFile), text);
         }
     }

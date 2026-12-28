@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace DailyFinds;
@@ -12,13 +11,9 @@ internal static partial class Desktop
 
     internal static bool OpenAddress(Uri address)
     {
-        try
-        {
-            var start = new ProcessStartInfo("xdg-open") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
-            start.ArgumentList.Add(address.AbsoluteUri);
-            return Process.Start(start) != null;
-        }
-        catch (Exception error) when (error is System.ComponentModel.Win32Exception or IOException) { return false; }
+        // GTK says when nothing can open it, and lets the browser come to the front.
+        try { return Global.ShowUriOnWindow(Ui.Front, address.AbsoluteUri, Global.CurrentEventTime); }
+        catch (GLib.GException) { return false; }
     }
 
     // ---- Opening at login ----
@@ -31,6 +26,7 @@ internal static partial class Desktop
         Type=Application
         Name={AppInfo.Name}
         Comment=Shows a notification when the day's new picks come
+        TryExec={program}
         Exec="{program.Replace("\\", "\\\\\\\\").Replace("\"", "\\\\\"").Replace("$", "\\\\$").Replace("`", "\\\\`").Replace("%", "%%")}" --background
         Icon={Id}
         Terminal=false
@@ -49,17 +45,19 @@ internal static partial class Desktop
 
     // ---- Light and dark ----
 
-    private static (string Theme, bool Dark)? own;
-
     internal static void Use(AppearanceMode mode)
     {
         if (Settings.Default is not { } look) return;
-        own ??= (look.ThemeName, look.ApplicationPreferDarkTheme);
-        var (theme, dark) = own.Value;
+        // Back to what the desktop says, which also lets later changes there through.
+        gtk_settings_reset_property(look.Handle, "gtk-theme-name");
+        gtk_settings_reset_property(look.Handle, "gtk-application-prefer-dark-theme");
+        if (mode == AppearanceMode.System) return;
         // Many themes have a dark twin with this ending.
-        look.ThemeName = mode == AppearanceMode.Light && theme.EndsWith("-dark", StringComparison.OrdinalIgnoreCase) ? theme[..^5] : theme;
-        look.ApplicationPreferDarkTheme = mode switch { AppearanceMode.Light => false, AppearanceMode.Dark => true, _ => dark };
+        if (mode == AppearanceMode.Light && look.ThemeName.EndsWith("-dark", StringComparison.OrdinalIgnoreCase)) look.ThemeName = look.ThemeName[..^5];
+        look.ApplicationPreferDarkTheme = mode == AppearanceMode.Dark;
     }
+
+    [LibraryImport("libgtk-3.so.0", StringMarshalling = StringMarshalling.Utf8)] private static partial void gtk_settings_reset_property(nint settings, string name);
 
     // ---- The notification ----
 

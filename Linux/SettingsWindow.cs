@@ -22,7 +22,8 @@ internal sealed class SettingsWindow : IDisposable
 
     internal SettingsWindow(Services app, Choices choices, bool first)
     {
-        Next = choices;
+        // What is really there, because the desktop has its own list of what opens at login.
+        Next = choices = choices with { StartWithWindows = choices.StartWithWindows && File.Exists(Desktop.LoginFile) };
         this.first = first;
         window = new() { Title = first ? "Set up " + AppInfo.Name : "Settings", TransientFor = Ui.Front, Modal = true };
         window.SetDefaultSize(680, 640);
@@ -154,5 +155,5 @@ internal sealed class SettingsWindow : IDisposable
         finally { Ui.Gone(window); window.Hide(); }
     }
 
-    public void Dispose() { window.Destroy(); window.Dispose(); }
+    public void Dispose() => window.Destroy();
 }

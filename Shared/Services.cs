@@ -122,7 +122,7 @@ internal sealed partial class Services
             {
                 string id = pick.ArtistIds[0];
                 try { await Once("about " + id, async () => { if (await Guide.About(id, closing.Token) is { } about) lock (learned) learned[id] = about; }); }
-                catch (Exception error) when (error is SourceException or IOException or InvalidDataException) { continue; }
+                catch (Exception error) when (error is SourceException or IOException or UnauthorizedAccessException or InvalidDataException) { continue; }
                 Learned?.Invoke(null);
             }
             // Then their pages elsewhere. This service is slow, so it never holds up the details.
@@ -131,7 +131,7 @@ internal sealed partial class Services
                 {
                     var before = Library.Pages(id)?.Ai;
                     try { await Once("more " + id, () => Guide.More(id, closing.Token)); }
-                    catch (Exception error) when (error is SourceException or IOException or InvalidDataException) { continue; }
+                    catch (Exception error) when (error is SourceException or IOException or UnauthorizedAccessException or InvalidDataException) { continue; }
                     bool warn = Library.Pages(id)?.Ai is { } now && now != AiLevel.None && now != before && warned.Add($"{pick.Id} {id}");
                     Learned?.Invoke(warn && AiMusic.Label(AiMusic.Of(pick, Library)) is { } warning ? $"{pick.ArtistName}: {warning}." : null);
                 }

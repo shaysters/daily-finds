@@ -34,8 +34,17 @@ say "Control 1" ctrl+1; say "Enter, a preview" Return 9; say "Escape" Escape
 say "Control 4" ctrl+4 2; say "Enter closes" Return 2
 say "Control Comma" ctrl+comma 2; say "Escape" Escape 2
 say "Control T" ctrl+t 9; import -window root "$pictures/where-to-start.png"; say "Escape" Escape 2
-daily-finds; sleep 1; echo "copies running: $(pgrep -fc /usr/lib/daily-finds/daily-finds)"
+timeout 20 daily-finds; say "opened a second time" "" 2; echo "copies running: $(pgrep -fc /usr/lib/daily-finds/daily-finds)"
 say "Control Q" ctrl+q 2
 pgrep -f /usr/lib/daily-finds/daily-finds && echo "error: it did not quit"
+# With the daily notification on, closing the window keeps the app, and opening it again brings the window back.
+sed -i 's/"Notify": *false/"Notify": true/' "$DAILYFINDS_FOLDER"/*.json; grep -l '"Notify": *true' "$DAILYFINDS_FOLDER"/*.json || echo "error: no notification setting"
+daily-finds >>/tmp/app.log 2>&1 &
+sleep 4; say "opened with the notification on" ""
+say "Control W" ctrl+w 2
+echo "copies running: $(pgrep -fc /usr/lib/daily-finds/daily-finds), windows: $(xdotool search --onlyvisible --name '^Daily Finds$' 2>/dev/null | wc -l)"
+timeout 20 daily-finds; say "opened again" "" 3
+windows=$(xdotool search --onlyvisible --name '^Daily Finds$' 2>/dev/null | wc -l); echo "windows: $windows"; [ "$windows" = 1 ] || echo "error: the window did not come back"
+say "Control Q" ctrl+q 2
 echo "== notes"; cat /tmp/app.log; tail -5 /tmp/orca.log; ls -la "$DAILYFINDS_FOLDER"
 [ -s "$DAILYFINDS_FOLDER/Days.json" ] || { echo "error: no picks were saved"; exit 1; }

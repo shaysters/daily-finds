@@ -13,6 +13,8 @@ internal sealed partial class Previews(PreviewFinder finder)
     /// <summary>The pick that is playing or being looked for.</summary>
     internal string? Id { get; private set; }
     internal string Title { get; private set; } = "";
+    /// <summary>True while a sound is open.</summary>
+    internal bool Sounding => player != 0;
     /// <summary>For tests, which must be silent.</summary>
     internal bool Silent { get; set; }
     internal event Action? Changed;
@@ -48,14 +50,15 @@ internal sealed partial class Previews(PreviewFinder finder)
     /// <returns>Null when it plays, or what is missing.</returns>
     internal async Task<string?> Start(byte[] sound, CancellationToken stop)
     {
-        file = Path.Combine(Path.GetTempPath(), $"daily-finds-{Guid.NewGuid():N}");
-        await File.WriteAllBytesAsync(file, sound, stop);
+        string path = file = Path.Combine(Path.GetTempPath(), $"daily-finds-{Guid.NewGuid():N}");
+        await File.WriteAllBytesAsync(path, sound, stop);
+        if (stop.IsCancellationRequested) { File.Delete(path); return null; }
         try
         {
             if (!gst_is_initialized() && !gst_init_check(0, 0, 0)) return NoPlayer;
             player = gst_element_factory_make("playbin", 0);
             if (player == 0) return NoPlayer;
-            nint address = g_filename_to_uri(file, 0, 0);
+            nint address = g_filename_to_uri(path, 0, 0);
             g_object_set_property(player, "uri", address);
             g_free(address);
             if (Silent && gst_element_factory_make("fakesink", 0) is var quiet && quiet != 0) Sink(quiet);
@@ -114,9 +117,13 @@ internal sealed partial class Previews(PreviewFinder finder)
         nint bus = gst_element_get_bus(player);
         try
         {
-            foreach (int kind in (int[])[Failed, Ended, Started])
-                if (gst_bus_pop_filtered(bus, 0, kind) is var message && message != 0) { gst_mini_object_unref(message); return kind; }
-            return 0;
+            // All at once, because everything that is not asked for is thrown away.
+            nint message = gst_bus_timed_pop_filtered(bus, 0, Failed | Ended | Started);
+            if (message == 0) return 0;
+            // The kind comes right after the 64 bytes that every GstMiniObject starts with.
+            int kind = Marshal.ReadInt32(message, 64);
+            gst_mini_object_unref(message);
+            return kind;
         }
         finally { gst_object_unref(bus); }
     }
@@ -139,7 +146,7 @@ internal sealed partial class Previews(PreviewFinder finder)
     [LibraryImport("libgstreamer-1.0.so.0", StringMarshalling = StringMarshalling.Utf8)] private static partial nint gst_element_factory_make(string kind, nint name);
     [LibraryImport("libgstreamer-1.0.so.0")] private static partial int gst_element_set_state(nint player, int state);
     [LibraryImport("libgstreamer-1.0.so.0")] private static partial nint gst_element_get_bus(nint player);
-    [LibraryImport("libgstreamer-1.0.so.0")] private static partial nint gst_bus_pop_filtered(nint bus, ulong wait, int kinds);
+    [LibraryImport("libgstreamer-1.0.so.0")] private static partial nint gst_bus_timed_pop_filtered(nint bus, ulong wait, int kinds);
     [LibraryImport("libgstreamer-1.0.so.0")] private static partial void gst_mini_object_unref(nint thing);
     [LibraryImport("libgstreamer-1.0.so.0")] private static partial void gst_object_unref(nint thing);
     [LibraryImport("libglib-2.0.so.0", StringMarshalling = StringMarshalling.Utf8)] private static partial nint g_filename_to_uri(string file, nint host, nint error);

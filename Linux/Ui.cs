@@ -14,7 +14,11 @@ internal static class Ui
     internal static void Gone(Window window) { Open.Remove(window); boxClosed = System.Environment.TickCount64; }
 
     /// <summary>The shared words mark keys for Windows with an ampersand. GTK uses an underscore.</summary>
-    internal static string Keyed(string text) => text.Replace("_", "__").Replace("&", "_");
+    /// <remarks>Two ampersands stand for a real one.</remarks>
+    internal static string Keyed(string text) => text.Replace("_", "__").Replace("&&", "\0").Replace("&", "_").Replace("\0", "&");
+
+    /// <summary>The same words without the mark, for places that have no keys.</summary>
+    internal static string Unkeyed(string text) => text.Replace("&&", "\0").Replace("&", "").Replace("\0", "&");
 
     /// <summary>What Orca calls it.</summary>
     internal static T Named<T>(T widget, string name) where T : Widget { widget.Accessible.Name = name; return widget; }
@@ -68,7 +72,7 @@ internal static class Ui
     internal static Box Choice<T>(string label, IReadOnlyList<(T Value, string Text)> options, T now, Action<T> changed, out ComboBoxText list)
     {
         var choice = list = new ComboBoxText();
-        foreach (var (_, text) in options) choice.AppendText(text.Replace("&", ""));
+        foreach (var (_, text) in options) choice.AppendText(Unkeyed(text));
         choice.Active = options.Select((row, at) => (row, at)).FirstOrDefault(row => EqualityComparer<T>.Default.Equals(row.row.Value, now)).at;
         choice.Changed += (_, _) => { if (choice.Active >= 0) changed(options[choice.Active].Value); };
         // The label names the list for Orca.
@@ -103,9 +107,20 @@ internal static class Ui
         GLib.Timeout.Add(700, () => { string all = held; held = ""; Post(all); return false; });
     }
 
+    private static string? missed;
+
+    /// <summary>What could not be said because another program was in front. Orca reads the window first, so what follows waits a little.</summary>
+    internal static string? TakeMissed()
+    {
+        string? text = missed;
+        missed = null;
+        if (text != null) boxClosed = System.Environment.TickCount64;
+        return text;
+    }
+
     private static void Post(string text)
     {
-        if (Front is not { IsActive: true } window) return;
+        if (Front is not { IsActive: true } window) { missed = text; return; }
         Native.Announce(window.Accessible, text);
     }
 
@@ -115,7 +130,8 @@ internal static class Ui
     /// <returns>True when the first button was chosen.</returns>
     internal static bool Ask(string title, string text, string yes, string? no = null, Widget? inside = null, Widget? first = null)
     {
-        using var box = new MessageDialog(Front, DialogFlags.Modal, MessageType.Other, ButtonsType.None, false, "{0}", title) { Title = title };
+        // Destroyed when it closes, so there is nothing left to dispose of.
+        var box = new MessageDialog(Front, DialogFlags.Modal, MessageType.Other, ButtonsType.None, false, "{0}", title) { Title = title };
         if (text != "") box.SecondaryText = text.ReplaceLineEndings("\n");
         box.SecondaryUseMarkup = false;
         if (inside != null) ((Box)box.ContentArea).PackStart(inside, false, false, 0);
@@ -128,7 +144,7 @@ internal static class Ui
     /// <summary>Asks something with a longer text to read first.</summary>
     internal static bool Long(string title, string text, string yes, string? no = null)
     {
-        using var box = new Dialog { Title = title, TransientFor = Front, Modal = true };
+        var box = new Dialog { Title = title, TransientFor = Front, Modal = true };
         box.SetDefaultSize(600, 420);
         var scroll = Reading(title, out var view, 320);
         view.Buffer.Text = text.ReplaceLineEndings("\n");
