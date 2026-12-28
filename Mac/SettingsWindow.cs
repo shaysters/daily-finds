@@ -23,9 +23,13 @@ internal sealed class AnswerWindow(CGRect size) : NSWindow(size, NSWindowStyle.T
         bool done = false;
         WillClose += (_, _) => { if (!done) { done = true; NSApplication.SharedApplication.StopModalWithCode(0); } };
         Finish = () => { done = true; NSApplication.SharedApplication.StopModalWithCode(1); OrderOut(null); };
+        PreventsApplicationTerminationWhenModal = false;
+        Ui.TabOrder(this);
         Center();
         NSApplication.SharedApplication.ActivateIgnoringOtherApps(true);
-        return NSApplication.SharedApplication.RunModalForWindow(this) == 1;
+        bool finished = NSApplication.SharedApplication.RunModalForWindow(this) == 1;
+        Ui.Closed();
+        return finished;
     }
 
     internal Action Finish { get; private set; } = () => { };
@@ -34,11 +38,12 @@ internal sealed class AnswerWindow(CGRect size) : NSWindow(size, NSWindowStyle.T
 /// <summary>First setup and later settings. Nothing here can touch picks that are already showing.</summary>
 internal sealed class SettingsWindow : IDisposable
 {
-    private readonly AnswerWindow window = new(new(0, 0, 640, 560));
+    private readonly AnswerWindow window = new(new(0, 0, 660, 660)) { ContentMinSize = new(640, 600) };
     private readonly NSTabView tabs = new();
     private readonly TickModel genres, countries;
     private NSPopUpButton opening = null!;
     private NSButton atLogin = null!;
+    private readonly Dictionary<int, NSView> firsts = [];
 
     internal Choices Next { get; private set; }
     internal NSWindow Window => window;
@@ -94,6 +99,8 @@ internal sealed class SettingsWindow : IDisposable
         Ui.Fill(window.ContentView!, all);
         window.Turn = back => tabs.SelectAt(Wrapped((int)tabs.IndexOf(tabs.Selected), back, (int)tabs.Count));
         window.InitialFirstResponder = tabs;
+        tabs.DidSelect += (_, _) => window.RecalculateKeyViewLoop();
+        Ui.TabOrder(window);
     }
 
     /// <summary>After the last page comes the first one.</summary>
@@ -120,6 +127,7 @@ internal sealed class SettingsWindow : IDisposable
 
     private void Page(string title, NSView[] parts)
     {
+        if (parts.OfType<NSButton>().FirstOrDefault() is { } first) firsts[(int)tabs.Count] = first;
         // Longer pages scroll, from the top.
         var column = Ui.Column(parts);
         var body = new TopView();
@@ -152,7 +160,9 @@ internal sealed class SettingsWindow : IDisposable
         if (result.Problem is { } problem)
         {
             Refuse(problem);
-            tabs.SelectAt(result.Kinds.Count == 0 ? 0 : !result.AllGenres && result.GenreIds.IsEmpty ? 1 : !result.AllCountries && result.CountryCodes.IsEmpty ? 2 : result.Eras.IsEmpty ? 3 : 5);
+            int page = result.Kinds.Count == 0 ? 0 : !result.AllGenres && result.GenreIds.IsEmpty ? 1 : !result.AllCountries && result.CountryCodes.IsEmpty ? 2 : result.Eras.IsEmpty ? 3 : 5;
+            tabs.SelectAt(page);
+            window.MakeFirstResponder(page == 1 ? Genres.SearchField : page == 2 ? Countries.SearchField : firsts[page]);
             return;
         }
         window.Finish();

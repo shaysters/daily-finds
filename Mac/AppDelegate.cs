@@ -23,7 +23,11 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
         // Opened by itself at login, it waits in the background.
         if (!AtLogin) Main.Open();
         Main.Start();
+        // Asked again each time, because macOS can forget it when the app is a new version.
+        if (App.Library.Choices.Notify) UNUserNotificationCenter.Current.RequestAuthorization(UNAuthorizationOptions.Alert | UNAuthorizationOptions.Sound, (_, _) => { });
         clock = NSTimer.CreateRepeatingScheduledTimer(30, _ => { Main.Tick(); Notice(); });
+        // It also runs while a box is open.
+        NSRunLoop.Main.AddTimer(clock, NSRunLoopMode.Common);
         NSWorkspace.SharedWorkspace.NotificationCenter.AddObserver(NSWorkspace.DidWakeNotification, _ => { Main.Tick(); Notice(); });
     }
 
@@ -48,9 +52,10 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
         {
             if (!allowed && !before.Notify) Main.Say($"macOS does not let {AppInfo.Name} show notifications. You can allow them in System Settings, under Notifications.");
         }));
-        if (now.StartWithWindows == before.StartWithWindows) return;
-        NSError? error;
-        bool worked = now.StartWithWindows ? SMAppService.MainApp.Register(out error) : SMAppService.MainApp.Unregister(out error);
+        // What macOS says counts, because it can also be changed in System Settings.
+        if (now.StartWithWindows == (SMAppService.MainApp.Status == SMAppServiceStatus.Enabled)) return;
+        NSError? error = null;
+        bool worked = now.StartWithWindows ? SMAppService.MainApp.Register(out error) : !before.StartWithWindows || SMAppService.MainApp.Unregister(out error);
         if (!worked) Main.Say("Opening at login could not be changed. You can also set it in System Settings, under Login Items.");
     }
 
@@ -81,6 +86,11 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
     }
 
     internal static void ClearNotice() => UNUserNotificationCenter.Current.RemoveDeliveredNotifications([NoticeId]);
+
+    /// <summary>With its window closed, the app can still be the one in front.</summary>
+    [Export("userNotificationCenter:willPresentNotification:withCompletionHandler:")]
+    public void WillPresentNotification(UNUserNotificationCenter center, UNNotification notification, Action<UNNotificationPresentationOptions> completionHandler) =>
+        completionHandler(UNNotificationPresentationOptions.Banner | UNNotificationPresentationOptions.List | UNNotificationPresentationOptions.Sound);
 
     [Export("userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:")]
     public void DidReceiveNotificationResponse(UNUserNotificationCenter center, UNNotificationResponse response, Action completionHandler)

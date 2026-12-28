@@ -34,6 +34,9 @@ There is a first version for Macs with macOS 13 or newer, with an Apple or an In
 3. The first time, macOS says it could not check the app, because it has no paid Apple certificate. Choose "Done". If you trust the app, open System Settings, choose Privacy & Security, and near the end of that page choose "Open Anyway" next to Daily Finds. After that it opens normally.
 
 - Closing the window with Command W leaves the app running, so the daily notification can still come. Command Q quits it.
+- To get a closed window back, open the app again from the Dock, or press Command 0.
+- To reach the buttons with Tab, turn on "Keyboard navigation" in System Settings, under Keyboard. VoiceOver's own keys reach them either way.
+- "Check for Updates" and Settings are in the Daily Finds menu.
 - The keys are the ones below with Command in place of Ctrl. "Keyboard Commands" in the Help menu lists them.
 - The app can tell you when there is a new version, but you download and install it yourself.
 - Your settings and finds are in the folder Library, Application Support, Daily Finds, and stay when you change to a new version.

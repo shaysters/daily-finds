@@ -6,7 +6,7 @@ internal sealed class BlockedWindow
     private readonly Library library;
     private readonly AnswerWindow window = new(new(0, 0, 560, 380)) { Title = "Never again" };
     private readonly NSButton wider, listed, remove;
-    internal NSTableView Table { get; } = new() { HeaderView = null, AllowsMultipleSelection = false, RowHeight = 24, Style = NSTableViewStyle.FullWidth };
+    internal PickTable Table { get; } = new() { HeaderView = null, AllowsMultipleSelection = false, RowHeight = 24, Style = NSTableViewStyle.FullWidth };
 
     internal BlockedWindow(Library library)
     {
@@ -24,6 +24,8 @@ internal sealed class BlockedWindow
         Ui.Wide(all, list);
         Ui.Fill(window.ContentView!, all);
         window.InitialFirstResponder = Table;
+        Table.Removed += Remove;
+        Table.Stopped += () => window.PerformClose(null);
         Reload(0);
     }
 

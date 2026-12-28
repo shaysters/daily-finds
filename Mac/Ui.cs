@@ -73,7 +73,7 @@ internal static class Ui
     /// <summary>Text to read with the arrow keys.</summary>
     internal static NSScrollView Reading(string name, out ReadingView text)
     {
-        text = new() { Editable = false, Selectable = true, RichText = false, Font = NSFont.SystemFontOfSize(14)!, VerticallyResizable = true, AutoresizingMask = NSViewResizingMask.WidthSizable, TextContainerInset = new(6, 6), AccessibilityLabel = name };
+        text = new() { Editable = false, Selectable = true, RichText = false, Font = NSFont.SystemFontOfSize(14)!, VerticallyResizable = true, AutoresizingMask = NSViewResizingMask.WidthSizable, MinSize = new(0, 0), MaxSize = new(float.MaxValue, float.MaxValue), TextContainerInset = new(6, 6), AccessibilityLabel = name };
         text.TextContainer!.WidthTracksTextView = true;
         return Scroll(text);
     }
@@ -92,13 +92,31 @@ internal static class Ui
         foreach (var part in parts) part.WidthAnchor.ConstraintEqualTo(column.WidthAnchor).Active = true;
     }
 
-    /// <summary>Has VoiceOver say something, in whichever window is in front.</summary>
+    private static string held = "";
+    private static long boxClosed = long.MinValue / 2;
+
+    /// <summary>A box just closed. VoiceOver then reads the window behind it, and would talk over what comes at once.</summary>
+    internal static void Closed() => boxClosed = System.Environment.TickCount64;
+
+    /// <summary>Has VoiceOver say something.</summary>
     internal static void Announce(string text)
     {
-        if (NSApplication.SharedApplication.KeyWindow is not { } window || !NSApplication.SharedApplication.Active) return;
-        using var words = NSDictionary.FromObjectsAndKeys([new NSString(text), NSNumber.FromInt32(90)], [NSAccessibilityNotificationUserInfoKeys.AnnouncementKey, NSAccessibilityNotificationUserInfoKeys.PriorityKey]);
-        NSAccessibility.PostNotification(window, new NSString("AXAnnouncementRequested"), words);
+        if (held != "") { held += " " + text; return; }
+        if (System.Environment.TickCount64 - boxClosed > 500) { Post(text); return; }
+        held = text;
+        NSTimer.CreateScheduledTimer(0.7, _ => { string all = held; held = ""; Post(all); });
     }
+
+    private static void Post(string text)
+    {
+        var application = NSApplication.SharedApplication;
+        if (!application.Active) return;
+        using var words = NSDictionary.FromObjectsAndKeys([new NSString(text), NSNumber.FromInt32(90)], [NSAccessibilityNotificationUserInfoKeys.AnnouncementKey, NSAccessibilityNotificationUserInfoKeys.PriorityKey]);
+        NSAccessibility.PostNotification(application.ModalWindow ?? application.MainWindow ?? (NSObject)application, new NSString("AXAnnouncementRequested"), words);
+    }
+
+    /// <summary>Tab goes through every control in the order they stand in.</summary>
+    internal static void TabOrder(NSWindow window) { window.AutorecalculatesKeyViewLoop = true; window.RecalculateKeyViewLoop(); }
 
     // ---- Boxes ----
 
@@ -120,13 +138,18 @@ internal static class Ui
             box.Layout();
             if (first != null) box.Window.InitialFirstResponder = first;
         }
-        return box.RunModal() == (nint)(long)NSAlertButtonReturn.First;
+        bool yes = box.RunModal() == (nint)(long)NSAlertButtonReturn.First;
+        Closed();
+        return yes;
     }
 
     /// <summary>A longer text in a window of its own.</summary>
-    internal static void Show(string title, string text)
+    internal static void Show(string title, string text) => Long(Box(title, "", "Close"), title, text);
+
+    /// <summary>Asks something with a longer text to read first.</summary>
+    /// <returns>True when the first button was chosen.</returns>
+    internal static bool Long(NSAlert box, string title, string text)
     {
-        var box = Box(title, "", "Close");
         var scroll = Reading(title, out var view);
         view.Value = text.ReplaceLineEndings("\n");
         scroll.TranslatesAutoresizingMaskIntoConstraints = true;
@@ -135,7 +158,10 @@ internal static class Ui
         box.AccessoryView = scroll;
         box.Layout();
         box.Window.InitialFirstResponder = view;
-        box.RunModal();
+        var first = box.Buttons[0];
+        if (box.Buttons.Length == 1) first.KeyEquivalent = "\u001b";
+        view.Done = () => first.PerformClick(first);
+        return Ask(box);
     }
 }
 
@@ -143,6 +169,15 @@ internal static class Ui
 [Register("ReadingView")]
 internal sealed class ReadingView : NSTextView
 {
+    /// <summary>What Return does here, if anything.</summary>
+    internal Action? Done;
+
+    public override void KeyDown(NSEvent theEvent)
+    {
+        if (Done != null && theEvent.KeyCode is 36 or 76) Done?.Invoke();
+        else base.KeyDown(theEvent);
+    }
+
     [Export("insertTab:")]
     public void InsertTab(NSObject? sender) => Window?.SelectNextKeyView(this);
     [Export("insertBacktab:")]

@@ -27,7 +27,8 @@ namespace DailyFinds
                 (nameof(TodayIsListed), TodayIsListed), (nameof(EverythingHasAName), EverythingHasAName), (nameof(KeysWork), KeysWork), (nameof(FindsCanBeSavedAndRemoved), FindsCanBeSavedAndRemoved),
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
                 (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
-                (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops)
+                (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
+                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns)
             })
             {
                 try { test(); Console.WriteLine($"ok   {name}"); }
@@ -338,6 +339,50 @@ namespace DailyFinds
             list.Remove();
             Same(0, library.Blocks.Count);
             Same((nint)1, list.Table.RowCount);
+        }
+
+        private static void WhereToStartOpensAndCloses()
+        {
+            using var app = Open();
+            Command(app.Main.Window, "t");
+            var sheet = app.Main.Starting!;
+            True(sheet != null, "It did not open");
+            for (int wait = 0; wait < 100 && sheet!.Page.Entries[0].Text.StartsWith("Looking", StringComparison.Ordinal); wait++) Wait();
+            Console.WriteLine("     It said: " + sheet!.Page.Entries[0].Text);
+            Named(sheet.Window, "Where to start");
+            Picture(sheet.Window, "where-to-start");
+            sheet.Close();
+            for (int wait = 0; wait < 30 && app.Main.Starting != null; wait++) Wait();
+            True(app.Main.Starting == null, "It did not close");
+            Command(app.Main.Window, "2");
+            Same("Finds", app.Main.Current.Title);
+        }
+
+        private static void TabMovesOn()
+        {
+            using var app = Open();
+            Press(app.Main.Window, "\t", 48);
+            True(app.Main.Window.FirstResponder is ReadingView, "Tab went to " + app.Main.Window.FirstResponder);
+            Press(app.Main.Window, "\t", 48);
+            True(app.Main.Window.FirstResponder is not ReadingView, "Tab does not leave the details");
+        }
+
+        private static void NamesKeepTheirSigns()
+        {
+            using var app = Open();
+            using var settings = new SettingsWindow(app.Services, app.Services.Library.Choices, false);
+            settings.Tabs.SelectAt(1);
+            settings.Window.MakeKeyAndOrderFront(null);
+            settings.Genres.Search("r&b");
+            Wait();
+            string first = (settings.Genres.Table.GetView(0, 0, true) as NSButton)!.Title;
+            True(first.Contains('&'), first);
+            // Return in the search goes to the list. It must not press Save.
+            settings.Window.MakeFirstResponder(settings.Genres.SearchField);
+            Press(settings.Window, "\r", 36);
+            True(settings.Window.FirstResponder == settings.Genres.Table, "Return went to " + settings.Window.FirstResponder);
+            True(settings.Window.IsVisible, "Return closed the settings");
+            settings.Window.Close();
         }
 
         /// <summary>A second of silence, so nothing is heard.</summary>

@@ -38,13 +38,12 @@ jobs:
           app=$(find MacTests/bin -name "MacTests.app" | head -1)
           "$app/Contents/MacOS/MacTests" "$PWD/pictures"
       - name: Pack
-        if: always()
         run: |
           app=$(find Mac/bin/Release -name "DailyFinds.Mac.app" -not -path "*/osx-*" | head -1)
-          [ -n "$app" ] || app=$(find Mac/bin/Release -name "DailyFinds.Mac.app" | head -1)
+          [ -n "$app" ] || { echo "error: no app for both processors"; find Mac/bin out -name "*.app"; exit 1; }
           mkdir -p pack && cp -R "$app" "pack/Daily Finds.app"
           codesign --verify --deep --strict --verbose=2 "pack/Daily Finds.app"
-          lipo -archs "pack/Daily Finds.app/Contents/MacOS/"*
+          lipo "pack/Daily Finds.app/Contents/MacOS/DailyFinds.Mac" -verify_arch x86_64 arm64
           ditto -c -k --keepParent "pack/Daily Finds.app" "pack/DailyFinds-Mac.zip"
           du -sh pack/*
       - uses: actions/upload-artifact@v4

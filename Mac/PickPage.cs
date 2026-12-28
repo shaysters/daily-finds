@@ -19,6 +19,14 @@ internal sealed class PickTable : NSTableView
     }
 }
 
+/// <summary>A window with picks. Escape stops the preview from anywhere in it.</summary>
+[Register("PickWindow")]
+internal sealed class PickWindow(CGRect size, NSWindowStyle style, Action stop) : NSWindow(size, style, NSBackingStore.Buffered, false)
+{
+    [Export("cancelOperation:")]
+    public void CancelOperation(NSObject? sender) => stop();
+}
+
 /// <summary>A list of picks, the details of the selected one, and its buttons.</summary>
 internal sealed class PickPage
 {
@@ -46,8 +54,10 @@ internal sealed class PickPage
         Play = all[0];
         // Two rows, so that they also fit a narrow window.
         var first = Ui.Row([.. all.Take(5)]);
-        var second = Ui.Row([.. all.Skip(5)]);
-        View = Ui.Column(above == null ? [scroll, text, first, second] : [above, scroll, text, first, second]);
+        List<NSView> parts = [scroll, text, first];
+        if (above != null) parts.Insert(0, above);
+        if (all.Length > 5) parts.Add(Ui.Row([.. all.Skip(5)]));
+        View = Ui.Column([.. parts]);
         Ui.Wide(View, scroll, text);
         scroll.HeightAnchor.ConstraintGreaterThanOrEqualTo(120).Active = true;
         text.HeightAnchor.ConstraintEqualTo(120).Active = true;
