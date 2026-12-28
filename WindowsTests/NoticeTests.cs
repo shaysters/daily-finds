@@ -58,10 +58,10 @@ public class NoticeTests
     }
 
     [Fact]
-    public void ClosingOnlyHidesWhenTheNoticeIsOn() => Sta.Run(() =>
+    public void ClosingClosesWhenTheNoticeIsOff() => Sta.Run(() =>
     {
         using var desk = new Desk();
-        Assert.False(desk.Form.ClosesToTray(CloseReason.UserClosing));
+        Assert.True(desk.Form.Closes(CloseReason.UserClosing));
     });
 
     [Fact]
@@ -116,7 +116,7 @@ public class NoticeTests
     [Fact]
     public void ExitDoesNotPromiseAltF4() => Sta.Run(() =>
     {
-        // With the notice on, Alt+F4 only hides the window. Exit always closes the app.
+        // With the notice on, Alt+F4 can leave the app running. Exit always closes the app.
         using var desk = new Desk();
         var exit = BaseTests.MenuItems(desk.Form.MainMenuStrip!.Items).Single(item => item.Text == "E&xit");
         Assert.True(string.IsNullOrEmpty(exit.ShortcutKeyDisplayString));

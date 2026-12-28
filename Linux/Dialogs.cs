@@ -21,6 +21,13 @@ internal static class Dialogs
             ? (Cut(message.Text, FindMessage.MaxNote), Cut(sender.Text, FindMessage.MaxName)) : null;
     }
 
+    /// <summary>Asks whether closing the window closes the app.</summary>
+    internal static (OnClose Answer, bool Remember)? Closing()
+    {
+        var remember = Ui.Check(DailyFinds.Closing.Remember, false);
+        return Ui.Ask3(DailyFinds.Closing.Question, DailyFinds.Closing.About, DailyFinds.Closing.Quit, DailyFinds.Closing.Keep, "&Cancel", remember) is { } quit ? (quit ? OnClose.Quit : OnClose.KeepRunning, remember.Active) : null;
+    }
+
     /// <summary>Asks how far a block should go. Nothing wider is blocked unless its box is ticked.</summary>
     internal static Block? Never(Pick pick)
     {

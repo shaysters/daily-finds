@@ -436,9 +436,28 @@ namespace DailyFinds
             Same("Quit", app.Said[^1]);
             app.Services.Library.SaveChoices(app.Services.Library.Choices with { Notify = true });
             app.Said.Clear();
+            // Cancel leaves everything as it is.
+            app.Main.AskClosing = Dialogs.Closing;
+            InBox(() => { Picture("closing"); Press("Escape"); });
+            Press("ctrl+w");
+            True(app.Main.Window.Visible && app.Said.Count == 0, "Cancel closed the window");
+            // The first answer is to close fully.
+            InBox(() => { Press("Return"); });
+            Press("ctrl+w");
+            Same("Quit", app.Said.Single());
+            app.Said.Clear();
+            InBox(() => { Press("alt+r"); Press("alt+k"); });
+            Press("ctrl+w");
+            True(!app.Main.Window.Visible && app.Said.Count == 0, "It did not keep running");
+            Same(OnClose.KeepRunning, app.Services.Library.Choices.Closing);
+            app.Main.Open();
+            Wait(0.4);
+            app.Main.AskClosing = () => throw new InvalidOperationException("Asked again");
+            app.Services.Library.SaveChoices(app.Services.Library.Choices with { Closing = OnClose.KeepRunning });
+            app.Said.Clear();
             Press("ctrl+w");
             True(!app.Main.Window.Visible, "It did not wait in the background");
-            Same("Daily Finds is still running", app.Said.Single());
+            True(app.Said.Count == 0, "It told someone what they had just chosen");
             app.Main.Open();
             Wait(0.4);
             True(app.Main.Window.Visible && app.Main.Window.Focus == app.Main.Today.List, "It did not come back");

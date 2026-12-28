@@ -38,7 +38,7 @@ public sealed record Choices(IReadOnlyList<PickKind> Kinds, bool AllGenres, Immu
     bool AllCountries, ImmutableHashSet<string> CountryCodes, bool LocalArtists, bool NativeLanguage, IReadOnlyList<string> Platforms,
     string DefaultPlatform, bool ShowStreak, bool Notify, bool StartWithWindows, AppearanceMode Appearance,
     // Last, with a default, so choices saved before it existed can still be read.
-    TimeOnly NewDayAt = default, bool CheckUpdates = true, bool InstallUpdates = false, string SenderName = "", AiChoice Ai = AiChoice.Warn)
+    TimeOnly NewDayAt = default, bool CheckUpdates = true, bool InstallUpdates = false, string SenderName = "", AiChoice Ai = AiChoice.Warn, OnClose Closing = OnClose.Ask)
 {
     /// <summary>Era 0 is everything before 1950. Others are the decade's first year.</summary>
     public static IReadOnlyList<int> EveryEra { get; } = [0, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];

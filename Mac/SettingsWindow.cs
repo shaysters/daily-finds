@@ -85,7 +85,8 @@ internal sealed class SettingsWindow : IDisposable
         ListPlatforms();
         atLogin = Ui.Check("Open at login, in the background", choices.StartWithWindows, on => Next = Next with { StartWithWindows = on });
         List<NSView> last = [
-            Ui.Check("Show a notification when the day's new picks come", choices.Notify, Notify), atLogin,
+            Ui.Check("Show a notification when the day's new picks come", choices.Notify, Notify),
+            Ui.Choice(SettingsText.ClosingTitle, SettingsText.Closings, choices.Closing, value => Next = Next with { Closing = value }, out _), atLogin,
             Ui.Check("Check for updates by itself", choices.CheckUpdates, on => Next = Next with { CheckUpdates = on }), Ui.Check("Show my listening streak in History", choices.ShowStreak, on => Next = Next with { ShowStreak = on }),
             Ui.Choice("Appearance", [(AppearanceMode.System, "Same as the Mac"), (AppearanceMode.Light, "Light"), (AppearanceMode.Dark, "Dark")], choices.Appearance, value => Next = Next with { Appearance = value }, out _)];
         if (!first) last.Add(Ui.Button("Never Again List...", () => new BlockedWindow(app.Library).Run()));

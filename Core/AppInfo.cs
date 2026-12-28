@@ -9,7 +9,7 @@ public static class AppInfo
     /// <summary>Where new versions are published on GitHub, as "owner/name". Empty until then, and nothing is asked while it is.</summary>
     public const string Repository = "shaysters/daily-finds";
     public static readonly Uri Donate = new("https://www.paypal.com/paypalme/shaysters");
-    public const string DonateText = "Donate to shaysters", DonateOpened = "Opened the donation page on PayPal in your browser.";
+    public const string DonateText = "Donate", TipText = "Tip jar", DonateOpened = "Opened the donation page on PayPal in your browser.";
     public static string Version { get; } = typeof(AppInfo).Assembly.GetName().Version!.ToString(3);
     public static string About => AboutVersion(Version, "\nUpdates use his Onj Signed Updater.");
     public static string AboutVersion(string version, string more = "") => $"""

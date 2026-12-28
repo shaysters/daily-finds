@@ -77,6 +77,7 @@ internal sealed class MainForm : AppearanceForm
             System.Windows.Forms.Automation.AutomationNotificationProcessing.MostRecent, text); };
         ShowNotice = (title, text) => tray?.Notify(title, text) == true;
         Ask = text => MessageBox.Show(Front, text, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        AskClosing = AskHowToClose;
         AskBlock = pick => { using var dialog = new NeverAgainDialog(pick); return dialog.ShowDialog(this) == DialogResult.OK ? dialog.Result : null; };
         AskNote = (name, note) => { using var dialog = new NoteDialog(name, note); return dialog.ShowDialog(Front) == DialogResult.OK ? dialog.Note.Text.Trim() : null; };
         AskSend = (name, note, from) => { using var dialog = new SendDialog(name, note, from); return dialog.ShowDialog(this) == DialogResult.OK ? (dialog.Note.Text.Trim(), dialog.From.Text.Trim()) : null; };
@@ -184,7 +185,7 @@ internal sealed class MainForm : AppearanceForm
         Ctrl+F: search your finds
         Delete: remove the selected find
         Ctrl+Comma: Settings
-        Alt+F4: close the window. With the daily notification on, it keeps running, and Exit in the File menu closes it fully
+        Alt+F4: close the window. With the daily notification on, you choose whether the app keeps running. Exit in the File menu always closes it fully
         Shift+F10 or the Applications key: menu for the selected pick
         """;
 
@@ -724,7 +725,7 @@ internal sealed class MainForm : AppearanceForm
     private void Export()
     {
         if (app.Library.Finds.Count == 0) { Say("There are no finds to export yet."); return; }
-        using var dialog = new SaveFileDialog { Filter = "Text file (*.txt)|*.txt|Spreadsheet, CSV (*.csv)|*.csv", FileName = "My finds", AddExtension = true };
+        using var dialog = new SaveFileDialog { Filter = "Text file (*.txt)|*.txt|Spreadsheet, CSV (*.csv)|*.csv", FileName = "My finds", AddExtension = true, RestoreDirectory = true, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var (path, csv) = ExportTarget(dialog.FileName, dialog.FilterIndex);
         if (path != dialog.FileName && File.Exists(path) && !Ask($"{Path.GetFileName(path)} already exists. Write over it?")) return;
@@ -799,11 +800,56 @@ internal sealed class MainForm : AppearanceForm
         if (startHidden && !tray.IsAvailable) RestoreFromTray();
     }
 
-    internal bool ClosesToTray(CloseReason reason) => reason == CloseReason.UserClosing && !exiting && app.Library.Choices.Notify && tray?.IsAvailable == true;
+    internal bool HasTray => tray?.IsAvailable == true;
+    // Whether the window is hidden in the notification area, and whether the question about closing is open.
+    private bool away, asking;
+
+    /// <summary>Only someone closing the window has a choice. Exit and Windows shutting down always close the app, and so does
+    /// something outside that tells the hidden app to close, such as an installer.</summary>
+    private bool MayStay(CloseReason reason) => reason == CloseReason.UserClosing && !exiting && !away && !startHidden && HasTray;
+
+    /// <returns>True when the app closes, false when it goes to the notification area, or null when the window stays open.</returns>
+    internal bool? Closes(CloseReason reason)
+    {
+        if (!MayStay(reason)) return true;
+        if (asking) return null;
+        return HowToClose(app.Library.Choices) switch { OnClose.Quit => true, OnClose.KeepRunning => false, _ => null };
+    }
+
+    private OnClose? HowToClose(Choices choices) => DailyFinds.Closing.Decide(choices, () =>
+    {
+        // It would play over the question.
+        StopPreview();
+        // A question that belongs to a minimized window can stay out of sight.
+        if (Visible && WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        (OnClose Answer, bool Remember)? answer;
+        asking = true;
+        try { answer = AskClosing(); }
+        finally { asking = false; }
+        // Whoever just chose this needs no notification about it.
+        if (answer?.Answer == OnClose.KeepRunning) toldHidden = true;
+        return answer;
+    }, next => Saving.Try(this, () => app.Library.SaveChoices(next)));
+
+    /// <summary>Asks whether to close fully. Tests take its place.</summary>
+    internal Func<(OnClose Answer, bool Remember)?> AskClosing;
+
+    private (OnClose Answer, bool Remember)? AskHowToClose()
+    {
+        TaskDialogButton quit = new(DailyFinds.Closing.Quit), keep = new(DailyFinds.Closing.Keep);
+        var page = new TaskDialogPage
+        {
+            Caption = AppInfo.Name, Heading = DailyFinds.Closing.Question, Text = DailyFinds.Closing.About + "\n\n" + DailyFinds.Closing.Files, AllowCancel = true,
+            Buttons = { quit, keep, TaskDialogButton.Cancel }, DefaultButton = quit, Verification = new(DailyFinds.Closing.Remember)
+        };
+        var chosen = TaskDialog.ShowDialog(this, page);
+        return chosen == quit ? (OnClose.Quit, page.Verification.Checked) : chosen == keep ? (OnClose.KeepRunning, page.Verification.Checked) : null;
+    }
 
     internal void HideToTray()
     {
         StopPreview();
+        away = true;
         Hide();
         // Once each time the app runs is enough.
         if (!toldHidden) newestNotice = false;
@@ -814,7 +860,7 @@ internal sealed class MainForm : AppearanceForm
 
     internal void RestoreFromTray()
     {
-        startHidden = false;
+        startHidden = away = false;
         if (!Visible && shownDate != app.Days.Today) ShowToday();
         Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
@@ -873,7 +919,11 @@ internal sealed class MainForm : AppearanceForm
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (ClosesToTray(e.CloseReason)) { e.Cancel = true; HideToTray(); }
+        switch (Closes(e.CloseReason))
+        {
+            case false: e.Cancel = true; HideToTray(); break;
+            case null: e.Cancel = true; break;
+        }
         base.OnFormClosing(e);
     }
 

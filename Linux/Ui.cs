@@ -146,6 +146,18 @@ internal static class Ui
         return Run(box, yes, no, first);
     }
 
+    /// <summary>Asks something with two answers and Cancel.</summary>
+    /// <returns>True for the first answer, false for the second, null for Cancel and Escape.</returns>
+    internal static bool? Ask3(string title, string text, string first, string second, string no, Widget inside)
+    {
+        var box = new MessageDialog(Front, DialogFlags.Modal, MessageType.Other, ButtonsType.None, false, "{0}", title) { Title = title, SecondaryText = text, SecondaryUseMarkup = false };
+        ((Box)box.ContentArea).PackStart(inside, false, false, 0);
+        bool other = false;
+        box.Response += (_, args) => other = args.ResponseId == ResponseType.No;
+        bool yes = Run(box, first, no, null, null, second);
+        return yes ? true : other ? false : null;
+    }
+
     /// <summary>A longer text in a window of its own.</summary>
     internal static void Show(string title, string text) => Long(title, text, "Close");
 
@@ -173,9 +185,10 @@ internal static class Ui
         return done && path != "";
     }
 
-    internal static bool Run(Dialog box, string yes, string? no, Widget? first, Action? before = null)
+    internal static bool Run(Dialog box, string yes, string? no, Widget? first, Action? before = null, string? other = null)
     {
         if (no != null) box.AddButton(Keyed(no), ResponseType.Cancel);
+        if (other != null) box.AddButton(Keyed(other), ResponseType.No);
         var main = box.AddButton(Keyed(yes), ResponseType.Accept);
         box.DefaultResponse = ResponseType.Accept;
         box.ContentArea.BorderWidth = 12;

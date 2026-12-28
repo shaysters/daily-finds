@@ -8,8 +8,8 @@
     <AssemblyName>DailyFinds.Mac</AssemblyName>
     <ApplicationId>io.github.shaysters.dailyfinds</ApplicationId>
     <ApplicationTitle>Daily Finds</ApplicationTitle>
-    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>0.9.1</ApplicationDisplayVersion>
+    <ApplicationVersion>2</ApplicationVersion>
     <CreatePackage>false</CreatePackage>
     <!-- Signed by scripts/sign-mac.sh, without a time stamp and without a paid Apple account. -->
     <EnableCodeSigning>false</EnableCodeSigning>

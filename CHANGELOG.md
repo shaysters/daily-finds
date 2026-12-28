@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.2 - 2026-12-28
+
+- With the daily notification on, closing the window asks whether to close the app fully or keep it running, and can remember the answer. You can change it in Settings, on the App page. Before, the app always kept running, and its folder stayed in use.
+- If something else tells the app to close while its window is hidden, it now closes.
+- A browser opened from the app no longer keeps the app's folder in use after the app has closed.
+- The donate command in the Help menu is now just "Donate".
+
+## Mac 0.9.1 - 2026-12-28
+
+- With the daily notification on, closing the window asks whether to close the app fully or keep it running, and can remember the answer. Without the notification, closing the window now quits the app.
+- A question that is open no longer holds up logging out or Command Q.
+- The donate command in the Help menu is now just "Donate".
+
+## Linux 0.9.1 - 2026-12-28
+
+- With the daily notification on, closing the window asks whether to close the app fully or keep it running, and can remember the answer.
+- The donate command in the Help menu is now just "Donate".
+
+## Android 0.9.1 - 2026-12-28
+
+- The donate button in Settings is now called "Tip jar".
+
 ## Linux 0.9.0 - 2026-12-28
 
 The first Linux version, for desktops from 2024 and newer, on Intel, AMD and ARM processors.

@@ -28,6 +28,7 @@ internal sealed partial class MainWindow
     internal Func<string, string, string, (string Note, string From)?> AskSend = Dialogs.Send;
     internal Func<Pick, Block?> AskBlock = Dialogs.Never;
     internal Action<string, string> Tell = Ui.Show;
+    internal Func<(OnClose Answer, bool Remember)?> AskClosing = () => Dialogs.Closing();
     internal Func<string> Paste = () => Clipboard.Get(Gdk.Selection.Clipboard).WaitForText() ?? "";
     internal Action<string> Copy = text => { var board = Clipboard.Get(Gdk.Selection.Clipboard); board.Text = text; board.Store(); };
     /// <summary>What Quit does.</summary>
@@ -211,7 +212,7 @@ internal sealed partial class MainWindow
         Delete: remove the selected find
         Control Comma: Settings
         Shift F10 or the Menu key: menu for the selected pick
-        Control W: close the window. The app keeps running if the daily notification is on
+        Control W: close the window. With the daily notification on, you choose whether the app keeps running
         Control Q: quit
         """;
 
@@ -237,12 +238,19 @@ internal sealed partial class MainWindow
         Desktop.ClearNotice();
     }
 
-    /// <summary>With the daily notification on, the app waits in the background. Opening it again brings the window back.</summary>
+    /// <summary>With the daily notification on, the app can wait in the background. Opening it again brings the window back.</summary>
     internal void Close()
     {
         starting?.Close();
         StopPreview();
-        if (!App.Library.Choices.Notify) { Quit(); return; }
+        bool asks = App.Library.Choices.Closing == OnClose.Ask;
+        switch (HowToClose())
+        {
+            case null: Focus(Current); return;
+            case OnClose.Quit: Quit(); return;
+        }
+        // Whoever just chose this needs no notification about it.
+        if (asks) toldHidden = true;
         Window.Hide();
         Ui.Gone(Window);
         // Once each time the app runs is enough.

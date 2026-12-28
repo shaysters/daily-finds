@@ -28,7 +28,7 @@ namespace DailyFinds
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
                 (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
                 (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
-                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns)
+                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice)
             })
             {
                 try { test(); Console.WriteLine($"ok   {name}"); }
@@ -410,6 +410,35 @@ namespace DailyFinds
             True(player != null && error == null, "The sound could not be read: " + error);
             Console.WriteLine("     Playing works here: " + player!.Play());
             player.Stop();
+        }
+
+        private static void ClosingIsAChoice()
+        {
+            using var app = Open();
+            int quits = 0, asked = 0;
+            (OnClose, bool)? answer = null;
+            app.Main.Quit = () => quits++;
+            app.Main.AskClosing = () => { asked++; return answer; };
+            var library = app.Services.Library;
+            library.SaveChoices(library.Choices with { Notify = true });
+            app.Main.Window.PerformClose(null);
+            Wait();
+            True(app.Main.Window.IsVisible && asked == 1 && quits == 0, "Cancel closed the window");
+            answer = (OnClose.KeepRunning, true);
+            app.Main.Window.PerformClose(null);
+            Wait();
+            True(!app.Main.Window.IsVisible && quits == 0, "It did not keep running");
+            app.Main.Open();
+            Wait();
+            app.Main.Window.PerformClose(null);
+            Wait();
+            True(asked == 2 && quits == 0, "It asked again");
+            library.SaveChoices(library.Choices with { Notify = false });
+            app.Main.Open();
+            Wait();
+            app.Main.Window.PerformClose(null);
+            Wait();
+            True(asked == 2 && quits == 1, "Without the notification it did not quit");
         }
     }
 }
