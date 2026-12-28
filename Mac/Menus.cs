@@ -7,9 +7,10 @@ internal static class Menus
     private static bool Busy => NSApplication.SharedApplication.ModalWindow != null;
 
     internal static NSMenuItem Item(string text, Action run, string key = "", bool shift = false, Func<bool>? can = null) =>
-        new(text, key, (_, _) => run(), _ => !Busy && can?.Invoke() != false)
+        // A capital letter is how the Mac is told that Shift belongs to it.
+        new(text, shift ? key.ToUpperInvariant() : key, (_, _) => run(), _ => !Busy && can?.Invoke() != false)
         {
-            KeyEquivalentModifierMask = key == "" ? 0 : NSEventModifierMask.CommandKeyMask | (shift ? NSEventModifierMask.ShiftKeyMask : 0)
+            KeyEquivalentModifierMask = key == "" ? 0 : NSEventModifierMask.CommandKeyMask
         };
 
     /// <summary>One of the Mac's own commands, such as Copy, for whatever has the focus.</summary>

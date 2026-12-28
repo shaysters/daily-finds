@@ -117,7 +117,7 @@ internal sealed class MainWindow
             NSMenuItem.SeparatorItem, Menus.Own("Close Window", "performClose:", "w"));
         // The Mac's own commands. Without them, copy and paste would not work in the text fields.
         var edit = Menus.Sub("Edit",
-            Menus.Own("Undo", "undo:", "z"), Menus.Own("Redo", "redo:", "z", NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ShiftKeyMask), NSMenuItem.SeparatorItem,
+            Menus.Own("Undo", "undo:", "z"), Menus.Own("Redo", "redo:", "Z"), NSMenuItem.SeparatorItem,
             Menus.Own("Cut", "cut:", "x"), Menus.Own("Copy", "copy:", "c"), Menus.Own("Paste", "paste:", "v"), Menus.Own("Select All", "selectAll:", "a"));
         var view = Menus.Sub("View",
             Menus.Item("Today", GoToday, "1", can: () => starting == null), Menus.Item("Finds", () => Go(Finds), "2", can: () => starting == null), Menus.Item("History", () => Go(History), "3", can: () => starting == null),

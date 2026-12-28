@@ -95,12 +95,14 @@ namespace DailyFinds
         /// <summary>Everything VoiceOver can reach, as "role: name", with its depth.</summary>
         private static IEnumerable<(string Role, string Name, NSObject Part)> Parts(NSObject from)
         {
-            var part = (INSAccessibility)from;
+            // Rows and tabs are parts of Apple's own making, which only answer to the accessibility questions.
+            if (!from.RespondsToSelector(new Selector("accessibilityRole")) || !from.RespondsToSelector(new Selector("isAccessibilityElement"))) yield break;
+            var part = Runtime.GetINativeObject<INSAccessibility>(from.Handle, false)!;
             string role = part.AccessibilityRole ?? "";
             string name = new[] { part.AccessibilityLabel, part.AccessibilityTitle, (part.AccessibilityTitleUIElement as NSTextField)?.StringValue, (part.AccessibilityValue as NSString)?.ToString() }.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? "";
             if (part.AccessibilityElement) yield return (role, name, from);
             foreach (var child in part.AccessibilityChildren ?? [])
-                if (child is INSAccessibility) foreach (var found in Parts(child)) yield return found;
+                foreach (var found in Parts(child)) yield return found;
         }
 
         private static void Named(NSWindow window, string title)
@@ -126,6 +128,7 @@ namespace DailyFinds
             True(app.Main.Window.FirstResponder == app.Main.Today.Table, "The list does not have the focus: " + app.Main.Window.FirstResponder);
             Press(app.Main.Window, "\uF701", 125);
             Same("Bill", app.Main.Today.Selected!.Pick!.Title);
+            app.Main.Say("The status line is here.");
             Picture(app.Main.Window, "main");
         }
 
