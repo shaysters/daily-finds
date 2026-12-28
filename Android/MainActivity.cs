@@ -394,7 +394,7 @@ public sealed class MainActivity : Screen
         column.AddView(Button("How it works", () => TextActivity.Open(this, "How it works", Help)));
         column.AddView(Button("Check for updates", () => _ = LookForUpdate(true)));
         column.AddView(Button("About " + AppInfo.Name, () => TextActivity.Open(this, "About", AppInfo.AboutVersion(App.Version.ToString()))));
-        column.AddView(Button(AppInfo.DonateText, () => { if (Browse(AppInfo.Donate)) Write(AppInfo.DonateOpened); else Say("Nothing on this phone can open that link."); }));
+        column.AddView(Button(AppInfo.TipText, () => { if (Browse(AppInfo.Donate)) Write(AppInfo.DonateOpened); else Say("Nothing on this phone can open that link."); }));
     }
 
     private const string Help = """

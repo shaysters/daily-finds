@@ -253,4 +253,9 @@ internal sealed partial class MainWindow
         catch (OperationCanceledException) { }
         finally { checking = false; if (!asked) offeredLater = true; }
     }
+
+    // ---- Closing ----
+
+    /// <summary>Quit or keep running, or null when the window stays open after all.</summary>
+    private OnClose? HowToClose() => DailyFinds.Closing.Decide(App.Library.Choices, AskClosing, next => Saved(() => App.Library.SaveChoices(next)));
 }

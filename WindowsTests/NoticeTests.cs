@@ -58,10 +58,10 @@ public class NoticeTests
     }
 
     [Fact]
-    public void ClosingOnlyHidesWhenTheNoticeIsOn() => Sta.Run(() =>
+    public void ClosingClosesWhenTheNoticeIsOff() => Sta.Run(() =>
     {
         using var desk = new Desk();
-        Assert.False(desk.Form.ClosesToTray(CloseReason.UserClosing));
+        Assert.True(desk.Form.Closes(CloseReason.UserClosing));
     });
 
     [Fact]

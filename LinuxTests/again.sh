@@ -5,7 +5,7 @@ gsettings set org.gnome.desktop.interface toolkit-accessibility true
 metacity --sm-disable >/dev/null 2>&1 &
 sleep 1
 daily-finds >/tmp/again.log 2>&1 & sleep 4; xdotool key Return; sleep 4; xdotool key ctrl+q; sleep 2
-sed -i 's/"Notify": *false/"Notify": true/' "$DAILYFINDS_FOLDER"/*.json
+sed -i 's/"Notify": *false/"Notify": true/; s/"Closing": *"\?[A-Za-z0-9]*"\?/"Closing": "KeepRunning"/' "$DAILYFINDS_FOLDER"/*.json; grep -o '"Closing": *[^,}]*' "$DAILYFINDS_FOLDER"/Choices.json
 bad=0
 count() { xdotool search --onlyvisible --name '^Daily Finds$' 2>/dev/null | wc -l; }
 for round in $(seq 8); do

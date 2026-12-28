@@ -41,7 +41,7 @@ pgrep -f /usr/lib/daily-finds/daily-finds && echo "error: it did not quit"
 sed -i 's/"Notify": *false/"Notify": true/' "$DAILYFINDS_FOLDER"/*.json; grep -l '"Notify": *true' "$DAILYFINDS_FOLDER"/*.json || echo "error: no notification setting"
 daily-finds >>/tmp/app.log 2>&1 &
 sleep 4; say "opened with the notification on" ""
-say "Control W" ctrl+w 2
+say "Control W asks" ctrl+w 2; say "Tab" Tab 1.5; say "Tab" Tab; say "Tab" Tab; say "Alt K keeps it running" alt+k 2
 echo "copies running: $(pgrep -fc /usr/lib/daily-finds/daily-finds), windows: $(xdotool search --onlyvisible --name '^Daily Finds$' 2>/dev/null | wc -l)"
 timeout 20 daily-finds; say "opened again" "" 3
 windows=$(xdotool search --onlyvisible --name '^Daily Finds$' 2>/dev/null | wc -l); echo "windows: $windows"; [ "$windows" = 1 ] || echo "error: the window did not come back"

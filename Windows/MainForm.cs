@@ -77,6 +77,7 @@ internal sealed class MainForm : AppearanceForm
             System.Windows.Forms.Automation.AutomationNotificationProcessing.MostRecent, text); };
         ShowNotice = (title, text) => tray?.Notify(title, text) == true;
         Ask = text => MessageBox.Show(Front, text, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        AskClosing = AskHowToClose;
         AskBlock = pick => { using var dialog = new NeverAgainDialog(pick); return dialog.ShowDialog(this) == DialogResult.OK ? dialog.Result : null; };
         AskNote = (name, note) => { using var dialog = new NoteDialog(name, note); return dialog.ShowDialog(Front) == DialogResult.OK ? dialog.Note.Text.Trim() : null; };
         AskSend = (name, note, from) => { using var dialog = new SendDialog(name, note, from); return dialog.ShowDialog(this) == DialogResult.OK ? (dialog.Note.Text.Trim(), dialog.From.Text.Trim()) : null; };
@@ -799,7 +800,39 @@ internal sealed class MainForm : AppearanceForm
         if (startHidden && !tray.IsAvailable) RestoreFromTray();
     }
 
-    internal bool ClosesToTray(CloseReason reason) => reason == CloseReason.UserClosing && !exiting && app.Library.Choices.Notify && tray?.IsAvailable == true;
+    /// <summary>Only someone closing the window has a choice. Exit, Windows shutting down and Task Manager always close the app.</summary>
+    internal bool HasTray => tray?.IsAvailable == true;
+    private bool MayStay(CloseReason reason) => reason == CloseReason.UserClosing && !exiting && tray?.IsAvailable == true;
+
+    /// <returns>True when the app closes, false when it goes to the notification area, or null when the window stays open.</returns>
+    internal bool? Closes(CloseReason reason)
+    {
+        if (!MayStay(reason)) return true;
+        return HowToClose(app.Library.Choices) switch { OnClose.Quit => true, OnClose.KeepRunning => false, _ => null };
+    }
+
+    private OnClose? HowToClose(Choices choices) => DailyFinds.Closing.Decide(choices, () =>
+    {
+        var answer = AskClosing();
+        // Whoever just chose this needs no notification about it.
+        if (answer?.Answer == OnClose.KeepRunning) toldHidden = true;
+        return answer;
+    }, next => Saving.Try(this, () => app.Library.SaveChoices(next)));
+
+    /// <summary>Asks whether to close fully. Tests take its place.</summary>
+    internal Func<(OnClose Answer, bool Remember)?> AskClosing;
+
+    private (OnClose Answer, bool Remember)? AskHowToClose()
+    {
+        TaskDialogButton quit = new(DailyFinds.Closing.Quit), keep = new(DailyFinds.Closing.Keep);
+        var page = new TaskDialogPage
+        {
+            Caption = AppInfo.Name, Heading = DailyFinds.Closing.Question, Text = DailyFinds.Closing.About, AllowCancel = true,
+            Buttons = { quit, keep, TaskDialogButton.Cancel }, DefaultButton = quit, Verification = new(DailyFinds.Closing.Remember)
+        };
+        var chosen = TaskDialog.ShowDialog(this, page);
+        return chosen == quit ? (OnClose.Quit, page.Verification.Checked) : chosen == keep ? (OnClose.KeepRunning, page.Verification.Checked) : null;
+    }
 
     internal void HideToTray()
     {
@@ -873,7 +906,11 @@ internal sealed class MainForm : AppearanceForm
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (ClosesToTray(e.CloseReason)) { e.Cancel = true; HideToTray(); }
+        switch (Closes(e.CloseReason))
+        {
+            case false: e.Cancel = true; HideToTray(); break;
+            case null: e.Cancel = true; break;
+        }
         base.OnFormClosing(e);
     }
 
