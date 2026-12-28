@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
     <Compile Include="../Mac/*.cs" Exclude="../Mac/Program.cs" LinkBase="Mac" />
+    <Compile Include="../Shared/*.cs" LinkBase="Shared" />
     <Compile Include="../Tests/Sample.cs" />
     <Using Include="AppKit" />
     <Using Include="Foundation" />
