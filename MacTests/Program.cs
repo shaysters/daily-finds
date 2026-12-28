@@ -101,6 +101,8 @@ namespace DailyFinds
             string role = part.AccessibilityRole ?? "";
             string name = new[] { part.AccessibilityLabel, part.AccessibilityTitle, (part.AccessibilityTitleUIElement as NSTextField)?.StringValue, (part.AccessibilityValue as NSString)?.ToString() }.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? "";
             if (part.AccessibilityElement) yield return (role, name, from);
+            // The arrows of a scroll bar are Apple's own.
+            if (role == "AXScrollBar") yield break;
             // Apple's lists only show their rows to others, which outside.applescript is for. Here the rows are asked themselves.
             if (from is NSTableView table)
             {

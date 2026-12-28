@@ -28,7 +28,9 @@ on run arguments
 		end if
 		set found to "Focus: " & my described(value of attribute "AXFocusedUIElement" of app_) & linefeed
 		set most to 0
-		repeat with thing in (entire contents of window 1 of app_)
+		set everything to entire contents of window 1 of app_
+		repeat with place from 1 to count of everything
+			set thing to item place of everything
 			set found to found & "   " & my described(thing) & linefeed
 			set most to most + 1
 			if most > 60 then exit repeat
