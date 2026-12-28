@@ -13,7 +13,9 @@ internal static class Ui
     {
         ((INSAccessibility)view).AccessibilityLabel = name;
         // For text fields and buttons, VoiceOver is told by the cell inside.
+#pragma warning disable CA1422 // Apple advises against cells, but they still answer for these controls.
         if (view is NSControl { Cell: { } cell }) ((INSAccessibility)cell).AccessibilityLabel = name;
+#pragma warning restore CA1422
     }
 
     internal static NSStackView Column(params NSView[] parts)
