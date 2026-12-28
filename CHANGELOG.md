@@ -1,6 +1,6 @@
 # Changelog
 
-## Linux 0.9.0
+## Linux 0.9.0 - 2026-12-28
 
 The first Linux version, for desktops from 2024 and newer, on Intel, AMD and ARM processors.
 

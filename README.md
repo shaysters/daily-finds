@@ -8,6 +8,9 @@ It is made to be used with a screen reader, and on a computer with only the keyb
 
 - [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Windows-x64-1.0.1.zip) (version 1.0.1)
 - [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Mac-0.9.0.zip) (version 0.9.0)
+- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.deb) (version 0.9.0)
+- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.tar.gz) (version 0.9.0)
+- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.tar.gz) (version 0.9.0)
 - [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Android-0.9.0.apk) (version 0.9.0)
 
 How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).

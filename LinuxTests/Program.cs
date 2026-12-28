@@ -68,7 +68,7 @@ namespace DailyFinds
 
         private sealed record App(TempFolder Folder, Services Services, MainWindow Main, List<string> Said, List<string> Opened, List<string> Copied) : IDisposable
         {
-            public void Dispose() { Services.Close(); Main.Previews.Stop(); Ui.Gone(Main.Window); Main.Window.Destroy(); Wait(); Folder.Dispose(); }
+            public void Dispose() { Services.Close(); Main.Previews.Stop(); Ui.Gone(Main.Window); Ui.Finish(Main.Window); Wait(); Folder.Dispose(); }
         }
 
         private static App Open(Action<Library>? before = null)

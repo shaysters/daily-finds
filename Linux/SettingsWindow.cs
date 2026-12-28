@@ -155,5 +155,5 @@ internal sealed class SettingsWindow : IDisposable
         finally { Ui.Gone(window); window.Hide(); }
     }
 
-    public void Dispose() => window.Destroy();
+    public void Dispose() => Ui.Finish(window);
 }

@@ -443,7 +443,7 @@ internal sealed class StartWindow
         if (closed) return;
         closed = true;
         Ui.Gone(Window);
-        Window.Destroy();
+        Ui.Finish(Window);
         Closed?.Invoke();
     }
 }

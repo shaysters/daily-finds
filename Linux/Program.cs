@@ -11,7 +11,14 @@ bool background = args.Contains("--background");
 MainWindow? main = null;
 var single = new Application(Desktop.Id, GLib.ApplicationFlags.None);
 single.Activated += (_, _) => { if (main != null) main.Open(); else Ui.Front?.Present(); };
-if (single.Register(GLib.Cancellable.Current) && single.IsRemote)
+bool registered = false;
+for (int attempt = 0; attempt < 2 && !registered; attempt++)
+{
+    // It fails when the first copy ends at this very moment, or when the desktop has no message bus.
+    try { registered = single.Register(GLib.Cancellable.Current); }
+    catch (GLib.GException) { Thread.Sleep(500); }
+}
+if (registered && single.IsRemote)
 {
     // This tells the first copy, and waits until that has been sent.
     return background ? 0 : single.Run(AppInfo.Name, []);
