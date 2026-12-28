@@ -1,16 +1,17 @@
 # Daily Finds
 
-Daily Finds is an app for discovering music, for Windows and Android. Each day it gives you a song, an artist and an album, from any genre, any country and any era. You get what the day gives you: once the picks appear, nothing changes them. Save the ones you like and come back to them later.
+Daily Finds is an app for discovering music, for Windows, Mac and Android. Each day it gives you a song, an artist and an album, from any genre, any country and any era. You get what the day gives you: once the picks appear, nothing changes them. Save the ones you like and come back to them later.
 
-It is made to be used with a screen reader, and on Windows with only the keyboard. It needs no account.
+It is made to be used with a screen reader, and on Windows and Mac with only the keyboard. It needs no account.
 
 - [Download the newest version for Windows](https://github.com/shaysters/daily-finds/releases/latest)
+- [Download for Mac](https://github.com/shaysters/daily-finds/releases): the file ending in `.zip`, under the newest version with "Mac" in its name
 - [Download for Android](https://github.com/shaysters/daily-finds/releases): the file ending in `.apk`, under the newest version with "Android" in its name
 - [Donate to shaysters with PayPal](https://www.paypal.com/paypalme/shaysters)
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit, or Android 8 or newer.
+- Windows 10 or 11, 64-bit, a Mac with macOS 13 or newer, or Android 8 or newer.
 - An internet connection.
 
 ## Starting on Windows
@@ -23,6 +24,19 @@ It is made to be used with a screen reader, and on Windows with only the keyboar
 The first picks can take a minute or two, because the free music databases are often busy. Each one appears as soon as it is found. After that, the next ones are prepared in the background.
 
 Your settings and finds are kept in the `User` folder next to the app. An update leaves that folder alone. If you download a new version by hand, copy the folder across. To uninstall, turn off "Start with Windows" in Settings if you used it, then delete the app's folder.
+
+## On a Mac
+
+There is a first version for Macs with macOS 13 or newer, with an Apple or an Intel processor. It does what the Windows app does, and is made to be used with VoiceOver.
+
+1. Download the Mac file ending in `.zip` and open it. The app comes out next to it.
+2. Move "Daily Finds" to your Applications folder and open it.
+3. The first time, macOS says it could not check the app, because it has no paid Apple certificate. Choose "Done". If you trust the app, open System Settings, choose Privacy & Security, and near the end of that page choose "Open Anyway" next to Daily Finds. After that it opens normally.
+
+- Closing the window with Command W leaves the app running, so the daily notification can still come. Command Q quits it.
+- The keys are the ones below with Command in place of Ctrl. "Keyboard Commands" in the Help menu lists them.
+- The app can tell you when there is a new version, but you download and install it yourself.
+- Your settings and finds are in the folder Library, Application Support, Daily Finds, and stay when you change to a new version.
 
 ## On Android
 
@@ -37,7 +51,7 @@ To install it, download the `.apk` file on your phone and open it. Android asks 
 
 ## Keys
 
-These are the keys of the Windows app.
+These are the keys of the Windows app. On a Mac, use Command in place of Ctrl.
 
 | Key | What it does |
 |---|---|

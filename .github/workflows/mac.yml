@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 40
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
@@ -19,7 +19,10 @@ jobs:
         run: |
           dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
           dotnet --version
-          sudo dotnet workload install macos
+          # This version of the Mac parts belongs to Xcode 26.5.
+          sudo xcode-select -s /Applications/Xcode_26.5.app
+          echo '{"microsoft.net.sdk.macos":"26.5.10318/10.0.100"}' > rollback.json
+          sudo dotnet workload install macos --from-rollback-file rollback.json
           dotnet workload list
       - name: Test the shared code
         # The updater in UpdateTests is only used on Windows.
