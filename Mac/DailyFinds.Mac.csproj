@@ -11,9 +11,8 @@
     <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <CreatePackage>false</CreatePackage>
-    <!-- Signed without a paid Apple account, so people allow the app once in System Settings. -->
-    <EnableCodeSigning>true</EnableCodeSigning>
-    <CodesignKey>-</CodesignKey>
+    <!-- Signed by scripts/sign-mac.sh, without a time stamp and without a paid Apple account. -->
+    <EnableCodeSigning>false</EnableCodeSigning>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />

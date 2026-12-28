@@ -36,23 +36,33 @@ jobs:
         run: dotnet test Tests --filter "FullyQualifiedName!~DailyFinds.UpdateTests"
       - name: Build
         run: |
-          dotnet publish Mac -c Release -o out
           dotnet build MacTests -c Release -r osx-${{ matrix.processor }}
-          find Mac/bin MacTests/bin out -maxdepth 5 -name "*.app"
+          dotnet publish Mac -c Release
       - name: Test the windows
         run: |
           mkdir -p pictures
           app=$(find MacTests/bin -name "MacTests.app" | head -1)
+          sh scripts/sign-mac.sh "$app"
           "$app/Contents/MacOS/MacTests" "$PWD/pictures"
       - name: Pack
+        if: always()
         run: |
-          app=$(find Mac/bin/Release -name "DailyFinds.Mac.app" -not -path "*/osx-*" | head -1)
-          [ -n "$app" ] || { echo "error: no app for both processors"; find Mac/bin out -name "*.app"; exit 1; }
-          mkdir -p pack && cp -R "$app" "pack/Daily Finds.app"
-          codesign --verify --deep --strict --verbose=2 "pack/Daily Finds.app"
-          lipo "pack/Daily Finds.app/Contents/MacOS/DailyFinds.Mac" -verify_arch x86_64 arm64
+          app="Mac/bin/Release/net10.0-macos/Daily Finds.app"
+          mkdir -p pack && cp -R "$app" pack/
+          sh scripts/sign-mac.sh "pack/Daily Finds.app"
+          program="pack/Daily Finds.app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          lipo "$program" -verify_arch x86_64 arm64
+          /usr/libexec/PlistBuddy -c Print "$app/Contents/Info.plist"
           ditto -c -k --keepParent "pack/Daily Finds.app" "pack/DailyFinds-Mac.zip"
           du -sh pack/*
+      - name: Open the packed app
+        if: always()
+        run: |
+          mkdir -p pictures
+          open "pack/Daily Finds.app"
+          sleep 12
+          screencapture -x pictures/first-start.png || true
+          pgrep -fl "Daily Finds.app/Contents/MacOS" || { echo "error: the app did not stay open"; ls ~/Library/Logs/DiagnosticReports; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
