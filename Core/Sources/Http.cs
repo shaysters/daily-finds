@@ -59,7 +59,13 @@ public sealed class Http
                     lane.Next = In(Math.Clamp(Header(response, "Retry-After") ?? 10, 5, 120));
                 if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest) return null;
                 if (response.IsSuccessStatusCode)
-                    return JsonNode.Parse(await response.Content.ReadAsStringAsync(c).ConfigureAwait(false));
+                {
+                    var answer = JsonNode.Parse(await response.Content.ReadAsStringAsync(c).ConfigureAwait(false));
+                    // Deezer says that it is too busy inside a normal answer.
+                    if (uri.Host != "api.deezer.com" || answer.Int("error", "code") is not (4 or 700)) return answer;
+                    lane.Next = In(5);
+                    throw new HttpRequestException(answer.Str("error", "message") ?? "Busy");
+                }
                 problem = new HttpRequestException($"{(int)response.StatusCode}");
             }
             catch (Exception error) when (error is HttpRequestException or IOException or JsonException ||

@@ -290,6 +290,9 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>Puts a message in the status line and has VoiceOver say it.</summary>
+    /// <summary>News that came while another app was in front is said now, if it is still true.</summary>
+    internal void SayMissed() { if (Ui.TakeMissed() is { } news && news == Status && Window.IsVisible) Speak(news); }
+
     internal void Say(string text)
     {
         Write(text);
@@ -365,6 +368,8 @@ internal sealed partial class MainWindow
     private void ShowSettings()
     {
         var before = App.Library.Choices;
+        // What macOS says counts, because it can also be changed in System Settings.
+        before = before with { StartWithWindows = before.StartWithWindows && ServiceManagement.SMAppService.MainApp.Status == ServiceManagement.SMAppServiceStatus.Enabled };
         var blocks = App.Library.Blocks;
         using var window = new SettingsWindow(App, before, false);
         if (window.Run() is { } next && Saved(() => DayNotice.Save(App.Library, next, DateTimeOffset.Now))) Applied(before);

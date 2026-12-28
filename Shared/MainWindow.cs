@@ -21,7 +21,16 @@ internal sealed partial class MainWindow
 
     private void Listened(PickEntry entry)
     {
-        if (starting == null && !entry.OnThisDay && entry.Date == App.Days.Today && Current != Finds && Services.Try(() => App.Library.MarkActive(entry.Date)) is { } trouble) Say(trouble);
+        if (starting == null && !entry.OnThisDay && entry.Date == App.Days.Today && Current != Finds && Services.Try(() => App.Library.MarkActive(entry.Date)) is var trouble) Report(trouble);
+    }
+
+    private string? lastTrouble;
+    /// <summary>Says a problem with saving only once, until it is over.</summary>
+    private void Report(string? trouble)
+    {
+        if (trouble == lastTrouble) return;
+        lastTrouble = trouble;
+        if (trouble != null) Say(trouble);
     }
 
     internal async void TogglePreview() => await Preview();
@@ -194,7 +203,9 @@ internal sealed partial class MainWindow
         var today = App.Days.Today;
         if (today <= shown || today == announced || !Visible || Busy) return;
         DayPicks? day = null;
-        if (Services.Try(() => day = App.Days.Ready()) is { } trouble) { Say(trouble); return; }
+        string? trouble = Services.Try(() => day = App.Days.Ready());
+        Report(trouble);
+        if (trouble != null) return;
         if (day?.Date != today || day.Missing().Any() && App.Working) return;
         announced = today;
         News(NewDayText);
@@ -224,6 +235,7 @@ internal sealed partial class MainWindow
 
     internal async Task CheckForUpdates(bool asked)
     {
+        if (checking && asked) { Say("Already checking for updates."); return; }
         if (checking || !asked && (DateTime.UtcNow < nextCheck || !App.Library.Choices.CheckUpdates)) return;
         checking = true;
         // Once a day, or sooner when GitHub could not be reached.

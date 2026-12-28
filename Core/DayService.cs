@@ -129,16 +129,19 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
         var today = Today;
         if (library.Day(today) is { } day) return day;
         // The clock went back: stay with the newest day already seen. When earlier days are stored too and it is more than
-        // a time zone away, the clock was ahead by mistake, and that day waits for its own date.
-        if (library.Days.LastOrDefault() is { } newest && newest.Date > today && (newest.Date.DayNumber - today.DayNumber == 1 || library.Days[0].Date > today)) return newest;
+        // a time zone away, the clock was ahead by mistake, and that day waits for its own date. So does one more than a month away.
+        if (library.Days.LastOrDefault() is { } newest && newest.Date > today && (newest.Date.DayNumber - today.DayNumber == 1 || library.Days[0].Date > today && newest.Date.DayNumber - today.DayNumber <= 31)) return newest;
         if (library.Prepared is not { } prepared || prepared.Day.Date != today || prepared.Fingerprint != Fingerprint()) return null;
         var usable = prepared.Day.Picks.Where(StillNew).ToArray();
         if (usable.Length == 0) return null;
         library.AddDay(prepared.Day with { Picks = usable });
-        library.SavePrepared(null);
+        // The day itself is saved. What was prepared for it is harmless, and the next one takes its place.
+        try { library.SavePrepared(null); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) { }
         return library.Day(today);
 
-        bool StillNew(Pick pick) => !library.Days.Any(old => old.Picks.Any(seen => seen.Kind == pick.Kind && seen.Id == pick.Id ||
+        // The answer about AI can come after the pick was prepared.
+        bool StillNew(Pick pick) => !(library.Choices.Ai == AiChoice.LeaveOut && AiMusic.Of(pick, library) != AiLevel.None) && !library.Days.Any(old => old.Picks.Any(seen => seen.Kind == pick.Kind && seen.Id == pick.Id ||
             Math.Abs(old.Date.DayNumber - today.DayNumber) <= ArtistRestDays && seen.ArtistIds.Any(pick.ArtistIds.Contains)));
     }
 

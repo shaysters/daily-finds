@@ -756,11 +756,12 @@ internal sealed class MainForm : AppearanceForm
 
     internal void Apply(Choices next)
     {
+        bool startedBefore = app.Library.Choices.StartWithWindows;
         if (!Saving.Try(this, () => DailyNotice.Save(app.Library, next, app.Time.GetLocalNow()))) return;
         if (!next.InstallUpdates) waiting = null;
         // A problem that is still there with the new choices is worth hearing again.
         lastProblem = null;
-        bool started = app.Startup.Set(next.StartWithWindows);
+        bool started = app.Startup.Set(next.StartWithWindows, startedBefore);
         UpdateTray();
         if (Page == History) ShowHistory();
         Say(started ? "Settings saved. " + SettingsDialog.StartsNext : "Settings saved, but Windows did not allow starting with Windows.");

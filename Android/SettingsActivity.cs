@@ -182,7 +182,7 @@ public sealed class SettingsActivity : Screen
         return Save(() => App.Change(choices with { SenderName = App.Choices.SenderName }));
     }
 
-    protected override void OnPause() { if (Shown && !IsFinishing) Keep(); base.OnPause(); }
+    protected override void OnPause() { if (Shown) Keep(); base.OnPause(); }
 
     protected override void Back()
     {
@@ -280,7 +280,7 @@ public sealed class TickActivity : Screen
 
     protected override void OnPause()
     {
-        if (Shown && !IsFinishing) Keep();
+        if (Shown) Keep();
         base.OnPause();
     }
 

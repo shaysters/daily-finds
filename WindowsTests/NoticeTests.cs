@@ -58,6 +58,25 @@ public class NoticeTests
     }
 
     [Fact]
+    public void StartingWithWindowsFollowsAMovedApp()
+    {
+        const string Old = "\"C:\\Old\\DailyFinds.exe\" --tray";
+        string? entry = Old;
+        var startup = new Startup(() => entry, value => entry = value);
+        // Another copy's entry is left alone.
+        startup.Set(false);
+        startup.Repair(false);
+        Assert.Equal(Old, entry);
+        Assert.True(startup.Set(false, was: true));
+        Assert.Null(entry);
+        startup.Repair(true);
+        Assert.Null(entry);
+        entry = Old;
+        startup.Repair(true);
+        Assert.True(startup.IsOn);
+    }
+
+    [Fact]
     public void ClosingClosesWhenTheNoticeIsOff() => Sta.Run(() =>
     {
         using var desk = new Desk();

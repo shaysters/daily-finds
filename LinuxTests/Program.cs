@@ -29,7 +29,7 @@ namespace DailyFinds
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
                 (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
                 (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
-                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(PagesGoRound), PagesGoRound), (nameof(ClosingWaitsOnlyForTheNotification), ClosingWaitsOnlyForTheNotification), (nameof(BoxesAnswerToKeys), BoxesAnswerToKeys), (nameof(OpeningAtLoginIsAFile), OpeningAtLoginIsAFile)
+                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(PagesGoRound), PagesGoRound), (nameof(ClosingWaitsOnlyForTheNotification), ClosingWaitsOnlyForTheNotification), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered), (nameof(OnlyOneCopyUsesAFolder), OnlyOneCopyUsesAFolder), (nameof(BoxesAnswerToKeys), BoxesAnswerToKeys), (nameof(OpeningAtLoginIsAFile), OpeningAtLoginIsAFile)
             })
             {
                 try { test(); Console.WriteLine($"ok   {name}"); }
@@ -71,10 +71,10 @@ namespace DailyFinds
             public void Dispose() { Services.Close(); Main.Previews.Stop(); Ui.Gone(Main.Window); Ui.Finish(Main.Window); Wait(); Folder.Dispose(); }
         }
 
-        private static App Open(Action<Library>? before = null)
+        private static App Open(Action<Library>? before = null, TimeProvider? clock = null)
         {
             var folder = new TempFolder();
-            var services = new Services(folder.Path, new NoWeb());
+            var services = new Services(folder.Path, new NoWeb(), clock);
             services.Library.SaveChoices(Choices.Default with { Platforms = ["YouTube", "Spotify"] });
             services.Library.AddDay(Sample.Day(services.Days.Today.ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "s", "Blue Song", "Anna"), Sample.Pick(PickKind.Artist, "a", "Bill", "Bill"), Sample.Pick(PickKind.Album, "l", "Long Album", "Carla")));
             before?.Invoke(services.Library);
@@ -506,6 +506,52 @@ namespace DailyFinds
                 True(!gone.Next.StartWithWindows, "The box is ticked without the file");
             }
             True(text.Contains("--background", StringComparison.Ordinal) && !File.Exists(Desktop.LoginFile), text);
+        }
+
+        private sealed class Later : TimeProvider
+        {
+            internal DateTimeOffset Now = DateTimeOffset.UtcNow;
+            public override DateTimeOffset GetUtcNow() => Now;
+        }
+
+        private static void AProblemIsSaidOnce()
+        {
+            var clock = new Later();
+            using var app = Open(clock: clock);
+            var today = app.Services.Days.Today;
+            app.Services.Library.SavePrepared(new(app.Services.Days.Fingerprint(), Sample.Day(today.AddDays(1).ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "n", "New Song", "Dora"), Sample.Pick(PickKind.Artist, "o", "Olga", "Olga"), Sample.Pick(PickKind.Album, "p", "New Album", "Petra"))));
+            clock.Now = clock.Now.AddDays(1);
+            app.Said.Clear();
+            // Nothing can be saved while the folder is read-only.
+            if (OperatingSystem.IsWindows()) return;
+            var before = File.GetUnixFileMode(app.Folder.Path);
+            File.SetUnixFileMode(app.Folder.Path, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            try { for (int turn = 0; turn < 3; turn++) app.Main.Tick(); Wait(); }
+            finally { File.SetUnixFileMode(app.Folder.Path, before); }
+            True(app.Said.Count(text => text.StartsWith("This could not be saved", StringComparison.Ordinal)) == 1, string.Join(" | ", app.Said));
+            app.Main.Tick();
+            Wait();
+            True(app.Said[^1].Contains("ew picks"), string.Join(" | ", app.Said));
+        }
+
+        private static void AskingTwiceForUpdatesIsAnswered()
+        {
+            using var app = Open();
+            _ = app.Main.CheckForUpdates(false);
+            app.Said.Clear();
+            _ = app.Main.CheckForUpdates(true);
+            Same("Already checking for updates.", app.Said.FirstOrDefault());
+        }
+
+        private static void OnlyOneCopyUsesAFolder()
+        {
+            using var folder = new TempFolder();
+            var first = Desktop.Alone(folder.Path);
+            True(first != null, "The first copy was refused");
+            True(Desktop.Alone(folder.Path) == null, "A second copy got in");
+            first!.Dispose();
+            using var next = Desktop.Alone(folder.Path);
+            True(next != null, "It stayed closed after the first one ended");
         }
     }
 }
