@@ -185,7 +185,7 @@ internal sealed class MainForm : AppearanceForm
         Ctrl+F: search your finds
         Delete: remove the selected find
         Ctrl+Comma: Settings
-        Alt+F4: close the window. With the daily notification on, it keeps running, and Exit in the File menu closes it fully
+        Alt+F4: close the window. With the daily notification on, you choose whether the app keeps running. Exit in the File menu always closes it fully
         Shift+F10 or the Applications key: menu for the selected pick
         """;
 
@@ -725,7 +725,7 @@ internal sealed class MainForm : AppearanceForm
     private void Export()
     {
         if (app.Library.Finds.Count == 0) { Say("There are no finds to export yet."); return; }
-        using var dialog = new SaveFileDialog { Filter = "Text file (*.txt)|*.txt|Spreadsheet, CSV (*.csv)|*.csv", FileName = "My finds", AddExtension = true };
+        using var dialog = new SaveFileDialog { Filter = "Text file (*.txt)|*.txt|Spreadsheet, CSV (*.csv)|*.csv", FileName = "My finds", AddExtension = true, RestoreDirectory = true, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var (path, csv) = ExportTarget(dialog.FileName, dialog.FilterIndex);
         if (path != dialog.FileName && File.Exists(path) && !Ask($"{Path.GetFileName(path)} already exists. Write over it?")) return;
@@ -800,20 +800,32 @@ internal sealed class MainForm : AppearanceForm
         if (startHidden && !tray.IsAvailable) RestoreFromTray();
     }
 
-    /// <summary>Only someone closing the window has a choice. Exit, Windows shutting down and Task Manager always close the app.</summary>
     internal bool HasTray => tray?.IsAvailable == true;
-    private bool MayStay(CloseReason reason) => reason == CloseReason.UserClosing && !exiting && tray?.IsAvailable == true;
+    // Whether the window is hidden in the notification area, and whether the question about closing is open.
+    private bool away, asking;
+
+    /// <summary>Only someone closing the window has a choice. Exit and Windows shutting down always close the app, and so does
+    /// something outside that tells the hidden app to close, such as an installer.</summary>
+    private bool MayStay(CloseReason reason) => reason == CloseReason.UserClosing && !exiting && !away && !startHidden && HasTray;
 
     /// <returns>True when the app closes, false when it goes to the notification area, or null when the window stays open.</returns>
     internal bool? Closes(CloseReason reason)
     {
         if (!MayStay(reason)) return true;
+        if (asking) return null;
         return HowToClose(app.Library.Choices) switch { OnClose.Quit => true, OnClose.KeepRunning => false, _ => null };
     }
 
     private OnClose? HowToClose(Choices choices) => DailyFinds.Closing.Decide(choices, () =>
     {
-        var answer = AskClosing();
+        // It would play over the question.
+        StopPreview();
+        // A question that belongs to a minimized window can stay out of sight.
+        if (Visible && WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        (OnClose Answer, bool Remember)? answer;
+        asking = true;
+        try { answer = AskClosing(); }
+        finally { asking = false; }
         // Whoever just chose this needs no notification about it.
         if (answer?.Answer == OnClose.KeepRunning) toldHidden = true;
         return answer;
@@ -827,7 +839,7 @@ internal sealed class MainForm : AppearanceForm
         TaskDialogButton quit = new(DailyFinds.Closing.Quit), keep = new(DailyFinds.Closing.Keep);
         var page = new TaskDialogPage
         {
-            Caption = AppInfo.Name, Heading = DailyFinds.Closing.Question, Text = DailyFinds.Closing.About, AllowCancel = true,
+            Caption = AppInfo.Name, Heading = DailyFinds.Closing.Question, Text = DailyFinds.Closing.About + "\n\n" + DailyFinds.Closing.Files, AllowCancel = true,
             Buttons = { quit, keep, TaskDialogButton.Cancel }, DefaultButton = quit, Verification = new(DailyFinds.Closing.Remember)
         };
         var chosen = TaskDialog.ShowDialog(this, page);
@@ -837,6 +849,7 @@ internal sealed class MainForm : AppearanceForm
     internal void HideToTray()
     {
         StopPreview();
+        away = true;
         Hide();
         // Once each time the app runs is enough.
         if (!toldHidden) newestNotice = false;
@@ -847,7 +860,7 @@ internal sealed class MainForm : AppearanceForm
 
     internal void RestoreFromTray()
     {
-        startHidden = false;
+        startHidden = away = false;
         if (!Visible && shownDate != app.Days.Today) ShowToday();
         Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;

@@ -138,6 +138,8 @@ internal static class Ui
     {
         var box = new NSAlert { MessageText = title, InformativeText = text.ReplaceLineEndings("\n") };
         foreach (string button in buttons) box.AddButton(button);
+        // Logging out must not wait for an answer.
+        box.Window.PreventsApplicationTerminationWhenModal = false;
         return box;
     }
 

@@ -25,6 +25,52 @@ public class ClosingTests
     });
 
     [Fact]
+    public void TheQuestionIsNotAskedOverAPreview() => Sta.Run(() =>
+    {
+        using var desk = new Desk();
+        desk.Form.Apply(Choices.Default with { Notify = true });
+        if (!desk.Form.HasTray) return;
+        _ = desk.Player.Play(new("https://example.com/a.mp3"), default);
+        bool playing = true;
+        desk.Form.AskClosing = () => { playing = desk.Player.Playing; return null; };
+        desk.Form.Closes(CloseReason.UserClosing);
+        Assert.False(playing);
+    });
+
+    [Fact]
+    public void ASecondCloseWhileAskingAsksNothingMore() => Sta.Run(() =>
+    {
+        using var desk = new Desk();
+        desk.Form.Apply(Choices.Default with { Notify = true });
+        if (!desk.Form.HasTray) return;
+        int asked = 0;
+        desk.Form.AskClosing = () =>
+        {
+            if (++asked < 5) Assert.Null(desk.Form.Closes(CloseReason.UserClosing));
+            return null;
+        };
+        desk.Form.Closes(CloseReason.UserClosing);
+        desk.Form.Closes(CloseReason.UserClosing);
+        Assert.Equal(2, asked);
+    });
+
+    /// <summary>Nobody can close a hidden window by hand. Something outside, such as taskkill, wants the app to end.</summary>
+    [Fact]
+    public void AHiddenAppThatIsToldToCloseEnds() => Sta.Run(() =>
+    {
+        using var desk = new Desk();
+        desk.Form.ShowNotice = (_, _) => true;
+        desk.Form.Apply(Choices.Default with { Notify = true, Closing = OnClose.KeepRunning });
+        if (!desk.Form.HasTray) return;
+        Assert.False(desk.Form.Closes(CloseReason.UserClosing));
+        desk.Form.HideToTray();
+        Assert.True(desk.Form.Closes(CloseReason.UserClosing));
+    });
+
+    [Fact]
+    public void TheKeyHelpSaysThatClosingIsAChoice() => Assert.Contains("you choose whether the app keeps running", MainForm.KeyboardHelp);
+
+    [Fact]
     public void ClosingCanBeChangedInSettings() => Sta.Run(() =>
     {
         using var desk = new Desk();

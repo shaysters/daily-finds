@@ -116,7 +116,7 @@ public class NoticeTests
     [Fact]
     public void ExitDoesNotPromiseAltF4() => Sta.Run(() =>
     {
-        // With the notice on, Alt+F4 only hides the window. Exit always closes the app.
+        // With the notice on, Alt+F4 can leave the app running. Exit always closes the app.
         using var desk = new Desk();
         var exit = BaseTests.MenuItems(desk.Form.MainMenuStrip!.Items).Single(item => item.Text == "E&xit");
         Assert.True(string.IsNullOrEmpty(exit.ShortcutKeyDisplayString));
