@@ -1,0 +1,27 @@
+name: Linux
+# Builds and tests the Linux version on a real Linux system. It publishes nothing.
+on:
+  push:
+    branches: [linux]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet build LinuxTry -c Release -o /tmp/try 2>&1 | tail -5
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends orca speech-dispatcher speech-dispatcher-espeak-ng at-spi2-core libgtk-3-0t64 xvfb xdotool metacity dbus-x11 imagemagick gsettings-desktop-schemas dconf-gsettings-backend > /dev/null
+          dpkg -l orca libgtk-3-0t64 at-spi2-core libatk1.0-0t64 | tail -4
+      - run: mkdir -p /tmp/pictures; timeout 240 xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash LinuxTry/listen.sh /tmp/try/LinuxTry
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: try
+          path: |
+            /tmp/orca.txt
+            /tmp/pictures
