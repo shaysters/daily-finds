@@ -101,6 +101,12 @@ namespace DailyFinds
             string role = part.AccessibilityRole ?? "";
             string name = new[] { part.AccessibilityLabel, part.AccessibilityTitle, (part.AccessibilityTitleUIElement as NSTextField)?.StringValue, (part.AccessibilityValue as NSString)?.ToString() }.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)) ?? "";
             if (part.AccessibilityElement) yield return (role, name, from);
+            // Apple's lists only show their rows to others, which outside.applescript is for. Here the rows are asked themselves.
+            if (from is NSTableView table)
+            {
+                for (nint row = 0; row < Math.Min(table.RowCount, 5); row++) if (table.GetView(0, row, true) is { } cell) foreach (var found in Parts(cell)) yield return found;
+                yield break;
+            }
             foreach (var child in part.AccessibilityChildren ?? [])
                 foreach (var found in Parts(child)) yield return found;
         }
