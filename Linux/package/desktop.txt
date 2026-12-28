@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Daily Finds
+GenericName=Music discovery
+Comment=A song, an artist and an album to discover each day
+Exec=@PROGRAM@
+Icon=io.github.shaysters.dailyfinds
+Terminal=false
+Categories=AudioVideo;Audio;GTK;
+Keywords=music;discover;song;album;artist;
+StartupWMClass=daily-finds

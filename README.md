@@ -1,13 +1,16 @@
 # Daily Finds
 
-Daily Finds is an app for discovering music, for Windows, Mac and Android. Each day it gives you a song, an artist and an album, from any genre, any country and any era. You get what the day gives you: once the picks appear, nothing changes them. Save the ones you like and come back to them later.
+Daily Finds is an app for discovering music, for Windows, Mac, Linux and Android. Each day it gives you a song, an artist and an album, from any genre, any country and any era. You get what the day gives you: once the picks appear, nothing changes them. Save the ones you like and come back to them later.
 
-It is made to be used with a screen reader, and on Windows and Mac with only the keyboard. It needs no account.
+It is made to be used with a screen reader, and on a computer with only the keyboard. It needs no account.
 
 ## Download
 
 - [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Windows-x64-1.0.1.zip) (version 1.0.1)
 - [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Mac-0.9.0.zip) (version 0.9.0)
+- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.deb) (version 0.9.0)
+- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-x64-0.9.0.tar.gz) (version 0.9.0)
+- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Linux-arm64-0.9.0.tar.gz) (version 0.9.0)
 - [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.1/DailyFinds-Android-0.9.0.apk) (version 0.9.0)
 
 How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).
@@ -16,7 +19,7 @@ How to install each one is further down this page. All the files are also togeth
 
 ## Requirements
 
-- Windows 10 or 11, 64-bit, a Mac with macOS 13 or newer, or Android 8 or newer.
+- Windows 10 or 11, 64-bit, a Mac with macOS 13 or newer, a Linux desktop from 2024 or newer (such as Ubuntu 24.04, Debian 13 or Fedora 40), or Android 8 or newer.
 - An internet connection.
 
 ## Starting on Windows
@@ -46,6 +49,29 @@ There is a first version for Macs with macOS 13 or newer, with an Apple or an In
 - The app can tell you when there is a new version, but you download and install it yourself.
 - Your settings and finds are in the folder Library, Application Support, Daily Finds, and stay when you change to a new version.
 
+## On Linux
+
+There is a first version for Linux desktops. It does what the Windows app does, with the same keys, and is made to be used with the Orca screen reader.
+
+There are two kinds of file. Choose the one with `x64` in its name for most computers, or `arm64` for a computer with an ARM processor, such as a Raspberry Pi.
+
+**On Ubuntu, Debian, Linux Mint and their relatives:** download the file ending in `.deb` and open it with your software installer. Or, in a terminal, in the folder with the file:
+
+    sudo apt install ./DailyFinds-Linux-x64-0.9.0.deb
+
+**On other systems, such as Fedora or Arch:** download the file ending in `.tar.gz` and extract it. In a terminal, in the extracted folder:
+
+    ./install.sh
+
+This installs it for you only, and needs no password. `uninstall.sh` in the same folder takes it away again.
+
+After that, Daily Finds is in your applications menu.
+
+- Previews need GStreamer. The `.deb` file brings most of it. If the app says it cannot play a preview, also install the package `gstreamer1.0-libav` (on Fedora `gstreamer1-plugin-libav`, on Arch `gst-libav`).
+- Control W closes the window. With the daily notification on, the app keeps running so that the notification can come. Open the app again to get the window back. Control Q quits.
+- The app can tell you when there is a new version, but you download and install it yourself.
+- Your settings and finds are in the folder `.local/share/daily-finds` in your home folder, and stay when you change to a new version.
+
 ## On Android
 
 There is a first version for phones and tablets with Android 8 or newer. It does what the Windows app does, and is made to be used with TalkBack.
@@ -59,7 +85,7 @@ To install it, download the `.apk` file on your phone and open it. Android asks 
 
 ## Keys
 
-These are the keys of the Windows app. On a Mac, use Command in place of Ctrl.
+These are the keys on Windows and Linux. On a Mac, use Command in place of Ctrl.
 
 | Key | What it does |
 |---|---|
@@ -119,7 +145,7 @@ Nothing else you do changes what is picked. There are no likes or ratings: picks
 
 ## Updates
 
-This is how it works on Windows. On a Mac or Android, the app tells you about a new version and you install it yourself.
+This is how it works on Windows. On a Mac, Linux or Android, the app tells you about a new version and you install it yourself.
 
 Choose Check for updates in the Help menu to see whether there is a new version. It shows what is new, and you choose whether to install it. The app then closes, updates and opens again. Your finds, history and settings are never touched.
 

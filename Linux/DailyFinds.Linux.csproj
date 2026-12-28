@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <AssemblyName>daily-finds</AssemblyName>
+    <Version>0.9.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- GTK comes with the Linux system. Without this, a build on Windows would download it. -->
+    <SkipGtkInstall>True</SkipGtkInstall>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="GtkSharp" Version="3.24.24.95" />
+    <Compile Include="../Shared/*.cs" LinkBase="Shared" />
+    <ProjectReference Include="../Core/Core.csproj" />
+  </ItemGroup>
+</Project>

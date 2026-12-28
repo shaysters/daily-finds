@@ -4,9 +4,13 @@ namespace DailyFinds;
 
 internal static class Program
 {
+    /// <summary>Programs opened from here, such as the browser, start in the folder this one is in. They would keep the app's own folder in use after it has closed.</summary>
+    internal static void LeaveFolder() => Directory.SetCurrentDirectory(Environment.SystemDirectory);
+
     [STAThread]
     private static void Main(string[] args)
     {
+        LeaveFolder();
         ApplicationConfiguration.Initialize();
         if (UpdateWorker.Run(args)) return;
         using var instance = new SingleInstance();

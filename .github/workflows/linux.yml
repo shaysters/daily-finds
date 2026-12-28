@@ -1,0 +1,68 @@
+name: Linux
+# Builds and tests the Linux version on real Linux systems, and listens to it with Orca. It publishes nothing: the packages are kept with the run.
+on:
+  push:
+    branches: [linux]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: ubuntu-24.04, kind: x64 }
+          - { system: ubuntu-24.04-arm, kind: arm64 }
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 20
+    env: { DOTNET_NOLOGO: 1, DOTNET_CLI_TELEMETRY_OPTOUT: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Pack
+        run: bash scripts/pack-linux.sh ${{ matrix.kind }} pack
+      - name: Install the package, and what the tests need
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ./pack/*.deb orca speech-dispatcher at-spi2-core adwaita-icon-theme librsvg2-common xvfb xdotool metacity dbus-x11 imagemagick gsettings-desktop-schemas dconf-gsettings-backend gdb > /dev/null
+          sudo sysctl -w kernel.core_pattern=/tmp/core.%e.%p
+          daily-finds --version
+      - name: Test the shared code
+        run: dotnet test Tests --filter "FullyQualifiedName!~DailyFinds.UpdateTests" 2>&1 | grep -E "error|FAIL|Passed!|Failed!"
+      - name: Test the windows
+        if: always()
+        run: |
+          dotnet build LinuxTests -c Release -o /tmp/tests | grep -E "error|Elapsed"
+          cat > /tmp/windows.sh <<'T'
+          gsettings set org.gnome.desktop.interface toolkit-accessibility true
+          metacity --sm-disable >/dev/null 2>&1 &
+          sleep 1
+          exec /tmp/tests/LinuxTests "$PWD/pictures"
+          T
+          mkdir -p pictures; ulimit -c unlimited; timeout 240 xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash /tmp/windows.sh
+      - name: Test the windows again, with memory cleaned up all the time
+        if: always()
+        run: ulimit -c unlimited; DOTNET_GCgen0size=0x20000 timeout 300 xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash /tmp/windows.sh | grep "^ok\|^FAIL\|tests\|CRIT"; exit ${PIPESTATUS[0]}
+      - name: Open and close the installed app many times
+        if: always()
+        run: ulimit -c unlimited; timeout 300 xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash LinuxTests/again.sh
+      - name: Listen to the installed app with Orca
+        if: always()
+        run: ulimit -c unlimited; timeout 420 xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash LinuxTests/listen.sh "$PWD/pictures" 2>&1 | grep -v "dbus-daemon\|SpiRegistry"; exit ${PIPESTATUS[0]}
+      - name: Where it crashed, if it did
+        if: always()
+        run: |
+          for core in $(ls /tmp/core.* 2>/dev/null | head -4); do
+            program=$(file "$core" | sed -n "s/.*execfn: '\([^']*\)'.*/\1/p"); echo "CRASH $core $program"
+            sudo gdb -batch -ex "bt 25" "$program" "$core" 2>/dev/null | grep "^#\|terminated" | cut -c1-180
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-${{ matrix.kind }}
+          path: |
+            pack
+            pictures
+            /tmp/orca.txt

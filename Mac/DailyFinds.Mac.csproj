@@ -15,6 +15,7 @@
     <EnableCodeSigning>false</EnableCodeSigning>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/*.cs" />
     <ProjectReference Include="../Core/Core.csproj" />
     <BundleResource Include="AppIcon.icns" Condition="Exists('AppIcon.icns')" />
     <Using Include="AppKit" />

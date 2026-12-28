@@ -1,5 +1,13 @@
 # Changelog
 
+## Linux 0.9.0 - 2026-12-28
+
+The first Linux version, for desktops from 2024 and newer, on Intel, AMD and ARM processors.
+
+- The same picks, choices, previews, finds, history, music journey and AI warnings as on Windows, with the same keys.
+- Made from GTK's own lists, buttons and menus for the Orca screen reader.
+- Finds from friends work between all versions.
+
 ## Mac 0.9.0 - 2026-12-28
 
 The first Mac version, for macOS 13 and newer, on Apple and Intel processors.
