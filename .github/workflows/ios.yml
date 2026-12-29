@@ -26,23 +26,26 @@ jobs:
       - name: Build
         timeout-minutes: 20
         run: |
-          # The usual signing asks Apple for the time for each file, and that stalls here. A pretend device does not need it.
+          # The usual signing signs every library again, and codesign fails on one that is signed already. A pretend device does not need that.
           # The tests first, because they are quick and show a mistake early.
           dotnet build IosTests -c Release -r iossimulator-arm64 -o out/tests -p:EnableCodeSigning=false
           # The app is made as small as for a real iPhone, so what is left out there is missed here too.
           dotnet build Ios -c Release -r iossimulator-arm64 -o out/app -p:EnableCodeSigning=false -p:MtouchLink=SdkOnly
           for app in out/app/*.app out/tests/*.app; do
-            find "$app" -name "*.dylib" -exec codesign --force --sign - --timestamp=none {} +
+            for lib in "$app"/*.dylib; do
+              codesign --verify "$lib" || { codesign --remove-signature "$lib"; codesign --force --sign - --timestamp=none "$lib"; }
+            done
             codesign --force --sign - --timestamp=none "$app"
+            codesign --verify --verbose "$app"
           done
-          find out -maxdepth 2 -name "*.app"
+          touch out/ready
       - name: Test on a pretend iPhone
         timeout-minutes: 25
         run: bash IosTests/run.sh "iPhone 17"
       - name: Test on a pretend iPad
         if: success() || failure()
         timeout-minutes: 25
-        run: test -d out/tests && bash IosTests/run.sh "iPad (A16)"
+        run: test -f out/ready && bash IosTests/run.sh "iPad (A16)"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pictures, path: pictures, retention-days: 1 }

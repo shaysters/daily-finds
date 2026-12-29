@@ -23,6 +23,20 @@ xcodebuild test -project IosTests/Outside/Outside.xcodeproj -scheme Outside -des
 mkdir -p "pictures/$name"
 xcrun xcresulttool export attachments --path "outside-$name.xcresult" --output-path "pictures/$name" || true
 xcrun simctl spawn "$id" log show --last 20m --predicate 'process == "DailyFinds.Ios" AND messageType >= error' --style compact 2>/dev/null | tail -40 || true
-ls ~/Library/Logs/DiagnosticReports 2>/dev/null || true
+# Why something crashed, if it did. The first line of a report is about the report.
+for report in ~/Library/Logs/DiagnosticReports/*.ips; do
+  [ -f "$report" ] || continue
+  echo "CRASH $(basename "$report")"
+  tail -n +2 "$report" | python3 -c '
+import json, sys
+r = json.load(sys.stdin)
+print(json.dumps({k: r.get(k) for k in ("exception", "termination", "asi", "lastExceptionBacktrace")})[:1500])
+images = r.get("usedImages", [])
+for t in r.get("threads", []):
+    if t.get("triggered"):
+        for f in t["frames"][:25]: print("   ", images[f["imageIndex"]].get("name"), f.get("symbol"))
+' || true
+  mv "$report" "pictures/$name/"
+done
 xcrun simctl shutdown "$id"
 exit $failed
