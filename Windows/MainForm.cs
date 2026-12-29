@@ -190,7 +190,7 @@ internal sealed class MainForm : AppearanceForm
         """;
 
     /// <summary>What an update changed. It waits until the window is there, and is told once.</summary>
-    internal string? News { get; set; }
+    internal string? News;
 
     internal void ShowNews()
     {
