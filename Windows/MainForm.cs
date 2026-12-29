@@ -9,19 +9,20 @@ namespace DailyFinds;
 internal sealed record AppServices(Library Library, GenreCatalogue Genres, CountryCatalogue Countries, DayService Days, Func<Pick, LyricsChoice, CancellationToken, Task<PreviewHit?>> FindPreview,
     IPreviewPlayer Player, Startup Startup, TimeProvider Time, IUpdates Updates, Action<Uri> Open, Action<string> Copy, Func<string> Paste,
     Func<string, CancellationToken, Task<ArtistAbout?>> About, Func<Pick, LyricsChoice, CancellationToken, Task<IReadOnlyList<Pick>>> WhereToStart,
-    Func<string, CancellationToken, Task>? Pages = null);
+    Func<string, CancellationToken, Task>? Pages = null, Syncing? Syncing = null);
 
 internal sealed class MainForm : AppearanceForm
 {
-    internal const string NewDayText = "New picks are ready. Press Ctrl+1 to see them.";
-    internal const string PlayText = "Play prev&iew", StopText = "Stop prev&iew";
+    internal static string NewDayText => Words.Of("New picks are ready. Press Ctrl+1 to see them.");
+    internal static string PlayText => Words.Of("Play prev&iew");
+    internal static string StopText => Words.Of("Stop prev&iew");
     private const int TicksBetweenTries = 20;
 
     private readonly AppServices app;
     private readonly PickLists lists;
     private readonly CancellationTokenSource closing = new();
     private readonly System.Windows.Forms.Timer clock = new() { Interval = 30_000 };
-    private readonly ToolStripMenuItem openOn = new("Open o&n"), contextBuy = new("Suppor&t the artist");
+    private readonly ToolStripMenuItem openOn = new(Words.Of("Open o&n")), contextBuy = new(Words.Of("Suppor&t the artist"));
     private readonly ContextMenuStrip rowMenu = new();
     private DateOnly shownDate, lastToday;
     private bool working, workAgain, exiting, startHidden;
@@ -37,14 +38,14 @@ internal sealed class MainForm : AppearanceForm
     private StartDialog? starting;
     private readonly Dictionary<string, ArtistAbout> learned = [];
 
-    internal PageTabs Pages { get; } = new() { AccessibleName = "Views", Dock = DockStyle.Fill };
+    internal PageTabs Pages { get; } = new() { AccessibleName = Words.Of("Views"), Dock = DockStyle.Fill };
     internal PickPage Today { get; }
     internal PickPage Finds { get; }
     internal PickPage History { get; }
-    internal TextBox FindSearch { get; } = new() { AccessibleName = "Search finds", Width = 260 };
-    internal ComboBox FindKind { get; } = new() { AccessibleName = "Show", DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
-    internal TextBox StreakLine { get; } = new() { AccessibleName = "Listening streak", ReadOnly = true, BorderStyle = BorderStyle.None };
-    internal TextBox Status { get; } = new() { AccessibleName = "Status", ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Bottom };
+    internal TextBox FindSearch { get; } = new() { AccessibleName = Words.Of("Search finds"), Width = 260 };
+    internal ComboBox FindKind { get; } = new() { AccessibleName = Words.Of("Show"), DropDownStyle = ComboBoxStyle.DropDownList, Width = 130 };
+    internal TextBox StreakLine { get; } = new() { AccessibleName = Words.Of("Listening streak"), ReadOnly = true, BorderStyle = BorderStyle.None };
+    internal TextBox Status { get; } = new() { AccessibleName = Words.Of("Status"), ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, Dock = DockStyle.Bottom };
 
     // Questions go through these so tests can answer them.
     internal Func<bool> OnScreen;
@@ -83,11 +84,11 @@ internal sealed class MainForm : AppearanceForm
         AskSend = (name, note, from) => { using var dialog = new SendDialog(name, note, from); return dialog.ShowDialog(this) == DialogResult.OK ? (dialog.Note.Text.Trim(), dialog.From.Text.Trim()) : null; };
         ShowStart = dialog => dialog.ShowDialog(this);
 
-        FindKind.Items.AddRange(["Everything", "Songs", "Artists", "Albums"]);
+        FindKind.Items.AddRange([Words.Of("Everything"), Words.Of("Songs"), Words.Of("Artists"), Words.Of("Albums")]);
         FindKind.SelectedIndex = 0;
-        Today = new("Today", this, null);
-        Finds = new("Finds", this, Ui.Row(Ui.Label("Sear&ch:"), FindSearch, Ui.Label("Sho&w:"), FindKind), ("&Edit note...", SaveFind), ("&Remove...", RemoveFind), ("Add from a frien&d...", AddFromFriend));
-        History = new("History", this, StreakLine);
+        Today = new(Words.Of("Today"), this, null);
+        Finds = new(Words.Of("Finds"), this, Ui.Row(Ui.Label(Words.Of("Sear&ch:")), FindSearch, Ui.Label(Words.Of("Sho&w:")), FindKind), (Words.Of("&Edit note..."), SaveFind), (Words.Of("&Remove..."), RemoveFind), (Words.Of("Add from a frien&d..."), AddFromFriend));
+        History = new(Words.Of("History"), this, StreakLine);
         Finds.List.Removed += RemoveFind;
         FindSearch.TextChanged += (_, _) => ShowFinds();
         FindKind.SelectedIndexChanged += (_, _) => ShowFinds();
@@ -97,9 +98,10 @@ internal sealed class MainForm : AppearanceForm
         Controls.Add(Pages);
         Controls.Add(Status);
         Controls.Add(MainMenuStrip!);
-        app.Player.Stopped += worked => { playingId = null; ShowPlaying(); if (!worked) Say("This preview could not be played."); };
+        app.Player.Stopped += worked => { playingId = null; ShowPlaying(); if (!worked) Say(Words.Of("This preview could not be played.")); };
         app.Days.DayFilled += day => { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(() => Filled(day)); } catch (InvalidOperationException) { } };
         clock.Tick += (_, _) => Tick();
+        if (app.Syncing != null) app.Syncing.Received += Received;
         lastToday = app.Days.Today;
         ShowToday();
     }
@@ -112,28 +114,28 @@ internal sealed class MainForm : AppearanceForm
 
     private void BuildMenus()
     {
-        var file = new ToolStripMenuItem("&File");
+        var file = new ToolStripMenuItem(Words.Of("&File"));
         file.DropDownItems.AddRange([
-            MenuCommand.Create("&Add a find from a friend...", AddFromFriend, Keys.Control | Keys.Shift | Keys.V, "Ctrl+Shift+V"), MenuCommand.Create("&Export finds...", Export), MenuCommand.Create("&Settings...", ShowSettings, Keys.Control | Keys.Oemcomma, "Ctrl+Comma"),
-            new ToolStripSeparator(), MenuCommand.Create("E&xit", Exit)]);
-        var pick = new ToolStripMenuItem("&Pick");
+            MenuCommand.Create(Words.Of("&Add a find from a friend..."), AddFromFriend, Keys.Control | Keys.Shift | Keys.V, "Ctrl+Shift+V"), MenuCommand.Create(Words.Of("&Export finds..."), Export), MenuCommand.Create(Words.Of("&Settings..."), ShowSettings, Keys.Control | Keys.Oemcomma, Words.Of("Ctrl+Comma")), MenuCommand.Create(Words.Of("S&ync with other devices..."), ShowSyncing),
+            new ToolStripSeparator(), MenuCommand.Create(Words.Of("E&xit"), Exit)]);
+        var pick = new ToolStripMenuItem(Words.Of("&Pick"));
         pick.DropDownItems.AddRange(PickCommands(true));
         pick.DropDownOpening += (_, _) => FillPlatforms(openOn);
         FillPlatforms(openOn);
         pick.DropDownItems.Insert(2, openOn);
-        pick.DropDownItems.Insert(3, MenuCommand.Create("Suppor&t the artist...", Buy, Keys.Control | Keys.U, "Ctrl+U"));
-        var view = new ToolStripMenuItem("&View");
+        pick.DropDownItems.Insert(3, MenuCommand.Create(Words.Of("Suppor&t the artist..."), Buy, Keys.Control | Keys.U, "Ctrl+U"));
+        var view = new ToolStripMenuItem(Words.Of("&View"));
         view.DropDownItems.AddRange([
-            MenuCommand.Create("&Today", GoToday, Keys.Control | Keys.D1, "Ctrl+1"), MenuCommand.Create("&Finds", () => Go(Finds), Keys.Control | Keys.D2, "Ctrl+2"),
-            MenuCommand.Create("&History", () => Go(History), Keys.Control | Keys.D3, "Ctrl+3"),
-            MenuCommand.Create("&Your music journey...", ShowJourney, Keys.Control | Keys.D4, "Ctrl+4"),
-            MenuCommand.Create("&Search finds", () => { Go(Finds); FindSearch.Focus(); FindSearch.SelectAll(); }, Keys.Control | Keys.F)]);
-        var help = new ToolStripMenuItem("&Help");
-        help.DropDownItems.AddRange([MenuCommand.Create("&Keyboard commands", () => ShowText("Keyboard commands", KeyboardHelp)), MenuCommand.Create("&Check for updates...", () => _ = CheckForUpdates(Asked.ByUser)), MenuCommand.Create("&" + WhatsNew.Title, () => ShowText(WhatsNew.Title, WhatsNew.Now("", Version.Parse(AppInfo.Version)))), MenuCommand.Create("&" + AppInfo.DonateText, Donate), MenuCommand.Create("&About", () => ShowText("About " + AppInfo.Name, AppInfo.About))]);
+            MenuCommand.Create(Words.Of("&Today"), GoToday, Keys.Control | Keys.D1, "Ctrl+1"), MenuCommand.Create(Words.Of("&Finds"), () => Go(Finds), Keys.Control | Keys.D2, "Ctrl+2"),
+            MenuCommand.Create(Words.Of("&History"), () => Go(History), Keys.Control | Keys.D3, "Ctrl+3"),
+            MenuCommand.Create(Words.Of("&Your music journey..."), ShowJourney, Keys.Control | Keys.D4, "Ctrl+4"),
+            MenuCommand.Create(Words.Of("&Search finds"), () => { Go(Finds); FindSearch.Focus(); FindSearch.SelectAll(); }, Keys.Control | Keys.F)]);
+        var help = new ToolStripMenuItem(Words.Of("&Help"));
+        help.DropDownItems.AddRange([MenuCommand.Create(Words.Of("&Keyboard commands"), () => ShowText(Words.Of("Keyboard commands"), KeyboardHelp)), MenuCommand.Create(Words.Of("&Check for updates..."), () => _ = CheckForUpdates(Asked.ByUser)), MenuCommand.Create("&" + WhatsNew.Title, () => ShowText(WhatsNew.Title, WhatsNew.Now("", Version.Parse(AppInfo.Version)))), MenuCommand.Create("&" + AppInfo.DonateText, Donate), MenuCommand.Create(Words.Of("&About"), () => ShowText(Words.Of("About Daily Finds"), AppInfo.About))]);
         MainMenuStrip = new MenuStrip { Items = { file, pick, view, help } };
 
         rowMenu.Items.AddRange(PickCommands(false));
-        var contextOpenOn = new ToolStripMenuItem("Open o&n");
+        var contextOpenOn = new ToolStripMenuItem(Words.Of("Open o&n"));
         FillPlatforms(contextOpenOn);
         rowMenu.Items.Insert(2, contextOpenOn);
         rowMenu.Items.Insert(3, contextBuy);
@@ -148,11 +150,11 @@ internal sealed class MainForm : AppearanceForm
         ToolStripMenuItem Item(string text, Action run, Keys key, string display) => MenuCommand.Create(text, run, keys ? key : Keys.None, display);
         return
         [
-            Item("&Play or stop preview", TogglePreview, Keys.None, "Enter"), Item("&Open", OpenDefault, Keys.Control | Keys.O, "Ctrl+O"),
+            Item(Words.Of("&Play or stop preview"), TogglePreview, Keys.None, "Enter"), Item(Words.Of("&Open"), OpenDefault, Keys.Control | Keys.O, "Ctrl+O"),
             Item(FullText, OpenFull, Keys.Control | Keys.P, "Ctrl+P"),
-            Item("&Save to Finds, or edit note...", SaveFind, Keys.Control | Keys.S, "Ctrl+S"),
-            Item("Never &again...", NeverAgain, Keys.Control | Keys.B, "Ctrl+B"), Item("S&hare, copy as text", Share, Keys.Control | Keys.Shift | Keys.C, "Ctrl+Shift+C"),
-            Item("Sen&d to a friend...", Send, Keys.Control | Keys.Shift | Keys.F, "Ctrl+Shift+F"), Item("&Where to start with this artist...", WhereToStart, Keys.Control | Keys.T, "Ctrl+T")
+            Item(Words.Of("&Save to Finds, or edit note..."), SaveFind, Keys.Control | Keys.S, "Ctrl+S"),
+            Item(Words.Of("Never &again..."), NeverAgain, Keys.Control | Keys.B, "Ctrl+B"), Item(Words.Of("S&hare, copy as text"), Share, Keys.Control | Keys.Shift | Keys.C, "Ctrl+Shift+C"),
+            Item(Words.Of("Sen&d to a friend..."), Send, Keys.Control | Keys.Shift | Keys.F, "Ctrl+Shift+F"), Item(Words.Of("&Where to start with this artist..."), WhereToStart, Keys.Control | Keys.T, "Ctrl+T")
         ];
     }
 
@@ -166,28 +168,32 @@ internal sealed class MainForm : AppearanceForm
             menu.DropDownItems.Add(MenuCommand.Create(link.Label.Replace("&", "&&"), () => OpenLink(link, lists.OpenedText(link))));
     }
 
-    internal const string KeyboardHelp = """
-        Enter: play or stop a preview of the selected pick
-        Escape: stop the preview
-        Ctrl+O: open the pick on your platform
-        Ctrl+P: go to the full song or album, on the exact page if one is known
-        Ctrl+U: support the artist by buying their music, with a choice of shops
-        Ctrl+S: save the pick to Finds, or edit its note
-        Ctrl+B: never again
-        Ctrl+T: where to start with this artist, with their best-known songs and albums
-        Ctrl+Shift+C: copy the pick as text, to share
-        Ctrl+Shift+F: send the pick to a friend
-        Ctrl+Shift+V: add a find a friend sent you, after copying their message
-        Ctrl+1: Today
-        Ctrl+2: Finds
-        Ctrl+3: History
-        Ctrl+4: your music journey
-        Ctrl+F: search your finds
-        Delete: remove the selected find
-        Ctrl+Comma: Settings
-        Alt+F4: close the window. With the daily notification on, you choose whether the app keeps running. Exit in the File menu always closes it fully
-        Shift+F10 or the Applications key: menu for the selected pick
-        """;
+    internal static string KeyboardHelp => string.Join("\n", new[]
+    {
+        Words.Of("Enter: play or stop a preview of the selected pick"),
+        Words.Of("Escape: stop the preview"),
+        Words.Of("Ctrl+O: open the pick on your platform"),
+        Words.Of("Ctrl+P: go to the full song or album, on the exact page if one is known"),
+        Words.Of("Ctrl+U: support the artist by buying their music, with a choice of shops"),
+        Words.Of("Ctrl+S: save the pick to Finds, or edit its note"),
+        Words.Of("Ctrl+B: never again"),
+        Words.Of("Ctrl+T: where to start with this artist, with their best-known songs and albums"),
+        Words.Of("Ctrl+Shift+C: copy the pick as text, to share"),
+        Words.Of("Ctrl+Shift+F: send the pick to a friend"),
+        Words.Of("Ctrl+Shift+V: add a find a friend sent you, after copying their message"),
+        Words.Of("Ctrl+1: Today"),
+        Words.Of("Ctrl+2: Finds"),
+        Words.Of("Ctrl+3: History"),
+        Words.Of("Ctrl+4: your music journey"),
+        Words.Of("Ctrl+F: search your finds"),
+        Words.Of("Delete: remove the selected find"),
+        Words.Of("Ctrl+Comma: Settings"),
+        Words.Of("Alt+F4: close the window. With the daily notification on, you choose whether the app keeps running. Exit in the File menu always closes it fully"),
+        Words.Of("Shift+F10 or the Applications key: menu for the selected pick")
+    });
+
+    /// <summary>What can be chosen in Settings.</summary>
+    internal IReadOnlyList<Language> Languages = [Language.English];
 
     /// <summary>What an update changed. It waits until the window is there, and is told once.</summary>
     internal string? News;
@@ -199,10 +205,14 @@ internal sealed class MainForm : AppearanceForm
         Tell(WhatsNew.Title, text);
     }
 
-    private void ShowText(string title, string text)
+    internal void ShowText(string title, string text)
     {
         using var dialog = new TextDialog(title, text.ReplaceLineEndings());
-        dialog.ShowDialog(this);
+        // Only text, so syncing goes on. Another window under it may still save something.
+        bool before = harmless;
+        harmless = Free;
+        try { dialog.ShowDialog(this); }
+        finally { harmless = before; }
     }
 
     // ---- New versions ----
@@ -214,18 +224,18 @@ internal sealed class MainForm : AppearanceForm
         bool byUser = asked == Asked.ByUser;
         var choices = app.Library.Choices;
         if (!byUser && !choices.CheckUpdates) return;
-        if (!app.Updates.Available) { if (byUser) Say($"Updates will work once {AppInfo.Name} has been published."); return; }
-        if (checkingUpdates) { if (byUser) Say("Already checking for updates."); return; }
+        if (!app.Updates.Available) { if (byUser) Say(Words.Of("Updates will work once Daily Finds has been published.")); return; }
+        if (checkingUpdates) { if (byUser) Say(Words.Of("Already checking for updates.")); return; }
         if (waiting != null) { if (byUser) Say(WaitingText); return; }
         checkingUpdates = true;
         try
         {
-            if (byUser) Say("Checking for updates.");
+            if (byUser) Say(Words.Of("Checking for updates."));
             checkAgain = !byUser;
             var offer = await app.Updates.Check(closing.Token);
             checkAgain = false;
             if (IsDisposed) return;
-            if (offer == null) { if (byUser) Say($"You have the newest version, {AppInfo.Version}."); return; }
+            if (offer == null) { if (byUser) Say(Words.Of("You have the newest version, {version}.", AppInfo.Version)); return; }
             if (!byUser && choices.InstallUpdates && !updateFailed)
             {
                 var staged = await app.Updates.Download(offer, null, closing.Token);
@@ -237,16 +247,16 @@ internal sealed class MainForm : AppearanceForm
             }
             if (!byUser && offered == offer.Version) return;
             offered = offer.Version;
-            string title = $"Version {offer.Version.ToString(3)} is available", how = "To get it, choose Check for updates in the Help menu.";
+            string title = Words.Of("Version {version} is available", offer.Version.ToString(3)), how = Words.Of("To get it, choose Check for updates in the Help menu.");
             if (asked != Asked.Daily && CanOffer()) { if (OfferUpdate(offer) is { } staged) Install(staged, Reopen.Normal); }
-            else if (OnScreen()) Announce($"{title}. {how}");
+            else if (OnScreen()) Announce(title + ". " + how);
             else { newestNotice = false; ShowNotice(title, how); }
         }
         catch (Exception error) { if (byUser && !IsDisposed) Say(AppUpdate.Explain(error)); }
         finally { checkingUpdates = false; }
     }
 
-    private string WaitingText => $"Version {waiting!.Version.ToString(3)} is ready. It will be installed after you close the window.";
+    private string WaitingText => Words.Of("Version {version} is ready. It will be installed after you close the window.", waiting!.Version.ToString(3));
 
     private void Install(StagedUpdate staged, Reopen reopen)
     {
@@ -261,15 +271,15 @@ internal sealed class MainForm : AppearanceForm
         if (result == null) return;
         if (result.Problem == null) 
         {
-            string done = $"{AppInfo.Name} has been updated to version {result.Version}.";
+            string done = Words.Of("Daily Finds has been updated to version {version}.", result.Version);
             if (OnScreen()) Say(done); else Status.Text = held = done;
             return;
         }
         // Trying again by itself could go wrong at every start.
         updateFailed = true;
-        string text = $"Version {result.Version} could not be installed. {result.Problem} You still have version {AppInfo.Version}, and nothing was lost. To try again, choose Check for updates in the Help menu.";
+        string text = Words.Of("Version {version} could not be installed.", result.Version) + " " + result.Problem + " " + Words.Of("You still have version {version}, and nothing was lost. To try again, choose Check for updates in the Help menu.", AppInfo.Version);
         newestNotice = false;
-        if (startHidden) ShowNotice("The update did not work", text); else Tell("The update did not work", text);
+        if (startHidden) ShowNotice(Words.Of("The update did not work"), text); else Tell(Words.Of("The update did not work"), text);
     }
 
     // ---- Keeping the days up to date ----
@@ -280,14 +290,88 @@ internal sealed class MainForm : AppearanceForm
         _ = Handle;
         UpdateTray();
         clock.Start();
-        _ = Work();
+        _ = SyncThenWork();
         if (startHidden) CheckAtStart();
         LearnToday();
-        if (app.Library.DamagedFiles.Count > 0) BeginInvoke(() => ShowText("Some saved files could not be read", DamageText(app.Library)));
+        if (app.Library.DamagedFiles.Count > 0) BeginInvoke(() => ShowText(Words.Of("Some saved files could not be read"), DamageText(app.Library)));
+    }
+
+    /// <summary>Another device may have today's picks already, so it is asked before new ones are looked for.</summary>
+    private async Task SyncThenWork()
+    {
+        if (app.Syncing is { } syncing)
+        {
+            var first = syncing.Start();
+            if (syncing.Any && app.Library.Day(app.Days.Today) == null)
+            {
+                askingOthers = true;
+                await Task.WhenAny(first, Task.Delay(TimeSpan.FromSeconds(8)));
+                askingOthers = false;
+            }
+            if (IsDisposed) return;
+        }
+        await Work();
+    }
+
+    /// <summary>For syncing, which works in the background and saves here.</summary>
+    internal async Task OnWindow(Action work, bool whenFree)
+    {
+        while (true)
+        {
+            var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            closing.Token.ThrowIfCancellationRequested();
+            try
+            {
+                BeginInvoke(() =>
+                {
+                    try { if (whenFree && !Free) { done.TrySetResult(false); return; } work(); done.TrySetResult(true); }
+                    catch (Exception error) { done.TrySetException(error); }
+                });
+            }
+            catch (InvalidOperationException) { throw new OperationCanceledException(); }
+            if (await done.Task.WaitAsync(closing.Token).ConfigureAwait(false)) return;
+            await Task.Delay(500, closing.Token).ConfigureAwait(false);
+        }
+    }
+
+    // A window such as Settings saves what it showed when it was opened. The one for syncing does not.
+    private bool Free => harmless || IsWindowEnabled(Handle);
+    private bool harmless, sent, askingOthers;
+    private int sending;
+
+    private void Received(bool today)
+    {
+        if (IsDisposed) return;
+        if (today && app.Library.Day(shownDate) is { } day) { Today.ShowRows(Rows(day, day.Date)); LearnToday(); }
+        else if (today) ShowToday();
+        if (Page == Finds) ShowFinds(); else if (Page == History) ShowHistory();
+        lastProblem = null;
+        WorkIfStarted();
+    }
+
+    private void ShowSyncing()
+    {
+        if (app.Syncing == null) return;
+        using var dialog = new SyncDialog(app.Syncing, app.Open, app.Time);
+        harmless = true;
+        try { dialog.ShowDialog(this); }
+        finally { harmless = false; }
+    }
+
+    /// <summary>Sends the last changes before the app closes, for a few seconds at most.</summary>
+    private async Task SendAndClose()
+    {
+        sent = true;
+        int mine = ++sending;
+        Hide();
+        await Task.WhenAny(app.Syncing!.Now(false), Task.Delay(TimeSpan.FromSeconds(6)));
+        // Someone may have opened it again in the meantime.
+        if (!IsDisposed && sent && mine == sending) { exiting = true; Close(); }
     }
 
     internal static string DamageText(Library library) =>
-        $"These files could not be read: {string.Join(", ", library.DamagedFiles)}.\n\nThey were left exactly as they are, and nothing new will be saved to them. They are in this folder:\n{library.Folder}\n\nIf you have a backup, close {AppInfo.Name} and put it there. To start fresh, move the damaged file somewhere else.";
+        string.Join("\n\n", Words.Of("These files could not be read: {files}.", string.Join(", ", library.DamagedFiles)), Words.Of("They were left exactly as they are, and nothing new will be saved to them. They are in this folder:") + "\n" + library.Folder,
+            Words.Of("If you have a backup, close Daily Finds and put it there. To start fresh, move the damaged file somewhere else."));
 
     internal async Task Work()
     {
@@ -313,9 +397,9 @@ internal sealed class MainForm : AppearanceForm
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is SourceException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            Report(error is SourceException ? Picker.CannotReach : "Something could not be saved. " + error.Message);
+            Report(error is SourceException ? Picker.CannotReach : Words.Of("Something could not be saved.") + " " + error.Message);
         }
-        catch (Exception) { Report($"Something went wrong while finding music. {AppInfo.Name} will try again."); }
+        catch (Exception) { Report(Words.Of("Something went wrong while finding music. Daily Finds will try again.")); }
         finally { working = false; }
     }
 
@@ -329,6 +413,8 @@ internal sealed class MainForm : AppearanceForm
 
     internal void Tick()
     {
+        // It is closing, and only sends the last changes.
+        if (sent) return;
         // Windows remembers the time zone it first saw, also after a flight.
         TimeZoneInfo.ClearCachedData();
         bool newDay = app.Days.Today != lastToday;
@@ -366,7 +452,7 @@ internal sealed class MainForm : AppearanceForm
         bool wasWaiting = Today.List.Entries.Any(entry => entry.Pick == null && !entry.OnThisDay);
         Today.ShowRows(Rows(day, day.Date));
         LearnToday();
-        if (wasWaiting && !day.Missing().Any()) Announce("All of today's picks are here.");
+        if (wasWaiting && !day.Missing().Any()) Announce(Words.Of("All of today's picks are here."));
     }
 
     internal void ShowToday()
@@ -397,7 +483,7 @@ internal sealed class MainForm : AppearanceForm
     }
 
     internal void ShowFinds() =>
-        Finds.ShowRows(lists.Finds(FindSearch.Text, FindKind.SelectedIndex <= 0 ? null : (PickKind)(FindKind.SelectedIndex - 1), "Nothing is saved yet. Press Ctrl+S on a pick to save it."));
+        Finds.ShowRows(lists.Finds(FindSearch.Text, FindKind.SelectedIndex <= 0 ? null : (PickKind)(FindKind.SelectedIndex - 1), Words.Of("Nothing is saved yet. Press Ctrl+S on a pick to save it.")));
 
     internal void ShowHistory()
     {
@@ -431,7 +517,7 @@ internal sealed class MainForm : AppearanceForm
     private Pick? Chosen()
     {
         if (Entry?.Pick is { } pick) return pick;
-        Say(Entry == null || Page != Today ? "Nothing is selected." : "This one has not been found yet.");
+        Say(Entry == null || Page != Today ? Words.Of("Nothing is selected.") : Words.Of("This one has not been found yet."));
         return null;
     }
 
@@ -442,7 +528,7 @@ internal sealed class MainForm : AppearanceForm
 
     internal async void TogglePreview() => await Preview();
 
-    private string? fullOffered;
+    private string? fullOffered, noPreview, playingText;
 
     /// <summary>A warning that came after the music was shown. It is put in the lists, and said when it is about the pick someone is on.</summary>
     private void Warn()
@@ -457,7 +543,7 @@ internal sealed class MainForm : AppearanceForm
     internal async Task Preview()
     {
         if (Entry is not { } entry || Chosen() is not { } pick) return;
-        if (fullOffered == pick.Id && Line.Text.StartsWith("No preview found.", StringComparison.Ordinal)) { OpenFull(); return; }
+        if (fullOffered == pick.Id && Line.Text == noPreview) { OpenFull(); return; }
         bool same = playingId == pick.Id;
         StopPreview();
         if (same) return;
@@ -470,19 +556,20 @@ internal sealed class MainForm : AppearanceForm
         {
             var hit = await app.FindPreview(pick, app.Library.Choices.Lyrics, search.Token);
             if (search.IsCancellationRequested) return;
-            if (hit == null) { playingId = null; fullOffered = pick.Id; Say(NoPreview(pick)); return; }
+            if (hit == null) { playingId = null; fullOffered = pick.Id; Say(noPreview = lists.NoPreview(pick)); return; }
             await app.Player.Play(hit.Audio, search.Token);
             playingId = pick.Id;
             // The song's own name is already known, so only say what an artist or album is playing.
-            if (pick.Kind == PickKind.Song) Line.Text = "Playing " + hit.Title;
-            else Say("Playing " + hit.Title);
+            playingText = Words.Of("Playing {title}", hit.Title);
+            if (pick.Kind == PickKind.Song) Line.Text = playingText;
+            else Say(playingText);
             Listened(entry);
         }
         catch (OperationCanceledException) when (search.IsCancellationRequested) { }
         catch (Exception)
         {
             playingId = null;
-            Say("The preview could not be reached. Try again in a moment.");
+            Say(Words.Of("The preview could not be reached. Try again in a moment."));
         }
         finally { ShowPlaying(); }
     }
@@ -519,10 +606,10 @@ internal sealed class MainForm : AppearanceForm
         if (IsDisposed) return;
         foreach (var page in new[] { Today, Finds, History }) page.Play.Text = playingId != null ? StopText : PlayText;
         if (starting != null) starting.Play.Text = playingId != null ? StopText : PlayText;
-        if (!app.Player.Playing && Line.Text.StartsWith("Playing ", StringComparison.Ordinal)) Line.Text = "";
+        if (!app.Player.Playing && Line.Text != "" && Line.Text == playingText) Line.Text = "";
     }
 
-    internal ContextMenuStrip BuyMenu { get; } = new() { AccessibleName = "Support the artist" };
+    internal ContextMenuStrip BuyMenu { get; } = new() { AccessibleName = Words.Of("Support the artist") };
 
     /// <summary>The shops for the selected pick, in the menu of the pick and the one Ctrl+U opens.</summary>
     internal void FillBuying()
@@ -530,8 +617,8 @@ internal sealed class MainForm : AppearanceForm
         foreach (var items in new[] { contextBuy.DropDownItems, BuyMenu.Items })
         {
             items.Clear();
-            if (Entry?.Pick is not { } pick) { items.Add(new ToolStripMenuItem("Nothing here yet") { Enabled = false }); continue; }
-            foreach (var link in Shops.For(pick, PagesOf(pick))) items.Add(MenuCommand.Create(link.Label.Replace("&", "&&"), () => OpenShop(link)));
+            if (Entry?.Pick is not { } pick) { items.Add(new ToolStripMenuItem(Words.Of("Nothing here yet")) { Enabled = false }); continue; }
+            foreach (var link in Shops.For(pick, PagesOf(pick))) items.Add(MenuCommand.Create(link.Label.Replace("&", "&&"), () => OpenLink(link, link.Opened)));
         }
     }
 
@@ -543,19 +630,13 @@ internal sealed class MainForm : AppearanceForm
         BuyMenu.Items[0].Select();
     }
 
-    private void OpenShop(PlatformLink link)
-    {
-        string shop = link.Label.Split(',')[0];
-        OpenLink(link, shop == "Artist's own site" ? "Opened the artist's own site." : (link.Exact ? $"Opened the {char.ToLowerInvariant(shop[0])}{shop[1..]}." : $"Opened a search on {shop["Search ".Length..]}.") + " Nothing is bought until you pay there.");
-    }
-
     private Pick Linked(Pick pick) => lists.Linked(pick);
     private ArtistMore? PagesOf(Pick pick) => lists.Pages(pick);
 
     private void Donate()
     {
         try { app.Open(AppInfo.Donate); Status.Text = AppInfo.DonateOpened; }
-        catch (Exception) { Status.Text = "The donation page could not be opened. It is " + AppInfo.Donate.AbsoluteUri; }
+        catch (Exception) { Status.Text = Words.Of("The donation page could not be opened. It is {address}", AppInfo.Donate.AbsoluteUri); }
     }
 
     private void OpenLink(PlatformLink link, string said)
@@ -567,19 +648,13 @@ internal sealed class MainForm : AppearanceForm
             Line.Text = said;
             Listened(entry);
         }
-        catch (Exception error) when (error is Win32Exception or InvalidOperationException) { Say("Windows could not open your browser."); }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException) { Say(Words.Of("Windows could not open your browser.")); }
     }
 
-    internal const string FullText = "Fu&ll song or album";
+    internal static string FullText => Words.Of("Fu&ll song or album");
 
     /// <summary>Goes to the whole song, album or artist, on the exact page if one is known anywhere.</summary>
     internal void OpenFull() { if (Chosen() is { } pick) Open(Platforms.Full(app.Library.Choices, Linked(pick))); }
-
-    private string NoPreview(Pick pick)
-    {
-        var (what, platform, exact) = lists.Whole(pick);
-        return "No preview found. Press Enter again " + (exact ? $"for {what} on {platform}." : $"to search {platform} for {what}.");
-    }
 
     internal void OpenDefault() => Open(app.Library.Choices.DefaultPlatform);
 
@@ -590,10 +665,10 @@ internal sealed class MainForm : AppearanceForm
         try
         {
             app.Open(link.Address);
-            Line.Text = link.Exact ? $"Opened in {platform}." : $"Searching {platform}.";
+            Line.Text = link.Opened;
             Listened(entry);
         }
-        catch (Exception error) when (error is Win32Exception or InvalidOperationException) { Say("Windows could not open your browser."); }
+        catch (Exception error) when (error is Win32Exception or InvalidOperationException) { Say(Words.Of("Windows could not open your browser.")); }
     }
 
     internal void SaveFind()
@@ -603,34 +678,34 @@ internal sealed class MainForm : AppearanceForm
         bool added = false;
         if (!Saving.Try(Front, () => added = app.Library.Keep(pick, Entry!.Date, note))) return;
         if (Page == Finds) ShowFinds();
-        Say(added ? "Saved to Finds." : "Note saved.");
+        Say(added ? Words.Of("Saved to Finds.") : Words.Of("Note saved."));
     }
 
     internal void RemoveFind()
     {
         if (Page != Finds || Entry?.Find is not { } find) return;
-        if (!Ask($"Remove {Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName)} from your finds?")) return;
-        if (!Saving.Try(this, () => app.Library.SaveFinds(app.Library.Finds.Where(row => row != find)))) return;
+        if (!Ask(Words.Of("Remove {name} from your finds?", Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName)))) return;
+        if (!Saving.Try(this, () => app.Library.Remove(find.Pick))) return;
         ShowFinds();
         Finds.List.Focus();
-        Say("Removed.");
+        Say(Words.Of("Removed."));
     }
 
     internal void NeverAgain()
     {
         if (Chosen() is not { } pick) return;
-        if (pick is { Kind: PickKind.Artist, ArtistIds.Count: 0, GenreId: "" }) { Say("There is not enough to go on here, so this artist cannot be kept away."); return; }
+        if (pick is { Kind: PickKind.Artist, ArtistIds.Count: 0, GenreId: "" }) { Say(Words.Of("There is not enough to go on here, so this artist cannot be kept away.")); return; }
         if (AskBlock(pick) is not { } block) return;
         if (!Saving.Try(this, () => app.Library.Never(block))) return;
-        Say($"Never again, from your next new picks: {block.Name}. You can undo this in Settings.");
+        Say(Words.Of("Never again, from your next new picks: {name}. You can undo this in Settings.", block.Name));
         WorkIfStarted();
     }
 
     internal void Share()
     {
         if (Chosen() is not { } pick) return;
-        try { app.Copy(ShareText.For(pick, Platforms.Sharing(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say("Copied."); }
-        catch (System.Runtime.InteropServices.ExternalException) { Say("Another program is using the clipboard. Try again."); }
+        try { app.Copy(ShareText.For(pick, Platforms.Sharing(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say(Words.Of("Copied.")); }
+        catch (System.Runtime.InteropServices.ExternalException) { Say(Words.Of("Another program is using the clipboard. Try again.")); }
     }
 
     /// <summary>Copies one message that anyone can read, and that a friend's copy of the app can add to Finds.</summary>
@@ -640,25 +715,25 @@ internal sealed class MainForm : AppearanceForm
         string note = Entry!.Find is { From: null } find ? find.Note : app.Library.OwnNote(pick);
         if (AskSend(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), note, app.Library.Choices.SenderName) is not { } answer) return;
         if (answer.From != app.Library.Choices.SenderName) Report(Saving.Quietly(() => app.Library.SaveChoices(app.Library.Choices with { SenderName = answer.From })));
-        try { app.Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.Sharing(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say("Copied. Paste it into a text, email or chat to your friend."); }
-        catch (System.Runtime.InteropServices.ExternalException) { Say("Another program is using the clipboard. Try again."); }
+        try { app.Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.Sharing(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say(Words.Of("Copied. Paste it into a text, email or chat to your friend.")); }
+        catch (System.Runtime.InteropServices.ExternalException) { Say(Words.Of("Another program is using the clipboard. Try again.")); }
     }
 
     internal void AddFromFriend()
     {
         string text;
         try { text = app.Paste(); }
-        catch (System.Runtime.InteropServices.ExternalException) { Say("Another program is using the clipboard. Try again."); return; }
-        if (FindMessage.Read(text, app.Genres, app.Countries) is not { } got) { Tell("Add a find from a friend", "No find was found in what you copied. Copy your friend's whole message, down to its last line, and then choose this again."); return; }
-        string name = Picker.NameOf(got.Pick.Kind, got.Pick.Title, got.Pick.ArtistName), from = got.From == "" ? "a friend" : got.From;
-        if (app.Library.HasFind(got.Pick)) { Say($"{name} is already in your finds."); return; }
-        if (!Ask($"Add this to your finds?\n\n{ShareText.Line(got.Pick)}\nFrom {from}{(got.Note == "" ? "" : ", who says: " + got.Note)}")) return;
+        catch (System.Runtime.InteropServices.ExternalException) { Say(Words.Of("Another program is using the clipboard. Try again.")); return; }
+        if (FindMessage.Read(text, app.Genres, app.Countries) is not { } got) { Tell(Words.Of("Add a find from a friend"), Words.Of("No find was found in what you copied. Copy your friend's whole message, down to its last line, and then choose this again.")); return; }
+        string name = Picker.NameOf(got.Pick.Kind, got.Pick.Title, got.Pick.ArtistName), from = got.From == "" ? Words.Of("a friend") : got.From;
+        if (app.Library.HasFind(got.Pick)) { Say(Words.Of("{name} is already in your finds.", name)); return; }
+        if (!Ask(Words.Of("Add this to your finds?") + "\n\n" + ShareText.Line(got.Pick) + "\n" + (got.Note == "" ? Words.Of("From {name}", from) : Words.Of("From {name}, who says: {note}", from, got.Note)))) return;
         if (!Saving.Try(this, () => app.Library.SaveFinds(app.Library.Finds.Append(new(got.Pick, app.Days.Today, got.Note, from))))) return;
         if (Page == Finds) ShowFinds();
-        Say($"Added to Finds: {name}, from {from}.");
+        Say(Words.Of("Added to Finds: {name}, from {friend}.", name, from));
     }
 
-    private void ShowJourney() => ShowText("Your music journey", Journey.Text(app.Library, app.Genres, app.Days.Today));
+    private void ShowJourney() => ShowText(Words.Of("Your music journey"), Journey.Text(app.Library, app.Genres, app.Days.Today));
 
     // ---- About artists ----
 
@@ -723,23 +798,21 @@ internal sealed class MainForm : AppearanceForm
             IReadOnlyList<Pick> found = [];
             try { found = await app.WhereToStart(pick, app.Library.Choices.Lyrics, stop.Token); }
             catch (OperationCanceledException) { return; }
-            catch (Exception) { trouble = "This could not be looked up right now. Close this window and try again in a moment."; }
+            catch (Exception) { trouble = Words.Of("This could not be looked up right now. Close this window and try again in a moment."); }
             if (stop.IsCancellationRequested || dialog.IsDisposed) return;
-            dialog.List.ShowRows(found.Count > 0 ? [.. found.Select(row => new PickEntry($"{row.Kind}: {row.Title}", app.Days.Today, row))] : [new(trouble ?? $"Nothing certain was found for {name}. This comes from Deezer, which does not have everyone.", default, null)], startAtTop: true);
-            if (found.Count > 0) Say($"{Count(PickKind.Song)} and {Count(PickKind.Album)}. Enter plays a preview.");
-
-            string Count(PickKind kind) => found.Count(row => row.Kind == kind) is var count && count == 1 ? $"1 {kind.ToString().ToLowerInvariant()}" : $"{count} {kind.ToString().ToLowerInvariant()}s";
+            dialog.List.ShowRows(found.Count > 0 ? [.. found.Select(row => new PickEntry($"{ShareText.KindName(row.Kind)}: {row.Title}", app.Days.Today, row))] : [new(trouble ?? Words.Of("Nothing certain was found for {name}. This comes from Deezer, which does not have everyone.", name), default, null)], startAtTop: true);
+            if (found.Count > 0) Say(Words.Of("Songs: {songs}. Albums: {albums}. Enter plays a preview.", found.Count(row => row.Kind == PickKind.Song), found.Count(row => row.Kind == PickKind.Album)));
         }
     }
 
     private void Export()
     {
-        if (app.Library.Finds.Count == 0) { Say("There are no finds to export yet."); return; }
-        using var dialog = new SaveFileDialog { Filter = "Text file (*.txt)|*.txt|Spreadsheet, CSV (*.csv)|*.csv", FileName = "My finds", AddExtension = true, RestoreDirectory = true, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) };
+        if (app.Library.Finds.Count == 0) { Say(Words.Of("There are no finds to export yet.")); return; }
+        using var dialog = new SaveFileDialog { Filter = Words.Of("Text file") + " (*.txt)|*.txt|" + Words.Of("Spreadsheet, CSV") + " (*.csv)|*.csv", FileName = Words.Of("My finds"), AddExtension = true, RestoreDirectory = true, InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var (path, csv) = ExportTarget(dialog.FileName, dialog.FilterIndex);
-        if (path != dialog.FileName && File.Exists(path) && !Ask($"{Path.GetFileName(path)} already exists. Write over it?")) return;
-        if (Saving.Try(this, () => File.WriteAllText(path, csv ? FindsExport.Csv(app.Library.Finds) : FindsExport.Text(app.Library.Finds), new UTF8Encoding(true)))) Say("Exported.");
+        if (path != dialog.FileName && File.Exists(path) && !Ask(Words.Of("{file} already exists. Write over it?", Path.GetFileName(path)))) return;
+        if (Saving.Try(this, () => File.WriteAllText(path, csv ? FindsExport.Csv(app.Library.Finds) : FindsExport.Text(app.Library.Finds), new UTF8Encoding(true)))) Say(Words.Of("Exported."));
     }
 
     /// <summary>The extension decides the kind of file. A name with other dots in it, such as a date, gets the one that was chosen.</summary>
@@ -755,13 +828,23 @@ internal sealed class MainForm : AppearanceForm
     private void ShowSettings()
     {
         var blocks = app.Library.Blocks;
-        using var dialog = new SettingsDialog(app.Library.Choices, app.Genres, app.Countries, false, () => { using var blocked = new BlockedDialog(app.Library); blocked.ShowDialog(ActiveForm); });
-        if (dialog.ShowDialog(this) == DialogResult.OK) Apply(dialog.Result);
+        using var dialog = new SettingsDialog(app.Library.Choices, app.Genres, app.Countries, false, () => { using var blocked = new BlockedDialog(app.Library); blocked.ShowDialog(ActiveForm); }, Languages, DailyFinds.Languages.Chosen(app.Library.Folder, Languages));
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+        {
+            Apply(dialog.Result);
+            ChooseLanguage(dialog.LanguageResult);
+        }
         else
         {
             if (!blocks.SequenceEqual(app.Library.Blocks)) lastProblem = null;
             WorkIfStarted();
         }
+    }
+
+    internal void ChooseLanguage(Language chosen)
+    {
+        if (chosen.Code == (DailyFinds.Languages.Chosen(app.Library.Folder, Languages) ?? Language.English).Code) return;
+        if (Saving.Try(this, () => DailyFinds.Languages.Choose(app.Library.Folder, chosen))) Say(Words.Of("Settings saved.") + " " + Words.Of("The language changes the next time Daily Finds starts. To close it fully, choose Exit in the File menu."));
     }
 
     internal void Apply(Choices next)
@@ -774,11 +857,11 @@ internal sealed class MainForm : AppearanceForm
         bool started = app.Startup.Set(next.StartWithWindows, startedBefore);
         UpdateTray();
         if (Page == History) ShowHistory();
-        Say(started ? "Settings saved. " + SettingsDialog.StartsNext : "Settings saved, but Windows did not allow starting with Windows.");
+        Say(started ? Words.Of("Settings saved.") + " " + SettingsDialog.StartsNext : Words.Of("Settings saved, but Windows did not allow starting with Windows."));
         WorkIfStarted();
     }
 
-    private void WorkIfStarted() { if (clock.Enabled) _ = Work(); }
+    private void WorkIfStarted() { if (clock.Enabled && !askingOthers) _ = Work(); }
 
     private void Notice()
     {
@@ -787,7 +870,7 @@ internal sealed class MainForm : AppearanceForm
         DayPicks? day = null;
         if (Saving.Quietly(() => day = app.Days.Ready()) is { } trouble) { noticeTried = app.Days.Today; Report(trouble); return; }
         if (day?.Date != app.Days.Today || day.Missing().Any() && working) return;
-        if (!ShowNotice("Today's picks", DailyNotice.Text(day))) return;
+        if (!ShowNotice(Words.Of("Today's picks"), DailyNotice.Text(day))) return;
         noticeTried = day.Date;
         newestNotice = true;
         Report(Saving.Quietly(() => app.Library.SaveNotice(day.Date)));
@@ -804,8 +887,8 @@ internal sealed class MainForm : AppearanceForm
         tray = null;
         if (!wanted) { if (!Visible) RestoreFromTray(); return; }
         var menu = new ContextMenuStrip();
-        menu.Items.Add(MenuCommand.Create("&Open " + AppInfo.Name, RestoreFromTray));
-        menu.Items.Add(MenuCommand.Create("E&xit", Exit));
+        menu.Items.Add(MenuCommand.Create(Words.Of("&Open Daily Finds"), RestoreFromTray));
+        menu.Items.Add(MenuCommand.Create(Words.Of("E&xit"), Exit));
         tray = new(Handle, Icon ?? SystemIcons.Application, menu, RestoreFromTray, () => { RestoreFromTray(); ShowNewest(); });
         // Without its icon, a hidden window could never be opened.
         if (startHidden && !tray.IsAvailable) RestoreFromTray();
@@ -864,14 +947,14 @@ internal sealed class MainForm : AppearanceForm
         Hide();
         // Once each time the app runs is enough.
         if (!toldHidden) newestNotice = false;
-        toldHidden = toldHidden || ShowNotice(AppInfo.Name + " is still running", "It stays open for your daily notification. To close it fully, open it from here and choose Exit in the File menu.");
+        toldHidden = toldHidden || ShowNotice(Words.Of("Daily Finds is still running"), Words.Of("It stays open for your daily notification. To close it fully, open it from here and choose Exit in the File menu."));
     }
 
     private void Exit() { exiting = true; Close(); }
 
     internal void RestoreFromTray()
     {
-        startHidden = away = false;
+        startHidden = away = sent = exiting = false;
         if (!Visible && shownDate != app.Days.Today) ShowToday();
         Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
@@ -934,6 +1017,9 @@ internal sealed class MainForm : AppearanceForm
         {
             case false: e.Cancel = true; HideToTray(); break;
             case null: e.Cancel = true; break;
+            default:
+                if (!sent && app.Syncing is { Any: true, Waiting: true } && e.CloseReason is not (CloseReason.WindowsShutDown or CloseReason.TaskManagerClosing)) { e.Cancel = true; _ = SendAndClose(); }
+                break;
         }
         base.OnFormClosing(e);
     }

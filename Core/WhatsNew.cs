@@ -5,7 +5,7 @@ namespace DailyFinds;
 /// <summary>Tells what changed, from the changelog that comes with the app.</summary>
 public static partial class WhatsNew
 {
-    public const string Title = "What's new";
+    public static string Title => Words.Of("What's new");
 
     private static readonly Lazy<string> Changelog = new(() =>
     {
@@ -16,7 +16,7 @@ public static partial class WhatsNew
     /// <summary>What this version changed.</summary>
     /// <param name="app">Mac, Linux or Android, or nothing for Windows.</param>
     public static string Now(string app, Version version) =>
-        Sections(Changelog.Value, app).Where(part => part.Version == Short(version)).Select(part => part.Text).FirstOrDefault() ?? "There are no notes for this version.";
+        Sections(Changelog.Value, app).Where(part => part.Version == Short(version)).Select(part => part.Text).FirstOrDefault() ?? Words.Of("There are no notes for this version.");
 
     /// <summary>What to tell after an update, once. Null when there is nothing to tell. Ask before the first choices are saved, because someone new did not update.</summary>
     public static string? Take(Library library, string app, Version version)
@@ -25,7 +25,7 @@ public static partial class WhatsNew
         if (last != null && last >= Short(version)) return null;
         string text = !library.HasChoices ? "" : last == null ? Now(app, version) : Since(Changelog.Value, app, last, version);
         library.SaveSeenVersion(Short(version));
-        return text == "" ? null : $"{AppInfo.Name} has been updated to version {Short(version)}.\n\n{text}";
+        return text == "" ? null : Words.Of("Daily Finds has been updated to version {version}.", Short(version)) + "\n\n" + text;
     }
 
     internal static string Since(string changelog, string app, Version after, Version version) =>
@@ -36,7 +36,7 @@ public static partial class WhatsNew
     {
         string text = Install().Replace(notes.ReplaceLineEndings("\n"), "");
         text = Signs().Replace(text, "").Trim();
-        return text == "" ? "There are no notes for this version." : text;
+        return text == "" ? Words.Of("There are no notes for this version.") : text;
     }
 
     private static Version Short(Version version) => new(version.Major, version.Minor, Math.Max(version.Build, 0));
@@ -49,7 +49,7 @@ public static partial class WhatsNew
             if (end < 0) continue;
             string name = part[..end].Split(" - ")[0].Trim();
             if (app != "") { if (!name.StartsWith(app + " ", StringComparison.Ordinal)) continue; name = name[(app.Length + 1)..]; }
-            if (Version.TryParse(name, out var version)) yield return (Short(version), $"Version {name}:\n{Signs().Replace(part[end..], "").Trim()}");
+            if (Version.TryParse(name, out var version)) yield return (Short(version), Words.Of("Version {version}:", name) + $"\n{Signs().Replace(part[end..], "").Trim()}");
         }
     }
 

@@ -13,7 +13,7 @@ public class FeatureTests
     public void TheLabelSaysWhetherItIsTheRightPage()
     {
         var pick = Sample.Pick(links: new() { ["Deezer"] = "https://www.deezer.com/track/1" });
-        Assert.Equal(new PlatformLink(new("https://www.deezer.com/track/1"), true, "Open in Deezer"), Platforms.For("Deezer", pick));
+        Assert.Equal(new PlatformLink(new("https://www.deezer.com/track/1"), true, "Open in Deezer", "Opened in Deezer."), Platforms.For("Deezer", pick));
         var search = Platforms.For("Spotify", pick);
         Assert.False(search.Exact);
         Assert.Equal("Search Spotify", search.Label);
@@ -57,7 +57,7 @@ public class FeatureTests
     [Fact]
     public void SharedTextReadsWell()
     {
-        var link = new PlatformLink(new("https://example.com/a"), true, "");
+        var link = new PlatformLink(new("https://example.com/a"), true, "", "");
         Assert.Equal("Song: Title by Artist (1991, dream pop)\r\nhttps://example.com/a", ShareText.For(Sample.Pick(), link));
         Assert.Equal("Artist: Artist (dream pop)\r\nhttps://example.com/a", ShareText.For(Sample.Pick(PickKind.Artist, title: "Artist", year: null), link));
         Assert.Equal("Album: Title by Artist\r\nhttps://example.com/a", ShareText.For(Sample.Pick(PickKind.Album, year: null, genreName: ""), link));

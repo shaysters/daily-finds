@@ -4,6 +4,14 @@
 
 The first version for iPhone and iPad, with iOS 15 or newer. It does what the Android version does, and is made to be used with VoiceOver.
 
+## Next version - not published yet
+
+- Windows: keep your finds, Never again list, picks, listening streak and music choices the same on several devices. Use the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, with "Sync with other devices" in the File menu.
+- Daily Finds can speak other languages. Setup asks for yours first when there is a choice, and you can change it in Settings, on the App page.
+- Translators can try their work in the app. See the notes at the top of their file.
+- A day that was prepared but never opened now keeps its picks, also when you change your settings in the meantime.
+- Your music journey counts in shorter sentences.
+
 ## 1.0.3 - 2026-12-28
 
 - Setup and Settings now ask, on the Picks page, whether you want "On this day".

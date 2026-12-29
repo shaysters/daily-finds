@@ -11,17 +11,20 @@ public sealed class PickLists(Library library)
 
     /// <param name="about">The line about the artist, if there is one.</param>
     public static string Whole(string details, string? about) =>
-        string.Join("\r\n", new[] { details, about ?? "" }.Where(part => part != "")) is { Length: > 0 } text ? text : "Nothing more is known about this one.";
+        string.Join("\r\n", new[] { details, about ?? "" }.Where(part => part != "")) is { Length: > 0 } text ? text : Words.Of("Nothing more is known about this one.");
+
+    private static string OnThisDay => Words.Of("On this day");
+    private static string Looking(PickKind kind) => kind switch { PickKind.Song => Words.Of("Song: still looking"), PickKind.Artist => Words.Of("Artist: still looking"), _ => Words.Of("Album: still looking") };
 
     public IReadOnlyList<PickEntry> Today(DayPicks? day, DateOnly date)
     {
         var rows = (day?.Wanted ?? library.Choices.Kinds).Order().Select(kind => day?.Picks.FirstOrDefault(pick => pick.Kind == kind) is { } pick
             ? new PickEntry(Row(pick), date, pick, Details: Details(pick))
-            : new PickEntry($"{kind}: still looking", date, null, Details: "This row fills in by itself as soon as something is found.")).ToList();
+            : new PickEntry(Looking(kind), date, null, Details: Words.Of("This row fills in by itself as soon as something is found."))).ToList();
         if (day?.OnThisDay == null && (day?.OnThisDayOff == true || day?.OnThisDayDone != true && !library.Choices.OnThisDay)) return rows;
-        rows.Add(day?.OnThisDay is { } old ? new(Row(old, "On this day"), date, old, true, Details: Details(old))
-            : day?.OnThisDayDone == true ? new("On this day: no album found for this date", date, null, true)
-            : new("On this day: still looking", date, null, true));
+        rows.Add(day?.OnThisDay is { } old ? new(Row(old, OnThisDay), date, old, true, Details: Details(old))
+            : day?.OnThisDayDone == true ? new(Words.Of("On this day: no album found for this date"), date, null, true)
+            : new(Words.Of("On this day: still looking"), date, null, true));
         return rows;
     }
 
@@ -35,9 +38,9 @@ public sealed class PickLists(Library library)
         bool Has(string text) => signs ? text.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) : Names.Key(text).Contains(words, StringComparison.Ordinal);
         PickEntry[] rows = [.. library.Finds.Reverse().Where(find => kind == null || find.Pick.Kind == kind)
             .Where(find => all || Has($"{find.Pick.Title} {find.Pick.ArtistName} {find.Pick.GenreName} {find.Note} {find.From} {string.Join(' ', Pages(find.Pick)?.Names ?? [])}"))
-            .Select(find => new PickEntry(Row(find.Pick) + (find.From == null ? "" : ", from " + find.From) + (find.Note == "" ? "" : ", note: " + find.Note), find.Found, find.Pick, Find: find,
-                Details: $"{(find.From == null ? "Found" : "Added")} on {find.Found:D}.\r\n{(find.Note == "" ? "" : $"Note: {find.Note}\r\n")}{Details(find.From == null ? find.Pick : find.Pick with { Reason = "" })}".TrimEnd()))];
-        return rows.Length > 0 ? rows : [new(library.Finds.Count == 0 ? none : "No finds match.", default, null)];
+            .Select(find => new PickEntry(string.Join(", ", new[] { Row(find.Pick), find.From == null ? "" : Words.Of("from {name}", find.From), find.Note == "" ? "" : Words.Of("note: {note}", find.Note) }.Where(part => part != "")), find.Found, find.Pick, Find: find,
+                Details: string.Join("\r\n", new[] { find.From == null ? Words.Of("Found on {date}.", find.Found.ToString("D")) : Words.Of("Added on {date}.", find.Found.ToString("D")), find.Note == "" ? "" : Words.Of("Note: {note}", find.Note), Details(find.From == null ? find.Pick : find.Pick with { Reason = "" }) }.Where(part => part != ""))))];
+        return rows.Length > 0 ? rows : [new(library.Finds.Count == 0 ? none : Words.Of("No finds match."), default, null)];
     }
 
     /// <param name="shown">The day the Today list shows, which can still be an earlier one.</param>
@@ -45,15 +48,15 @@ public sealed class PickLists(Library library)
     {
         PickEntry[] rows = [.. library.Days.Where(day => day.Date < today && day.Date != shown).Reverse().SelectMany(day =>
             day.Picks.Select(pick => new PickEntry($"{day.Date:D}, {Row(pick)}", day.Date, pick, Details: Details(pick)))
-                .Concat(day.OnThisDay is { } old ? [new($"{day.Date:D}, {Row(old, "On this day")}", day.Date, old, true, Details: Details(old))] : []))];
-        return rows.Length > 0 ? rows : [new("Earlier days will be listed here.", default, null)];
+                .Concat(day.OnThisDay is { } old ? [new($"{day.Date:D}, {Row(old, OnThisDay)}", day.Date, old, true, Details: Details(old))] : []))];
+        return rows.Length > 0 ? rows : [new(Words.Of("Earlier days will be listed here."), default, null)];
     }
 
     public string StreakText(DateOnly today)
     {
         if (!library.Choices.ShowStreak) return "";
         var (current, best) = Streak.Count(library.ActiveDates, today);
-        return $"Listening streak: {current} {(current == 1 ? "day" : "days")}. Best: {best}.";
+        return Words.Count("Listening streak: {count} day. Best: {best}.", "Listening streak: {count} days. Best: {best}.", current, best);
     }
 
     public ArtistMore? Pages(Pick pick) => pick.ArtistIds.Count > 0 ? library.Pages(pick.ArtistIds[0]) : null;
@@ -64,11 +67,25 @@ public sealed class PickLists(Library library)
     public (string What, string Platform, bool Exact) Whole(Pick pick)
     {
         string platform = Platforms.Full(library.Choices, Linked(pick));
-        return (pick.Kind switch { PickKind.Song => "the full song", PickKind.Album => "the full album", _ => "this artist's songs" }, platform, Platforms.For(platform, Linked(pick)).Exact);
+        return (pick.Kind switch { PickKind.Song => Words.Of("the full song"), PickKind.Album => Words.Of("the full album"), _ => Words.Of("this artist's songs") }, platform, Platforms.For(platform, Linked(pick)).Exact);
     }
 
-    public string OpenedText(PlatformLink link) =>
-        "Opened " + (link.Label.StartsWith("Artist", StringComparison.Ordinal) ? "the a" + link.Label[1..] : link.Label["Open ".Length..]) + ".";
+    /// <summary>For when there is no preview, but the whole can be heard elsewhere.</summary>
+    public string NoPreview(Pick pick)
+    {
+        var (_, platform, exact) = Whole(pick);
+        return (pick.Kind, exact) switch
+        {
+            (PickKind.Song, true) => Words.Of("No preview found. Press Enter again for the full song on {place}.", platform),
+            (PickKind.Album, true) => Words.Of("No preview found. Press Enter again for the full album on {place}.", platform),
+            (_, true) => Words.Of("No preview found. Press Enter again for this artist's songs on {place}.", platform),
+            (PickKind.Song, _) => Words.Of("No preview found. Press Enter again to search {place} for the full song.", platform),
+            (PickKind.Album, _) => Words.Of("No preview found. Press Enter again to search {place} for the full album.", platform),
+            _ => Words.Of("No preview found. Press Enter again to search {place} for this artist's songs.", platform)
+        };
+    }
+
+    public string OpenedText(PlatformLink link) => link.Opened;
 }
 
 public static class Keeping
@@ -81,6 +98,9 @@ public static class Keeping
         library.SaveFinds(saved == null ? library.Finds.Append(new(pick, date, note)) : library.Finds.Select(find => find == saved ? find with { Note = note } : find));
         return saved == null;
     }
+
+    /// <summary>By its number, because syncing can have replaced the find a window still holds.</summary>
+    public static void Remove(this Library library, Pick pick) => library.SaveFinds(library.Finds.Where(find => find.Pick.Kind != pick.Kind || find.Pick.Id != pick.Id));
 
     public static Find? Find(this Library library, Pick pick) => library.Finds.FirstOrDefault(find => find.Pick.Kind == pick.Kind && find.Pick.Id == pick.Id);
 
@@ -117,9 +137,9 @@ public static class DayNotice
     }
 
     public static string Text(DayPicks day) =>
-        string.Join("\r\n", day.Picks.Select(pick => $"{pick.Kind}: {Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)}"));
+        string.Join("\r\n", day.Picks.Select(pick => $"{ShareText.KindName(pick.Kind)}: {Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)}"));
 
-    public const string Waiting = "New picks are waiting for you.";
+    public static string Waiting => Words.Of("New picks are waiting for you.");
     private const int DaysAhead = 7;
 
     /// <summary>The notifications of the next days, for a phone that has to be told ahead of time. Picks that are ready are named.</summary>

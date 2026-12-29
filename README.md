@@ -158,6 +158,36 @@ A page that counts the countries, genres, decades and artists you have been give
 
 The message is plain text, so it can work the same way on other devices. How it is built is described in docs/find-message.md, in the source code.
 
+## Syncing your devices
+
+This is only in the Windows version so far. It is off until you turn it on. Choose "Sync with other devices" in the File menu. You can use one way, or more than one at the same time.
+
+What becomes the same everywhere: your finds with their notes, your Never again list, your picks, your listening streak and your music choices. Notifications, appearance, language and updates stay as they are on each device. Picks that a device has already shown never change.
+
+**Same Wi-Fi.** No account is needed.
+
+1. Open Daily Finds on both devices, on the same Wi-Fi.
+2. On one of them, choose "Show a number here".
+3. On the other, choose "Type a number from another device", and type that number.
+
+After that, they sync whenever both have Daily Finds running on that Wi-Fi. If Windows asks whether Daily Finds may use the network, choose Allow.
+
+**Your Dropbox.** The devices do not have to be on at the same time.
+
+1. Choose "Connect Dropbox", then "Open Dropbox".
+2. In your browser, choose Allow, and copy the code.
+3. Paste the code in Daily Finds, and choose Connect.
+4. Do the same on your other devices, with the same Dropbox account.
+
+**Your Google account.** The devices do not have to be on at the same time. Daily Finds only sees its own hidden folder in your Google Drive, and none of your files.
+
+1. Choose "Connect Google", then "Open Google".
+2. In your browser, choose your account, and let Daily Finds use its own folder.
+3. Go back to Daily Finds. It connects by itself.
+4. Do the same on your other devices, with the same Google account.
+
+To take that permission away from all your devices, open the page about connected apps in your Google account.
+
 ## Never again
 
 Press Ctrl+B on a pick to keep that song, artist or genre away. You choose how far it goes. Undo it in Settings, on the App page.
@@ -190,7 +220,7 @@ Versions before 1.0.0 cannot update themselves. Close the app and copy the new f
 
 ## Privacy
 
-Your choices, finds and history stay on your computer or phone. To find music, the app sends genres, countries, dates and music names to the services below, and nothing about you. Checking for updates asks GitHub for the list of versions.
+Your choices, finds and history stay on your computer or phone, unless you turn on syncing. Then they go only to the devices you connect, or to the app's own folder in your Dropbox or Google Drive. We never see them. To find music, the app sends genres, countries, dates and music names to the services below, and nothing about you. Checking for updates asks GitHub for the list of versions.
 
 ## Credits
 

@@ -21,7 +21,8 @@ public sealed record DayPicks(DateOnly Date, bool Surprise, IReadOnlyList<PickKi
     public bool Complete => OnThisDayDone && !Missing().Any();
 }
 
-public sealed record Prepared(string Fingerprint, DayPicks Day);
+/// <param name="Shown">Whether another device, where that day began earlier, has shown it already.</param>
+public sealed record Prepared(string Fingerprint, DayPicks Day, bool Shown = false);
 
 /// <param name="From">Who sent it, or null for one the user found.</param>
 public sealed record Find(Pick Pick, DateOnly Found, string Note, string? From = null);
@@ -29,8 +30,9 @@ public sealed record Find(Pick Pick, DateOnly Found, string Note, string? From =
 /// <summary>Wider adds collaborations for an artist, or subgenres for a genre. ListedUnder adds music found through other genres.</summary>
 public sealed record Block(BlockTarget Target, string Id, string Name, bool Wider = false, bool ListedUnder = false)
 {
+    private string Heading => Target switch { BlockTarget.Song => Words.Of("Song"), BlockTarget.Album => Words.Of("Album"), BlockTarget.Artist => Words.Of("Artist"), _ => Words.Of("Genre") };
     [System.Text.Json.Serialization.JsonIgnore]
-    public string Text => $"{Target}: {Name}{(Wider ? Target == BlockTarget.Genre ? ", with subgenres" : ", with collaborations" : "")}{(ListedUnder ? ", and music listed under it" : "")}";
+    public string Text => string.Join(", ", new[] { $"{Heading}: {Name}", !Wider ? "" : Target == BlockTarget.Genre ? Words.Of("with subgenres") : Words.Of("with collaborations"), ListedUnder ? Words.Of("and music listed under it") : "" }.Where(part => part != ""));
 }
 
 public sealed record Choices(IReadOnlyList<PickKind> Kinds, bool AllGenres, ImmutableHashSet<string> GenreIds,
@@ -49,11 +51,11 @@ public sealed record Choices(IReadOnlyList<PickKind> Kinds, bool AllGenres, Immu
     /// <summary>What still needs choosing before anything can be found, or null.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Problem =>
-        Kinds.Count == 0 ? "Choose at least one of song, artist or album." :
-        !AllGenres && GenreIds.IsEmpty ? "Choose at least one genre." :
-        !AllCountries && CountryCodes.IsEmpty ? "Choose at least one country." :
-        Eras.IsEmpty ? "Choose at least one era." :
-        Platforms.Count == 0 ? "Choose at least one platform." : null;
+        Kinds.Count == 0 ? Words.Of("Choose at least one of song, artist or album.") :
+        !AllGenres && GenreIds.IsEmpty ? Words.Of("Choose at least one genre.") :
+        !AllCountries && CountryCodes.IsEmpty ? Words.Of("Choose at least one country.") :
+        Eras.IsEmpty ? Words.Of("Choose at least one era.") :
+        Platforms.Count == 0 ? Words.Of("Choose at least one platform.") : null;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool AllEras => EveryEra.All(Eras.Contains);

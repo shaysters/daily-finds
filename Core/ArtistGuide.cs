@@ -15,22 +15,29 @@ public sealed record ArtistAbout(string Id, string? Type, string? From, int? Beg
 
     internal string Line(string name)
     {
-        string? noun = Type switch { "Person" => "Artist", "Group" or "Orchestra" or "Choir" => Type, _ => null };
+        
         string? years = (Type == "Person", Began, Ended) switch
         {
-            (true, { } born, { } died) => $"born in {born}, died in {died}",
-            (true, { } born, null) => $"born in {born}",
-            (true, null, { } died) => $"died in {died}",
-            (false, { } began, { } ended) => $"active from {began} to {ended}",
-            (false, { } began, null) => $"active since {began}",
-            (false, null, { } ended) => $"active until {ended}",
+            (true, { } born, { } died) => Words.Of("born in {year}, died in {end}", born, died),
+            (true, { } born, null) => Words.Of("born in {year}", born),
+            (true, null, { } died) => Words.Of("died in {year}", died),
+            (false, { } began, { } ended) => Words.Of("active from {year} to {end}", began, ended),
+            (false, { } began, null) => Words.Of("active since {year}", began),
+            (false, null, { } ended) => Words.Of("active until {year}", ended),
             _ => null
         };
-        string? who = From == null ? years == null ? null : noun : noun == null ? "From " + From : $"{noun} from {From}";
+        string? who = (Type, From) switch
+        {
+            ("Person", null) => Words.Of("Artist"), ("Group", null) => Words.Of("Group"), ("Orchestra", null) => Words.Of("Orchestra"), ("Choir", null) => Words.Of("Choir"), (_, null) => null,
+            ("Person", { } place) => Words.Of("Artist from {place}", Words.Place(place)), ("Group", { } place) => Words.Of("Group from {place}", Words.Place(place)),
+            ("Orchestra", { } place) => Words.Of("Orchestra from {place}", Words.Place(place)), ("Choir", { } place) => Words.Of("Choir from {place}", Words.Place(place)),
+            (_, { } place) => Words.Of("From {place}", Words.Place(place))
+        };
+        if (From == null && years == null) who = null;
         string facts = string.Join(", ", new[] { who, years }.OfType<string>());
         if (facts != "") facts = char.ToUpperInvariant(facts[0]) + facts[1..] + ".";
         string all = $"{facts} {Text}".Trim();
-        return $"About {name}: {(all == "" ? "nothing more is known yet." : all)}";
+        return all == "" ? Words.Of("About {name}: nothing more is known yet.", name) : Words.Of("About {name}: {text}", name, all);
     }
 }
 

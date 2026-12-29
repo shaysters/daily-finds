@@ -41,7 +41,7 @@ public class ExtraTests
         {
             Assert.Equal("Where to start with Someone", dialog.Text);
             Assert.Equal(["Song: Hit", "Album: Big"], dialog.List.Entries.Select(entry => entry.Text));
-            Assert.Equal("1 song and 1 album. Enter plays a preview.", dialog.Status.Text);
+            Assert.Equal("Songs: 1. Albums: 1. Enter plays a preview.", dialog.Status.Text);
             Select(dialog.List, 0);
             desk.Form.Preview().Wait();
             Assert.Single(desk.Player.Played);

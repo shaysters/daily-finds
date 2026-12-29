@@ -13,12 +13,12 @@ public sealed class TickModel
     private readonly Dictionary<string, List<string>> below = [];
     private readonly HashSet<string> ticked;
 
-    public static IReadOnlyList<TickItem> Items(GenreCatalogue genres) => [.. genres.All.Select(genre => new TickItem(genre.Id, genre.Name, genre.Family, genre.ParentIds, genre.Size))];
+    public static IReadOnlyList<TickItem> Items(GenreCatalogue genres) => [.. genres.All.Select(genre => new TickItem(genre.Id, genre.Name, Words.Place(genre.Family), genre.ParentIds, genre.Size))];
     public static IReadOnlyList<TickItem> Items(CountryCatalogue countries) =>
-        [.. countries.All.Select(country => new TickItem(country.Code, country.Name, country.Region, country.Areas == null ? [] : [Country.Whole(country.Code)], country.Size))];
+        [.. countries.All.Select(country => new TickItem(country.Code, Words.Place(country.Name), Words.Place(country.Region), country.Areas == null ? [] : [Country.Whole(country.Code)], country.Size))];
 
-    public static TickModel Of(GenreCatalogue genres, bool all, IReadOnlySet<string> chosen) => new(genres.Families, Items(genres), all, chosen);
-    public static TickModel Of(CountryCatalogue countries, bool all, IReadOnlySet<string> chosen) => new(countries.Regions, Items(countries), all, chosen);
+    public static TickModel Of(GenreCatalogue genres, bool all, IReadOnlySet<string> chosen) => new([.. genres.Families.Select(Words.Place)], Items(genres), all, chosen);
+    public static TickModel Of(CountryCatalogue countries, bool all, IReadOnlySet<string> chosen) => new([.. countries.Regions.Select(Words.Place)], Items(countries), all, chosen);
 
     private TickModel(IReadOnlyList<string> groups, IReadOnlyList<TickItem> items, bool all, IReadOnlySet<string> chosen)
     {
@@ -91,7 +91,7 @@ public sealed class TickModel
     public void SetGroup(string group, bool on) { foreach (var row in rows[group]) if (on) ticked.Add(row.Item.Id); else ticked.Remove(row.Item.Id); }
     public void SetAll(bool on) { foreach (string group in Groups) SetGroup(group, on); }
 
-    public string TotalText => ticked.Count == byId.Count ? $"All {byId.Count} ticked" : $"{(ticked.Count == 0 ? "None" : ticked.Count)} of {byId.Count} ticked";
+    public string TotalText => ticked.Count == byId.Count ? Words.Of("All {all} ticked", byId.Count) : ticked.Count == 0 ? Words.Of("None of {all} ticked", byId.Count) : Words.Of("{count} of {all} ticked", ticked.Count, byId.Count);
     public string GroupText(string group) => CountText(group, rows[group].Count(row => Ticked(row.Item.Id)), rows[group].Length);
-    internal static string CountText(string group, int on, int all) => $"{group}, {(on == all ? "all" : on == 0 ? "none" : on)} of {all}";
+    internal static string CountText(string group, int on, int all) => on == all ? Words.Of("{group}, all of {all}", group, all) : on == 0 ? Words.Of("{group}, none of {all}", group, all) : Words.Of("{group}, {count} of {all}", group, on, all);
 }

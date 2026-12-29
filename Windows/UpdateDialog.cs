@@ -8,22 +8,22 @@ internal sealed class UpdateDialog : ChoiceDialog
 {
     private readonly UpdateOffer offer;
     private readonly IUpdates updates;
-    private readonly ProgressBar bar = new() { AccessibleName = "Download", Visible = false, Height = 20 };
+    private readonly ProgressBar bar = new() { AccessibleName = Words.Of("Download"), Visible = false, Height = 20 };
     private CancellationTokenSource? stop;
 
-    internal TextBox Notes { get; } = new() { AccessibleName = "What is new", Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
-    internal TextBox Progress { get; } = new() { AccessibleName = "Status", ReadOnly = true, BorderStyle = BorderStyle.FixedSingle };
+    internal TextBox Notes { get; } = new() { AccessibleName = Words.Of("What is new"), Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical };
+    internal TextBox Progress { get; } = new() { AccessibleName = Words.Of("Status"), ReadOnly = true, BorderStyle = BorderStyle.FixedSingle };
     internal Button Install => Ok;
     internal Button Later => Cancel;
     internal StagedUpdate? Staged { get; private set; }
 
-    internal UpdateDialog(UpdateOffer offer, IUpdates updates) : base($"Version {offer.Version.ToString(3)} is available", new(560, 420))
+    internal UpdateDialog(UpdateOffer offer, IUpdates updates) : base(Words.Of("Version {version} is available", offer.Version.ToString(3)), new(560, 420))
     {
         (this.offer, this.updates) = (offer, updates);
         Notes.Text = WhatsNew.Plain(offer.Notes).ReplaceLineEndings("\r\n");
-        Progress.Text = $"{AppInfo.Name} closes, updates and opens again. Your finds and settings are not touched.";
-        Ok.Text = "&Install and restart";
-        Cancel.Text = "Later";
+        Progress.Text = Words.Of("Daily Finds closes, updates and opens again. Your finds and settings are not touched.");
+        Ok.Text = Words.Of("&Install and restart");
+        Cancel.Text = Words.Of("Later");
         Controls.Add(Ui.Stack(Notes, Notes, Progress, bar, Ui.Row(Ok, Cancel)));
         Shown += (_, _) => { Notes.Select(0, 0); Notes.Focus(); };
         FormClosed += (_, _) => stop?.Cancel();
@@ -35,8 +35,8 @@ internal sealed class UpdateDialog : ChoiceDialog
     {
         if (stop != null) return;
         var mine = stop = new();
-        Say("Downloading.");
-        Cancel.Text = "Stop download";
+        Say(Words.Of("Downloading."));
+        Cancel.Text = Words.Of("Stop download");
         Cancel.Focus();
         Ok.Enabled = false;
         bar.Visible = true;
@@ -50,7 +50,7 @@ internal sealed class UpdateDialog : ChoiceDialog
             if (IsDisposed || mine.IsCancellationRequested) return;
             bar.Visible = false;
             Ok.Enabled = true;
-            Cancel.Text = "Later";
+            Cancel.Text = Words.Of("Later");
             Ok.Focus();
             Say(AppUpdate.Explain(error));
         }
@@ -60,7 +60,7 @@ internal sealed class UpdateDialog : ChoiceDialog
         {
             if (InvokeRequired) { try { BeginInvoke(() => Show(percent)); } catch (InvalidOperationException) { } return; }
             if (stop != mine) return;
-            Progress.Text = $"Downloading, {percent} percent.";
+            Progress.Text = Words.Of("Downloading, {percent} percent.", percent);
             bar.Value = Math.Clamp(percent, 0, 100);
         }
     }

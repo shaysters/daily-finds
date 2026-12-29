@@ -3,12 +3,12 @@ namespace DailyFinds;
 /// <summary>First setup and later settings. Nothing here can touch picks that are already showing.</summary>
 internal sealed class SettingsDialog : ChoiceDialog
 {
-    internal const string StartsNext = SettingsText.StartsNext;
-    internal const string AiNote = SettingsText.AiNote;
-    internal const string LyricsNote = SettingsText.LyricsNote;
+    internal static string StartsNext => SettingsText.StartsNext;
+    internal static string AiNote => SettingsText.AiNote;
+    internal static string LyricsNote => SettingsText.LyricsNote;
 
-    internal const string SurpriseNote = SettingsText.SurpriseNote;
-    internal const string CountryNote = SettingsText.CountryNote;
+    internal static string SurpriseNote => SettingsText.SurpriseNote;
+    internal static string CountryNote => SettingsText.CountryNote;
 
     private readonly Choices before;
     internal Dictionary<PickKind, CheckBox> Kinds { get; } = [];
@@ -30,24 +30,30 @@ internal sealed class SettingsDialog : ChoiceDialog
     internal CheckBox StartWithWindows { get; }
     internal CheckBox CheckUpdates { get; }
     internal CheckBox InstallUpdates { get; }
-    internal RadioButton AtMidnight { get; } = Ui.Radio("At &midnight, your time");
-    internal RadioButton AtTime { get; } = Ui.Radio("At a time I &choose");
-    internal ComboBox NewDayAt { get; } = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Time for new picks", Width = 140 };
-    internal ComboBox DefaultPlatform { get; } = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Platform used by the Open command", Width = 200 };
-    internal ComboBox Appearance { get; } = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Appearance", Width = 200 };
-    internal PageTabs Tabs { get; } = new() { AccessibleName = "Settings pages" };
+    internal RadioButton AtMidnight { get; } = Ui.Radio(Words.Of("At &midnight, your time"));
+    internal RadioButton AtTime { get; } = Ui.Radio(Words.Of("At a time I &choose"));
+    internal ComboBox NewDayAt { get; } = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = Words.Of("Time for new picks"), Width = 140 };
+    internal ComboBox DefaultPlatform { get; } = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = Words.Of("Platform used by the Open command"), Width = 200 };
+    internal ComboBox Appearance { get; } = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = Words.Of("Appearance"), Width = 200 };
+    internal ComboBox LanguageBox { get; } = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = Words.Of("Language"), Width = 200 };
+    internal Language LanguageResult => languages[LanguageBox.SelectedIndex];
+    private readonly IReadOnlyList<Language> languages;
+    internal PageTabs Tabs { get; } = new() { AccessibleName = Words.Of("Settings pages") };
 
     /// <summary>Asked when notifications are turned on. True means also start with Windows.</summary>
     internal Func<bool> OfferStartup;
     internal Choices Result { get; private set; }
 
-    internal SettingsDialog(Choices choices, GenreCatalogue catalogue, CountryCatalogue countries, bool firstRun, Action? showBlocked = null)
-        : base(firstRun ? "Set up " + AppInfo.Name : "Settings", new(720, 520))
+    internal SettingsDialog(Choices choices, GenreCatalogue catalogue, CountryCatalogue countries, bool firstRun, Action? showBlocked = null, IReadOnlyList<Language>? languages = null, Language? language = null)
+        : base(firstRun ? Words.Of("Set up Daily Finds") : Words.Of("Settings"), new(720, 520))
     {
         before = Result = choices;
-        OfferStartup = () => MessageBox.Show(this, $"Notifications only appear while {AppInfo.Name} is running. Start it with Windows, out of the way in the notification area?",
+        this.languages = languages ?? [Language.English];
+        LanguageBox.Items.AddRange([.. this.languages.Select(row => row.Name)]);
+        LanguageBox.SelectedIndex = Math.Max(0, this.languages.ToList().FindIndex(row => row.Code == (language ?? Words.Now).Code));
+        OfferStartup = () => MessageBox.Show(this, Words.Of("Notifications only appear while Daily Finds is running. Start it with Windows, out of the way in the notification area?"),
             AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
-        foreach (var kind in Enum.GetValues<PickKind>()) Kinds[kind] = Ui.Check(kind switch { PickKind.Song => "A &song", PickKind.Artist => "An &artist", _ => "An a&lbum" }, choices.Kinds.Contains(kind));
+        foreach (var kind in Enum.GetValues<PickKind>()) Kinds[kind] = Ui.Check(kind switch { PickKind.Song => Words.Of("A &song"), PickKind.Artist => Words.Of("An &artist"), _ => Words.Of("An a&lbum") }, choices.Kinds.Contains(kind));
         OnThisDay = Ui.Check(SettingsText.OnThisDay, choices.OnThisDay);
         foreach (int day in Enumerable.Range(1, 7))
         {
@@ -82,8 +88,8 @@ internal sealed class SettingsDialog : ChoiceDialog
         }
         ListPlatforms(choices.DefaultPlatform);
         Genres = TickTree.Of(catalogue, choices.AllGenres, choices.GenreIds);
-        Notify = Ui.Check("Show a &notification when the day's new picks come", choices.Notify);
-        StartWithWindows = Ui.Check("Start with &Windows, in the notification area", choices.StartWithWindows);
+        Notify = Ui.Check(Words.Of("Show a &notification when the day's new picks come"), choices.Notify);
+        StartWithWindows = Ui.Check(Words.Of("Start with &Windows, in the notification area"), choices.StartWithWindows);
         for (int half = 0; half < 48; half++) NewDayAt.Items.Add(new TimeItem(new TimeOnly(half / 2, half % 2 * 30)));
         // Nine in the morning is only a first suggestion.
         bool midnight = choices.NewDayAt == TimeOnly.MinValue;
@@ -92,29 +98,30 @@ internal sealed class SettingsDialog : ChoiceDialog
         NewDayAt.Enabled = AtTime.Checked;
         AtTime.CheckedChanged += (_, _) => NewDayAt.Enabled = AtTime.Checked;
         Notify.CheckedChanged += (_, _) => { if (Notify.Checked && !StartWithWindows.Checked && OfferStartup()) StartWithWindows.Checked = true; };
-        CheckUpdates = Ui.Check("Check for &updates by itself", choices.CheckUpdates);
-        InstallUpdates = Ui.Check("&Install updates without asking, after I close the window", choices.InstallUpdates);
+        CheckUpdates = Ui.Check(Words.Of("Check for &updates by itself"), choices.CheckUpdates);
+        InstallUpdates = Ui.Check(Words.Of("&Install updates without asking, after I close the window"), choices.InstallUpdates);
         InstallUpdates.Enabled = CheckUpdates.Checked;
         CheckUpdates.CheckedChanged += (_, _) => InstallUpdates.Enabled = CheckUpdates.Checked;
-        Streak = Ui.Check("Show my listening strea&k in History", choices.ShowStreak);
-        Appearance.Items.AddRange(["Same as Windows", "Light", "Dark"]);
+        Streak = Ui.Check(Words.Of("Show my listening strea&k in History"), choices.ShowStreak);
+        Appearance.Items.AddRange([Words.Of("Same as Windows"), Words.Of("Light"), Words.Of("Dark")]);
         Appearance.SelectedIndex = (int)choices.Appearance;
 
-        Page("Picks", Ui.Column(Ui.Group("Each day, give me", [.. Kinds.Values, OnThisDay]), Ui.Group("When should new picks come?", AtMidnight, AtTime, NewDayAt), Ui.Group("Surprise days", [.. Surprise.Values]), Ui.Label(SurpriseNote)));
-        Page("Genres", Genres);
-        Page("Countries", Ui.Stack(Countries, Countries, Local, Native, Ui.Label(CountryNote)));
-        Page("Eras", Ui.Column(Ui.Group("Music from", [.. Eras.Values])));
-        Page("Music", Ui.Column(Ui.Group("How well known", [.. SettingsText.Popularities.Select(row => PopularityButtons[row.Value])]), Ui.Group("Lyrics", [.. LyricsButtons.Values]), Ui.Label(LyricsNote), Ui.Group("AI artists", [.. AiButtons.Values]), Ui.Label(AiNote), Ui.Group(SettingsText.FreeTitle, [.. FreeButtons.Values]), Ui.Label(SettingsText.FreeNote)));
-        Page("Platforms", Ui.Column(Ui.Group("Platforms I use", [.. PlatformBoxes.Values]), Ui.Label("The &Open command uses:"), DefaultPlatform));
-        var app = new List<Control> { Notify, Ui.Group(SettingsText.ClosingTitle, [.. ClosingButtons.Values]), StartWithWindows, CheckUpdates, InstallUpdates, Streak, Ui.Label("App&earance, from the next start:"), Appearance };
-        if (showBlocked != null) app.Add(Ui.Button("Never a&gain list...", showBlocked));
-        Page("App", Ui.Column([.. app]));
+        Page(Words.Of("Picks"), Ui.Column(Ui.Group(Words.Of("Each day, give me"), [.. Kinds.Values, OnThisDay]), Ui.Group(Words.Of("When should new picks come?"), AtMidnight, AtTime, NewDayAt), Ui.Group(Words.Of("Surprise days"), [.. Surprise.Values]), Ui.Label(SurpriseNote)));
+        Page(Words.Of("Genres"), Genres);
+        Page(Words.Of("Countries"), Ui.Stack(Countries, Countries, Local, Native, Ui.Label(CountryNote)));
+        Page(Words.Of("Eras"), Ui.Column(Ui.Group(Words.Of("Music from"), [.. Eras.Values])));
+        Page(Words.Of("Music"), Ui.Column(Ui.Group(Words.Of("How well known"), [.. SettingsText.Popularities.Select(row => PopularityButtons[row.Value])]), Ui.Group(Words.Of("Lyrics"), [.. LyricsButtons.Values]), Ui.Label(LyricsNote), Ui.Group(Words.Of("AI artists"), [.. AiButtons.Values]), Ui.Label(AiNote), Ui.Group(SettingsText.FreeTitle, [.. FreeButtons.Values]), Ui.Label(SettingsText.FreeNote)));
+        Page(Words.Of("Platforms"), Ui.Column(Ui.Group(Words.Of("Platforms I use"), [.. PlatformBoxes.Values]), Ui.Label(Words.Of("The &Open command uses:")), DefaultPlatform));
+        var app = new List<Control> { Notify, Ui.Group(SettingsText.ClosingTitle, [.. ClosingButtons.Values]), StartWithWindows, CheckUpdates, InstallUpdates, Streak, Ui.Label(Words.Of("App&earance, from the next start:")), Appearance };
+        if (!firstRun && this.languages.Count > 1) app.AddRange([Ui.Label(Words.Of("Lan&guage, from the next start:")), LanguageBox]);
+        if (showBlocked != null) app.Add(Ui.Button(Words.Of("Never a&gain list..."), showBlocked));
+        Page(Words.Of("App"), Ui.Column([.. app]));
 
-        string intro = firstRun ? "Choose what you want each day, or press Enter to start with everything. You can change this later in Settings." : StartsNext;
-        var note = new TextBox { Text = intro, ReadOnly = true, BorderStyle = BorderStyle.None, AccessibleName = firstRun ? "Welcome" : "Note", TabStop = true };
+        string intro = firstRun ? Words.Of("Choose what you want each day, or press Enter to start with everything. You can change this later in Settings.") : StartsNext;
+        var note = new TextBox { Text = intro, ReadOnly = true, BorderStyle = BorderStyle.None, AccessibleName = firstRun ? Words.Of("Welcome") : Words.Of("Note"), TabStop = true };
         AccessibleDescription = intro;
         Controls.Add(Ui.Stack(Tabs, note, Tabs, Ui.Row(Ok, Cancel)));
-        if (firstRun) { Ok.Text = "Start"; Cancel.Text = "Close"; }
+        if (firstRun) { Ok.Text = Words.Of("Start"); Cancel.Text = Words.Of("Close"); }
         Shown += (_, _) => Tabs.Focus();
     }
 
@@ -132,11 +139,11 @@ internal sealed class SettingsDialog : ChoiceDialog
 
     /// <summary>What still needs choosing, with the page and control to go to.</summary>
     internal (string Text, int Page, Control Control)? Missing() =>
-        Kinds.Values.All(box => !box.Checked) ? ("Choose at least one of song, artist or album.", 0, Kinds[PickKind.Song]) :
-        !Genres.Chosen.Any() ? ("Choose at least one genre.", 1, Genres.Search) :
-        !Countries.Chosen.Any() ? ("Choose at least one country.", 2, Countries.Search) :
-        Eras.Values.All(box => !box.Checked) ? ("Choose at least one era.", 3, Eras[0]) :
-        PlatformBoxes.Values.All(box => !box.Checked) ? ("Choose at least one platform.", 5, PlatformBoxes[Platforms.Names[0]]) : null;
+        Kinds.Values.All(box => !box.Checked) ? (Words.Of("Choose at least one of song, artist or album."), 0, Kinds[PickKind.Song]) :
+        !Genres.Chosen.Any() ? (Words.Of("Choose at least one genre."), 1, Genres.Search) :
+        !Countries.Chosen.Any() ? (Words.Of("Choose at least one country."), 2, Countries.Search) :
+        Eras.Values.All(box => !box.Checked) ? (Words.Of("Choose at least one era."), 3, Eras[0]) :
+        PlatformBoxes.Values.All(box => !box.Checked) ? (Words.Of("Choose at least one platform."), 5, PlatformBoxes[Platforms.Names[0]]) : null;
 
     internal bool TryAccept()
     {

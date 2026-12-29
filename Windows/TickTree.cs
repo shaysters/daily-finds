@@ -24,19 +24,19 @@ internal sealed class TickTree : UserControl
     internal SearchBox Search { get; } = new() { Width = 320 };
     internal TreeView Tree { get; } = new() { CheckBoxes = true, HideSelection = false };
 
-    internal static TickTree Of(GenreCatalogue genres, bool all, IReadOnlySet<string> chosen) => new("Genres", "genre", genres.Families,
+    internal static TickTree Of(GenreCatalogue genres, bool all, IReadOnlySet<string> chosen) => new(Words.Of("Genres"), Words.Of("Find a genre"), Words.Of("&Find a genre, then press Enter:"), [.. genres.Families.Select(Words.Place)],
         TickModel.Items(genres), text => genres.Find(text)?.Id, all, chosen);
 
-    internal static TickTree Of(CountryCatalogue countries, bool all, IReadOnlySet<string> chosen) => new("Countries", "country", countries.Regions,
+    internal static TickTree Of(CountryCatalogue countries, bool all, IReadOnlySet<string> chosen) => new(Words.Of("Countries"), Words.Of("Find a country"), Words.Of("&Find a country, then press Enter:"), [.. countries.Regions.Select(Words.Place)],
         TickModel.Items(countries),
-        text => countries.All.FirstOrDefault(country => Names.Key(country.Name) == Names.Key(text))?.Code, all, chosen);
+        text => countries.All.FirstOrDefault(country => Names.Key(country.Name) == Names.Key(text) || Names.Key(Words.Place(country.Name)) == Names.Key(text))?.Code, all, chosen);
 
-    private TickTree(string name, string one, IReadOnlyList<string> groups, IReadOnlyList<TickItem> items, Func<string, string?> find, bool all, IReadOnlySet<string> chosen)
+    private TickTree(string name, string finding, string how, IReadOnlyList<string> groups, IReadOnlyList<TickItem> items, Func<string, string?> find, bool all, IReadOnlySet<string> chosen)
     {
         this.items = items;
         this.find = find;
         Tree.AccessibleName = name;
-        Search.AccessibleName = "Find a " + one;
+        Search.AccessibleName = finding;
         AccessibleName = ""; // Otherwise Windows gives it the text of the label before it.
         Dock = DockStyle.Fill;
         Build(groups);
@@ -50,8 +50,8 @@ internal sealed class TickTree : UserControl
             if (Find(Search.Text)) Tree.Focus();
             else System.Media.SystemSounds.Beep.Play();
         };
-        var above = Ui.Row(Ui.Label($"&Find a {one}, then press Enter:"), Search,
-            Ui.Button("Tick &all", () => SetAll(true)), Ui.Button("Tick &none", () => SetAll(false)));
+        var above = Ui.Row(Ui.Label(how), Search,
+            Ui.Button(Words.Of("Tick &all"), () => SetAll(true)), Ui.Button(Words.Of("Tick &none"), () => SetAll(false)));
         Controls.Add(Ui.Stack(Tree, above, Tree));
     }
 

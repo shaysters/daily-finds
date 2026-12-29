@@ -176,12 +176,12 @@ public sealed class AppUpdate : IUpdates
 
     public static string Explain(Exception error) => error switch
     {
-        HttpRequestException => "The download page could not be reached. Try again later.",
-        InvalidDataException => "The update did not pass its safety check, so it was not used.",
-        System.Runtime.Serialization.SerializationException => "The download page could not be reached. It sent something unexpected. Try again later.",
-        OperationCanceledException => "The download was stopped.",
-        UnauthorizedAccessException => $"Windows does not allow changes in the folder {AppInfo.Name} is in.",
-        _ => "The update could not be prepared. " + error.Message
+        HttpRequestException => Words.Of("The download page could not be reached. Try again later."),
+        InvalidDataException => Words.Of("The update did not pass its safety check, so it was not used."),
+        System.Runtime.Serialization.SerializationException => Words.Of("The download page could not be reached. It sent something unexpected. Try again later."),
+        OperationCanceledException => Words.Of("The download was stopped."),
+        UnauthorizedAccessException => Words.Of("Windows does not allow changes in the folder Daily Finds is in."),
+        _ => Words.Of("The update could not be prepared.") + " " + error.Message
     };
 
     /// <summary>Refuses every address that is not a release of ours.</summary>
@@ -267,8 +267,8 @@ public sealed class UpdateJob
         }
         catch (Exception error)
         {
-            problem = error is InvalidDataException ? AppUpdate.Explain(error) : error is TimeoutException ? "The app took too long to close." :
-                error is UnauthorizedAccessException or IOException && CanReopen ? "One of its files was in use." : error.Message;
+            problem = error is InvalidDataException ? AppUpdate.Explain(error) : error is TimeoutException ? Words.Of("The app took too long to close.") :
+                error is UnauthorizedAccessException or IOException && CanReopen ? Words.Of("One of its files was in use.") : error.Message;
         }
         try
         {

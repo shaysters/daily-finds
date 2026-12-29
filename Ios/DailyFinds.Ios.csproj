@@ -13,10 +13,14 @@
     <!-- Saved files are read by reflection, and an iPhone does not let a program write new code for that. -->
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <MtouchInterpreter>-all</MtouchInterpreter>
+    <!-- The warnings are about our own code, and all of that is kept below. -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
     <TrimmerRootAssembly Include="System.Collections.Immutable" RootMode="library" />
+    <TrimmerRootAssembly Include="DailyFinds.Core" RootMode="all" />
+    <TrimmerRootAssembly Include="Onj.SignedUpdater" RootMode="all" />
     <BundleResource Include="PrivacyInfo.xcprivacy" />
     <Using Include="CoreGraphics" />
     <Using Include="Foundation" />

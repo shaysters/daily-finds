@@ -9,7 +9,7 @@ public static class Journey
     {
         var days = library.Days.Where(day => day.Date <= today).OrderBy(day => day.Date).ToArray();
         var all = days.SelectMany(day => day.Picks.Concat(day.OnThisDay is { } old ? [old] : []).Select(pick => (day.Date, Pick: pick))).ToArray();
-        if (all.Length == 0) return "Your journey starts with your first picks.";
+        if (all.Length == 0) return Words.Of("Your journey starts with your first picks.");
         int Of(PickKind kind) => all.Count(row => row.Pick.Kind == kind);
         int old = days.Count(day => day.OnThisDay != null), friends = library.Finds.Count(find => find.From != null);
         var countries = all.Where(row => row.Pick.CountryName != null).ToArray();
@@ -20,31 +20,30 @@ public static class Journey
 
         var text = new StringBuilder();
         void Line(string line) => text.Append(line).Append("\r\n");
-        Line($"{Count(all.Length, "discovery", "discoveries")} in {Count(days.Length, "day", "days")}, since {days[0].Date:D}.");
-        Line($"Songs: {Of(PickKind.Song)}. Artists: {Of(PickKind.Artist)}. Albums: {Of(PickKind.Album)}{(old > 0 ? $", with {old} from On this day" : "")}.");
-        Line($"Different artists: {all.Select(row => row.Pick.ArtistIds.FirstOrDefault() ?? row.Pick.ArtistName).Distinct().Count()}.");
-        Line($"Countries: {countries.DistinctBy(row => row.Pick.CountryCode is { } code ? Country.Whole(code) : row.Pick.CountryName).Count()}, counting only picks that were found through their country.");
-        Line($"Genres: {named.DistinctBy(row => row.Pick.GenreName).Count()}, from {Count(families.Distinct().Count(), "family", "families")}.");
-        Line($"Decades: {eras.Distinct().Count()}.");
-        Line($"Saved to Finds: {library.Finds.Count}{(friends > 0 ? $", with {friends} from friends" : "")}.");
+        Line(Words.Of("Discoveries: {count}. Days: {days}. The first was on {date}.", all.Length, days.Length, days[0].Date.ToString("D")));
+        Line(old > 0 ? Words.Of("Songs: {songs}. Artists: {artists}. Albums: {albums}, with {old} from On this day.", Of(PickKind.Song), Of(PickKind.Artist), Of(PickKind.Album), old)
+            : Words.Of("Songs: {songs}. Artists: {artists}. Albums: {albums}.", Of(PickKind.Song), Of(PickKind.Artist), Of(PickKind.Album)));
+        Line(Words.Of("Different artists: {count}.", all.Select(row => row.Pick.ArtistIds.FirstOrDefault() ?? row.Pick.ArtistName).Distinct().Count()));
+        Line(Words.Of("Countries: {count}, counting only picks that were found through their country.", countries.DistinctBy(row => row.Pick.CountryCode is { } code ? Country.Whole(code) : row.Pick.CountryName).Count()));
+        Line(Words.Of("Genres: {count}. Genre families: {families}.", named.DistinctBy(row => row.Pick.GenreName).Count(), families.Distinct().Count()));
+        Line(Words.Of("Decades: {count}.", eras.Distinct().Count()));
+        Line(friends > 0 ? Words.Of("Saved to Finds: {count}, with {friends} from friends.", library.Finds.Count, friends) : Words.Of("Saved to Finds: {count}.", library.Finds.Count));
 
         var newest = countries.DistinctBy(row => row.Pick.CountryName).Reverse().Take(5).ToArray();
-        if (newest.Length > 0) Line("\r\nNewest countries and regions:");
-        foreach (var (date, pick) in newest) Line($"{pick.CountryName}, on {date:D}, with {Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)}");
-        List("Countries and regions", countries.Select(row => row.Pick.CountryName!));
-        if (eras.Length > 0) Line("\r\nAll your decades:");
-        foreach (var era in eras.GroupBy(era => era).OrderBy(group => group.Key)) Line($"{(era.Key == 0 ? "Before 1950" : era.Key + "s")}: {era.Count()}");
-        List("Genre families", families);
-        List("Genres", named.Select(row => row.Pick.GenreName));
+        if (newest.Length > 0) Line("\r\n" + Words.Of("Newest countries and regions:"));
+        foreach (var (date, pick) in newest) Line(Words.Of("{place}, on {date}, with {name}", Words.Place(pick.CountryName), date.ToString("D"), Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)));
+        List(Words.Of("All your countries and regions:"), countries.Select(row => Words.Place(row.Pick.CountryName)));
+        if (eras.Length > 0) Line("\r\n" + Words.Of("All your decades:"));
+        foreach (var era in eras.GroupBy(era => era).OrderBy(group => group.Key)) Line($"{SettingsText.Era(era.Key)}: {era.Count()}");
+        List(Words.Of("All your genre families:"), families.Select(Words.Place));
+        List(Words.Of("All your genres:"), named.Select(row => row.Pick.GenreName));
         return text.ToString().TrimEnd();
 
         void List(string title, IEnumerable<string> names)
         {
             var groups = names.GroupBy(name => name).OrderByDescending(group => group.Count()).ThenBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase).ToArray();
-            if (groups.Length > 0) Line($"\r\nAll your {title.ToLowerInvariant()}:");
+            if (groups.Length > 0) Line("\r\n" + title);
             foreach (var group in groups) Line($"{group.Key}: {group.Count()}");
         }
     }
-
-    private static string Count(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";
 }

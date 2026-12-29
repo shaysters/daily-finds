@@ -28,9 +28,16 @@ jobs:
           echo '{"microsoft.net.sdk.ios":"26.5.10318/10.0.100"}' > rollback.json
           sudo dotnet workload install ios --from-rollback-file rollback.json
       - name: Build
+        timeout-minutes: 20
         run: |
-          dotnet build Ios -c Release -r iossimulator-arm64 -o out/app
-          dotnet build IosTests -c Release -r iossimulator-arm64 -o out/tests
+          # The usual signing asks Apple for the time for each file, and that stalls here. A pretend device does not need it.
+          # The app is made as small as for a real iPhone, so what is left out there is missed here too.
+          dotnet build Ios -c Release -r iossimulator-arm64 -o out/app -p:EnableCodeSigning=false -p:MtouchLink=SdkOnly
+          dotnet build IosTests -c Release -r iossimulator-arm64 -o out/tests -p:EnableCodeSigning=false
+          for app in out/app/*.app out/tests/*.app; do
+            find "$app" -name "*.dylib" -exec codesign --force --sign - --timestamp=none {} +
+            codesign --force --sign - --timestamp=none "$app"
+          done
           find out -maxdepth 2 -name "*.app"
       - name: Start the pretend device
         run: |
@@ -75,6 +82,7 @@ jobs:
           echo '{"microsoft.net.sdk.ios":"26.5.10318/10.0.100"}' > rollback.json
           sudo dotnet workload install ios --from-rollback-file rollback.json
       - name: Build for real iPhones, unsigned
+        timeout-minutes: 25
         run: |
           dotnet publish Ios -c Release -r ios-arm64 -p:EnableCodeSigning=false -p:BuildIpa=false -p:ArchiveOnBuild=false -p:DebugType=none
           app=$(find Ios/bin/Release -name "*.app" -path "*ios-arm64*" | head -1)

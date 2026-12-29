@@ -76,8 +76,7 @@ internal sealed partial class MainWindow
 
     private void OpenShop(PlatformLink link)
     {
-        string shop = link.Label.Split(',')[0];
-        OpenLink(link, shop == "Artist's own site" ? "Opened the artist's own site." : (link.Exact ? $"Opened the {char.ToLowerInvariant(shop[0])}{shop[1..]}." : $"Opened a search on {shop["Search ".Length..]}.") + " Nothing is bought until you pay there.");
+        OpenLink(link, link.Opened);
     }
 
     private Pick Linked(Pick pick) => App.Lists.Linked(pick);
@@ -124,7 +123,7 @@ internal sealed partial class MainWindow
     {
         if (starting != null || Current != Finds || Entry?.Find is not { } find) return;
         if (!Ask("Remove from Finds?", Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName), "Remove")) return;
-        if (!Saved(() => App.Library.SaveFinds(App.Library.Finds.Where(row => row != find)))) return;
+        if (!Saved(() => App.Library.Remove(find.Pick))) return;
         ShowFinds();
         Focus(Finds);
         Say("Removed.");

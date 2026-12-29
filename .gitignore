@@ -4,4 +4,6 @@ obj/
 TestResults/
 publish/
 User/
+client_secret*.json
+google.json
 Tools/GenreBuilder/cache/

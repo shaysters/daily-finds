@@ -11,7 +11,7 @@ public class ShopTests
     public void AKnownPageIsOpenedItself(PickKind kind, string label)
     {
         const string page = "https://visioneternel.bandcamp.com/track/love-within-narcosis";
-        Assert.Equal(new PlatformLink(new(page), true, label + ", downloads, and often CDs, vinyl or cassettes"), Find(Sample.Pick(kind, links: new() { ["Bandcamp"] = page }), "Bandcamp"));
+        Assert.Equal(new PlatformLink(new(page), true, label + ", downloads, and often CDs, vinyl or cassettes", $"Opened the {char.ToLowerInvariant(label[0])}{label[1..]}. Nothing is bought until you pay there."), Find(Sample.Pick(kind, links: new() { ["Bandcamp"] = page }), "Bandcamp"));
     }
 
     [Theory]
@@ -34,7 +34,7 @@ public class ShopTests
     {
         const string page = "https://music.apple.com/us/album/a/1?i=2";
         var link = Find(Sample.Pick(links: new() { ["Apple Music"] = page }), "iTunes");
-        Assert.Equal(new PlatformLink(new(page), true, "Song page on Apple Music, with a button for the iTunes Store"), link);
+        Assert.Equal(new PlatformLink(new(page), true, "Song page on Apple Music, with a button for the iTunes Store", "Opened the song page on Apple Music. Nothing is bought until you pay there."), link);
     }
 
     [Theory]
