@@ -110,8 +110,10 @@ public abstract class Screen : Activity
 
     private void Playing()
     {
+        // The sound stops when the screen goes off, which is far sooner than a whole song ends.
+        if (App.Previews.Whole) Window!.AddFlags(WindowManagerFlags.KeepScreenOn); else Window!.ClearFlags(WindowManagerFlags.KeepScreenOn);
         stop.Visibility = App.Previews.Id == null || App.Previews.Id == HasStop ? ViewStates.Gone : ViewStates.Visible;
-        if (App.Previews.Id == null && (Line.StartsWith("Playing ", StringComparison.Ordinal) || Line.StartsWith(PickMenu.Finding, StringComparison.Ordinal) || Line.StartsWith(PickMenu.Still, StringComparison.Ordinal))) Write("");
+        if (App.Previews.Id == null && (Line.StartsWith("Playing ", StringComparison.Ordinal) || ShareText.IsLooking(Line))) Write("");
         Refresh();
     }
 

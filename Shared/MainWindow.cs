@@ -5,7 +5,6 @@ internal enum PreviewEnd { Playing, Stopped, None, Unreachable }
 /// <summary>What can be done with a pick, for the Mac and Linux apps. The windows themselves are made by each.</summary>
 internal sealed partial class MainWindow
 {
-    private const string Finding = "Finding a preview...";
     private string? fullOffered;
     private DateOnly announced;
     private DateTime nextCheck;
@@ -42,10 +41,10 @@ internal sealed partial class MainWindow
         bool same = Previews.Id == pick.Id;
         StopPreview();
         if (same) return;
-        Write(Finding);
+        Write(ShareText.Looking(pick));
         var playing = Previews.Play(pick, App.Library.Choices.Lyrics);
         // A look in every alphabet can take a while, and silence would sound as if nothing happened.
-        if (await Task.WhenAny(playing, Task.Delay(4000)) != playing && Previews.Id == pick.Id) Speak("Still looking for a preview.");
+        if (await Task.WhenAny(playing, Task.Delay(4000)) != playing && Previews.Id == pick.Id) Speak(ShareText.StillLooking(pick));
         switch (await playing)
         {
             case PreviewEnd.Playing:
@@ -70,7 +69,7 @@ internal sealed partial class MainWindow
 
     private void ClearOld()
     {
-        static bool Old(string text) => text == Finding || text.StartsWith("Playing ", StringComparison.Ordinal);
+        static bool Old(string text) => ShareText.IsLooking(text) || text.StartsWith("Playing ", StringComparison.Ordinal);
         if (Old(Status)) ShowStatus("");
         if (starting != null && Old(starting.Status)) starting.Status = "";
     }
@@ -144,7 +143,7 @@ internal sealed partial class MainWindow
     internal void Share()
     {
         if (Chosen() is not { } pick) return;
-        Copy(ShareText.For(pick, Platforms.For(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
+        Copy(ShareText.For(pick, Platforms.Sharing(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
         Say("Copied.");
     }
 
@@ -155,7 +154,7 @@ internal sealed partial class MainWindow
         string note = Entry!.Find is { From: null } find ? find.Note : App.Library.OwnNote(pick);
         if (AskSend(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), note, App.Library.Choices.SenderName) is not { } answer) return;
         if (answer.From != App.Library.Choices.SenderName) Services.Try(() => App.Library.SaveChoices(App.Library.Choices with { SenderName = answer.From }));
-        Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.For(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
+        Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.Sharing(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
         Say("Copied. Paste it into a text, email or chat to your friend.");
     }
 

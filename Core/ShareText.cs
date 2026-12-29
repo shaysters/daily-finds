@@ -2,7 +2,15 @@ namespace DailyFinds;
 
 public static partial class ShareText
 {
-    public static string For(Pick pick, PlatformLink link) => $"{Line(pick)}\r\n{link.Address.AbsoluteUri}";
+    public static string For(Pick pick, PlatformLink link) => $"{Line(pick)}\r\n{link.Address.AbsoluteUri}{(Free(pick) is { } free ? "\r\n" + free : "")}";
+
+    /// <summary>What someone else may do with free music.</summary>
+    internal static string? Free(Pick pick) => pick.Free is { } free ? "Free music. " + FreeMusic.Words(free.Licence) : null;
+
+    /// <summary>Said while the sound is on its way. A whole song is already known, and only has to load.</summary>
+    public static string Looking(Pick pick) => pick.Free == null ? "Finding a preview..." : "Loading the song...";
+    public static string StillLooking(Pick pick) => pick.Free == null ? "Still looking for a preview." : "Still loading the song.";
+    public static bool IsLooking(string line) => new[] { "Finding a preview...", "Loading the song...", "Still l" }.Any(start => line.StartsWith(start, StringComparison.Ordinal));
 
     /// <summary>A pick as one line of a list.</summary>
     public static string Row(Pick pick, string? label = null, AiLevel ai = AiLevel.None)

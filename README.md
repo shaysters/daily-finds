@@ -127,7 +127,7 @@ Changes start with your next new picks. Today's stay as they are.
 
 Turn this on in Settings, on the Music page. It comes from small online labels on the [Internet Archive](https://archive.org), a non-profit library, that share their music under Creative Commons licences.
 
-Play preview plays a whole song. The details say what each licence allows, going by its page. Many ask you to credit the artist, some do not let you make money from it, and those marked ND do not let you put it in a video at all. The app only repeats what the page says, so check the page yourself before you use a song in something of your own. **Open somewhere else** also leads to more free music in the same genre on Pixabay and Free Music Archive.
+Play preview plays a whole song. The details say what each licence allows, going by its page. Many ask you to credit the artist, some do not let you make money from it, and those marked ND do not let you put it in a video at all. The app only repeats what the page says, so check the page yourself before you use a song in something of your own. On Android, the screen stays on while a whole song plays, and the song stops when you turn the screen off or leave the app. **Open somewhere else** also leads to more free music in the same genre on Pixabay and Free Music Archive.
 
 This music has no country, popularity or explicit label. When it is mixed in, it stays out if you chose certain countries, only music in a country's own languages, only explicit or non-explicit songs, well-known music or radio hits. **Only free music** does not follow your country and popularity choices, and finds nothing if you chose only explicit or non-explicit songs.
 

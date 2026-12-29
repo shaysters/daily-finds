@@ -181,8 +181,11 @@ public class StillLookingTests
         var playing = desk.Form.Preview();
         for (int turn = 0; turn < 100 && said.Count == 0; turn++) { Thread.Sleep(5); Application.DoEvents(); }
         Assert.Equal(["Still looking for a preview."], said);
+        // The button stops it, so it says so.
+        Assert.StartsWith("Stop", desk.Form.Today.Play.Text.Replace("&", ""));
         answer.SetResult(null);
         for (int turn = 0; turn < 100 && !playing.IsCompleted; turn++) { Thread.Sleep(5); Application.DoEvents(); }
         Assert.StartsWith("No preview found.", desk.Form.Status.Text);
+        Assert.StartsWith("Play", desk.Form.Today.Play.Text.Replace("&", ""));
     });
 }

@@ -5,8 +5,6 @@ internal static class PickMenu
 {
     internal enum Place { Today, Finds, History, Start }
 
-    internal const string Finding = "Finding a preview...", Still = "Still looking for a preview.";
-
     /// <summary>The key stays the same when the words change.</summary>
     internal static IReadOnlyList<(string Key, string Text, Action Run)> For(Screen screen, PickEntry entry, Place place)
     {
@@ -44,9 +42,9 @@ internal static class PickMenu
         var (app, pick) = (screen.App, entry.Pick!);
         if (app.Previews.Id == pick.Id) { app.Previews.Stop(); return; }
         var looking = app.Previews.Play(pick, app.Library.Choices.Lyrics);
-        screen.Say(Finding);
+        screen.Say(ShareText.Looking(pick));
         // Silence would sound as if nothing happened.
-        if (await Task.WhenAny(looking, Task.Delay(5000)) != looking && screen.Line.StartsWith(Finding, StringComparison.Ordinal)) screen.Say(Still);
+        if (await Task.WhenAny(looking, Task.Delay(5000)) != looking && ShareText.IsLooking(screen.Line)) screen.Say(ShareText.StillLooking(pick));
         switch (await looking)
         {
             case PreviewEnd.Playing:
@@ -118,7 +116,7 @@ internal static class PickMenu
         })!.SetNegativeButton("Cancel", (_, _) => { })!.Show();
 
     private static void Share(Screen screen, Pick pick) =>
-        Out(screen, "Share", ShareText.For(pick, Platforms.For(screen.App.Library.Choices.DefaultPlatform, screen.App.Lists.Linked(pick))));
+        Out(screen, "Share", ShareText.For(pick, Platforms.Sharing(screen.App.Library.Choices.DefaultPlatform, screen.App.Lists.Linked(pick))));
 
     private static void Out(Screen screen, string title, string text)
     {
@@ -135,7 +133,7 @@ internal static class PickMenu
             [("Message to your friend, optional", note, FindMessage.MaxNote), ("Your name, optional", app.Library.Choices.SenderName, FindMessage.MaxName)], "Send", text =>
         {
             if (text[1] != app.Library.Choices.SenderName) Services.Try(() => app.Library.SaveChoices(app.Library.Choices with { SenderName = text[1] }));
-            Out(screen, "Send to a friend", FindMessage.Write(pick, text[0], text[1], Platforms.For(app.Library.Choices.DefaultPlatform, app.Lists.Linked(pick))));
+            Out(screen, "Send to a friend", FindMessage.Write(pick, text[0], text[1], Platforms.Sharing(app.Library.Choices.DefaultPlatform, app.Lists.Linked(pick))));
         });
     }
 

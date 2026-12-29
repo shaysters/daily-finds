@@ -19,6 +19,8 @@ internal sealed class Previews(Context context, PreviewFinder finder)
     /// <summary>The pick that is playing or being looked for.</summary>
     internal string? Id { get; private set; }
     internal string Title { get; private set; } = "";
+    /// <summary>Set for a whole song, which can take many minutes.</summary>
+    internal bool Whole { get; private set; }
     internal event Action? Changed;
     internal event Action? Failed;
 
@@ -27,6 +29,7 @@ internal sealed class Previews(Context context, PreviewFinder finder)
         Stop();
         var search = finding = new();
         Id = pick.Id;
+        Whole = pick.Free != null;
         Changed?.Invoke();
         string? path = null;
         try
@@ -77,6 +80,7 @@ internal sealed class Previews(Context context, PreviewFinder finder)
         file = null;
         if (Id == null) return;
         Id = null;
+        Whole = false;
         Title = "";
         Changed?.Invoke();
     }

@@ -211,19 +211,55 @@ public sealed class FreeMusicTests
     {
         var web = new FakeWeb().Text("metadata/abc-01", """
             {"metadata":{"identifier":"abc-01"},"files":[
-            {"name":"01-one_64kb.mp3","title":"One","track":"1","length":"200","size":"1600000","format":"64Kbps MP3"},
-            {"name":"01-one.mp3","title":"01 - One","track":"1","length":"03:20","size":"6400000","format":"VBR MP3","creator":"Guest"},
-            {"name":"02 - Vértigo.mp3","length":"250.38","size":"6400000","format":"VBR MP3"},
-            {"name":"03.mp3","title":"Ana - 07 - Two hours","length":"714","size":"6400000","format":"VBR MP3"},
+            {"name":"01-one_64kb.mp3","title":"One","track":"2","length":"200","size":"1600000","format":"64Kbps MP3"},
+            {"name":"01-one.mp3","title":"01 One","track":"2/9","length":"03:20","size":"6400000","format":"VBR MP3","creator":"Guest"},
+            {"name":"02 - Vértigo.mp3","track":"1","length":"250.38","size":"6400000","format":"VBR MP3"},
+            {"name":"03.mp3","title":"Ana - 07 - Two hours","track":"3","length":"714","size":"6400000","format":"VBR MP3"},
+            {"name":"a.mp3","title":"11. Suite [Part 1]","track":"11","length":"300","size":"6400000","format":"VBR MP3"},
+            {"name":"b.mp3","title":"Suite [Part 2]","track":"12","length":"300","size":"6400000","format":"VBR MP3"},
+            {"name":"c.mp3","title":"09.11.2001","track":"13","length":"300","size":"6400000","format":"VBR MP3"},
+            {"name":"d.mp3","title":"24 - 7","track":"14","length":"300","size":"6400000","format":"VBR MP3"},
             {"name":"04.mp3","title":"Big","length":"300","size":"99000000","format":"VBR MP3"},
             {"name":"05.mp3","title":"Tiny","length":"8","size":"99000","format":"VBR MP3"},
             {"name":"cover.jpg","size":"5"}]}
             """);
         var tracks = await new Archive(new Http(web, new FastClock())).Tracks(Release, default);
-        Assert.Equal([new("01-one.mp3", "One", "Guest"), new("02 - Vértigo.mp3", "Vértigo", "Ana"), new("03.mp3", "Two hours", "Ana")], tracks);
+        Assert.Equal([new("02 - Vértigo.mp3", "Vértigo", "Ana"), new("01-one.mp3", "One", "Guest"), new("03.mp3", "Two hours", "Ana"),
+            new("a.mp3", "Suite [Part 1]", "Ana"), new("b.mp3", "Suite [Part 2]", "Ana"), new("c.mp3", "09.11.2001", "Ana"), new("d.mp3", "24 - 7", "Ana")], tracks);
         var locked = new FakeWeb().Text("metadata/", """{"metadata":{"access-restricted-item":"true"},"files":[{"name":"1.mp3","title":"One","length":"200","size":"1"}]}""");
         Assert.Empty(await new Archive(new Http(locked, new FastClock())).Tracks(Release, default));
     }
+
+    [Fact]
+    public async Task ABlockedArtistIsKnownWithAGuestAndWithoutThe()
+    {
+        FreeTrack[] guest = [new("1.mp3", "One", "Ana feat. Bob")];
+        foreach (string name in new[] { "Ana", "The Ana" })
+            Assert.Empty((await new Picker(Music(tracks: guest), Genres, new Random(1)).Pick(
+                new(new(2026, 12, 28), [PickKind.Song], Only, [new(BlockTarget.Artist, "some-id", name)], [], false), default)).Picks);
+    }
+
+    [Fact]
+    public void SharingLeadsToTheFreePageAndSaysTheLicence()
+    {
+        var free = new FreeMusic("abc-01", "a.mp3", "Song", "by-nc/4.0");
+        var pick = Sample.Pick() with { Free = free, Links = new Dictionary<string, string> { [FreeMusic.Site] = free.Page } };
+        var link = Platforms.Sharing("Spotify", pick);
+        Assert.Equal(free.Page, link.Address.AbsoluteUri);
+        Assert.Equal("Search Spotify", Platforms.Sharing("Spotify", Sample.Pick()).Label);
+        var find = new Find(pick, new(2026, 12, 28), "");
+        foreach (string text in new[] { ShareText.For(pick, link), FindMessage.Write(pick, "", "", link), FindsExport.Text([find]) })
+        {
+            Assert.Contains(free.Page, text);
+            Assert.Contains("Creative Commons BY-NC 4.0", text);
+        }
+        Assert.Equal(("Loading the song...", "Still loading the song."), (ShareText.Looking(pick), ShareText.StillLooking(pick)));
+        Assert.True(ShareText.IsLooking("Loading the song...") && ShareText.IsLooking("Finding a preview...") && !ShareText.IsLooking("Copied."));
+    }
+
+    // Choices saved by a newer version can name a platform this one does not have.
+    [Fact]
+    public void AnUnknownPlatformIsNoReasonToStop() => Assert.Equal("Search YouTube", Platforms.For("Something new", Sample.Pick()).Label);
 
     [Fact]
     public void AFriendGetsTheWholeSongTooAndNothingElseGetsIn()

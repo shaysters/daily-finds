@@ -432,7 +432,6 @@ internal sealed class MainForm : AppearanceForm
 
     internal async void TogglePreview() => await Preview();
 
-    private const string Finding = "Finding a preview...";
     private string? fullOffered;
 
     /// <summary>A warning that came after the music was shown. It is put in the lists, and said when it is about the pick someone is on.</summary>
@@ -454,8 +453,9 @@ internal sealed class MainForm : AppearanceForm
         if (same) return;
         var search = finding = CancellationTokenSource.CreateLinkedTokenSource(closing.Token);
         playingId = pick.Id;
-        Line.Text = Finding;
-        _ = StillLooking(search.Token);
+        Line.Text = ShareText.Looking(pick);
+        ShowPlaying();
+        _ = StillLooking(pick, search.Token);
         try
         {
             var hit = await app.FindPreview(pick, app.Library.Choices.Lyrics, search.Token);
@@ -480,11 +480,11 @@ internal sealed class MainForm : AppearanceForm
     /// <summary>A look in every alphabet can take a while, and silence would sound as if nothing happened.</summary>
     internal TimeSpan QuietFor = TimeSpan.FromSeconds(4);
 
-    private async Task StillLooking(CancellationToken c)
+    private async Task StillLooking(Pick pick, CancellationToken c)
     {
         try { await Task.Delay(QuietFor, c); }
         catch (OperationCanceledException) { return; }
-        if (!IsDisposed && !c.IsCancellationRequested && Line.Text == Finding) Speak("Still looking for a preview.");
+        if (!IsDisposed && !c.IsCancellationRequested && ShareText.IsLooking(Line.Text)) Speak(ShareText.StillLooking(pick));
     }
 
     internal bool StopIfPlaying()
@@ -500,15 +500,15 @@ internal sealed class MainForm : AppearanceForm
         finding = null;
         app.Player.Stop();
         playingId = null;
-        foreach (var line in new[] { Status, Line }) if (line.Text == Finding) line.Text = "";
+        foreach (var line in new[] { Status, Line }) if (ShareText.IsLooking(line.Text)) line.Text = "";
         ShowPlaying();
     }
 
     private void ShowPlaying()
     {
         if (IsDisposed) return;
-        foreach (var page in new[] { Today, Finds, History }) page.Play.Text = app.Player.Playing ? StopText : PlayText;
-        if (starting != null) starting.Play.Text = app.Player.Playing ? StopText : PlayText;
+        foreach (var page in new[] { Today, Finds, History }) page.Play.Text = playingId != null ? StopText : PlayText;
+        if (starting != null) starting.Play.Text = playingId != null ? StopText : PlayText;
         if (!app.Player.Playing && Line.Text.StartsWith("Playing ", StringComparison.Ordinal)) Line.Text = "";
     }
 
@@ -619,7 +619,7 @@ internal sealed class MainForm : AppearanceForm
     internal void Share()
     {
         if (Chosen() is not { } pick) return;
-        try { app.Copy(ShareText.For(pick, Platforms.For(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say("Copied."); }
+        try { app.Copy(ShareText.For(pick, Platforms.Sharing(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say("Copied."); }
         catch (System.Runtime.InteropServices.ExternalException) { Say("Another program is using the clipboard. Try again."); }
     }
 
@@ -630,7 +630,7 @@ internal sealed class MainForm : AppearanceForm
         string note = Entry!.Find is { From: null } find ? find.Note : app.Library.OwnNote(pick);
         if (AskSend(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), note, app.Library.Choices.SenderName) is not { } answer) return;
         if (answer.From != app.Library.Choices.SenderName) Report(Saving.Quietly(() => app.Library.SaveChoices(app.Library.Choices with { SenderName = answer.From })));
-        try { app.Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.For(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say("Copied. Paste it into a text, email or chat to your friend."); }
+        try { app.Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.Sharing(app.Library.Choices.DefaultPlatform, Linked(pick)))); Say("Copied. Paste it into a text, email or chat to your friend."); }
         catch (System.Runtime.InteropServices.ExternalException) { Say("Another program is using the clipboard. Try again."); }
     }
 

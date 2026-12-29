@@ -70,6 +70,9 @@ public static partial class Names
         return one <= 0 || other <= 0 ? Same(left, right) : Same(left[..one], right[..other]) && Same(left[(one + 4)..], right[(other + 4)..]);
     }
 
+    /// <summary>An artist's name for comparing, where "The" at the start does not count.</summary>
+    internal static string Artist(string value) => Key(Article().Replace(value, ""));
+
     private static string Core(string value) => Key(Article().Replace(Remaster().Replace(value, ""), ""));
 
     [GeneratedRegex(@"\s*[\(\[][^\)\]]*\bremaster[^\)\]]*[\)\]]|\s+-\s+[^-]*\bremaster.*$", RegexOptions.IgnoreCase)]

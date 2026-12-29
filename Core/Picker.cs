@@ -99,7 +99,9 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         };
         string[] tags = [.. release.Tags.Select(tag => catalogue.Find(tag)?.Id).Append(genre.Id).OfType<string>().Distinct()];
         string name = NameOf(kind, title, artist);
-        if (search.Known(kind, id, name) || search.ArtistResting([artistId], null) || search.Rules.Blocked(kind, id, name, [artistId], tags)) return null;
+        if (search.Known(kind, id, name) || search.ArtistResting([artistId], null) || search.Rules.Blocked(kind, id, name, [artistId], tags)
+            // The song can name a guest too.
+            || search.Rules.Blocked(kind, id, name, [FreeMusic.Artist(release.Artist)], tags)) return null;
         var free = new FreeMusic(release.Item, track.File, track.Title, release.Licence);
         return new(kind, id, title, artist, [artistId], kind == PickKind.Artist ? null : release.Year, genre.Id, genre.Name, await GenreText(genre, c).ConfigureAwait(false),
             search.Ask.Surprise ? $"A surprise day: {genre.Name} is not one of your chosen genres." : "", null, Explicitness.Unknown,

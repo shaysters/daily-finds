@@ -47,22 +47,36 @@ internal sealed partial class Archive(Http http)
     {
         var answer = await http.Json("https://archive.org/metadata/" + Uri.EscapeDataString(release.Item), c).ConfigureAwait(false);
         if (answer.At("metadata", "access-restricted-item")?.ToString() == "true" || answer.At("is_dark")?.ToString() == "true") return [];
-        return [.. answer.Rows("files")
+        var songs = answer.Rows("files")
             .Where(file => file.Str("name") is { } name && name.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) && file.At("private")?.ToString() != "true"
                 && Length(file.Str("length")) is >= Shortest and <= Longest && long.TryParse(file.At("size")?.ToString(), CultureInfo.InvariantCulture, out long size) && size <= MostBytes)
+            .ToArray();
+        // Their own numbers give the order, unless they start again on a second disc or some have none.
+        var places = songs.DistinctBy(file => file.Str("name")).ToDictionary(file => file.Str("name")!, Place);
+        bool counted = places.Values.All(place => place > 0) && songs.GroupBy(Place).All(same => same.Select(file => Names.Key(Title(file))).Distinct().Count() == 1);
+        return [.. songs
             // The better sounding file, when a song is there twice.
             .OrderByDescending(file => file.Str("format") == "VBR MP3")
-            .Select(file => Make(file, file.Str("name")!)).OfType<FreeTrack>().DistinctBy(track => Names.Key(track.Title)).OrderBy(track => track.File, StringComparer.OrdinalIgnoreCase)];
+            .Select(file => Make(file, file.Str("name")!)).OfType<FreeTrack>().DistinctBy(track => Names.Key(track.Title)).OrderBy(track => counted ? places[track.File] : 0).ThenBy(track => track.File, StringComparer.OrdinalIgnoreCase)];
+
+        static string Title(JsonNode file) => file.Str("title") is { } given ? Unlisted(given, file) : Number().Replace(Path.GetFileNameWithoutExtension(file.Str("name")!).Replace('_', ' '), "");
 
         FreeTrack? Make(JsonNode file, string name)
         {
             string artist = Texts(file, "artist").Concat(Texts(file, "creator")).FirstOrDefault() ?? release.Artist;
             if (Many().IsMatch(artist)) artist = release.Artist;
             artist = Calm(artist);
-            string title = file.Str("title") is { } given ? Listed().Replace(Clean(Listed().Replace(given, ""), artist), "") : Clean(Number().Replace(Path.GetFileNameWithoutExtension(name).Replace('_', ' '), ""), artist);
+            string title = file.Str("title") is { } given ? Unlisted(WithoutArtist(Unlisted(given, file), artist), file) : WithoutArtist(Title(file), artist);
             return title == "" || new FreeMusic(release.Item, name, title, release.Licence).Checked() == null ? null : new(name, Calm(title), artist);
         }
     }
+
+    /// <summary>Its place on the release, or 0. Written as 3 or 3/12.</summary>
+    private static int Place(JsonNode file) => int.TryParse((file.At("track")?.ToString() ?? "").Split('/')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int place) ? place : 0;
+
+    /// <summary>A title without its place in front, but with any number that belongs to it.</summary>
+    private static string Unlisted(string title, JsonNode file) => Listed().Match(title) is { Success: true } found
+        && (found.Groups[1].Value[0] == '0' || found.Groups[2].Success && int.Parse(found.Groups[1].Value, CultureInfo.InvariantCulture) == Place(file)) ? title[found.Length..] : title;
 
     private static IEnumerable<string> Texts(JsonNode row, string name) =>
         (row.At(name) is JsonArray several ? several.Select(one => one.Str()) : [row.At(name)?.ToString()]).OfType<string>().Select(text => Gaps().Replace(text, " ").Trim()).Where(text => text.Length is > 0 and <= 300);
@@ -79,7 +93,13 @@ internal sealed partial class Archive(Http http)
     /// <summary>Without the label's number, and the artist's name in front.</summary>
     private static string Clean(string title, string artist)
     {
-        string plain = Code().Replace(title, "").Trim();
+        string plain = WithoutArtist(Code().Replace(title, ""), artist);
+        return plain == "" ? title.Trim() : plain;
+    }
+
+    private static string WithoutArtist(string title, string artist)
+    {
+        string plain = title.Trim();
         foreach (string dash in new[] { " - ", " – ", " — ", ": " })
             if (plain.StartsWith(artist + dash, StringComparison.OrdinalIgnoreCase)) { plain = plain[(artist.Length + dash.Length)..].Trim(); break; }
         return plain == "" ? title.Trim() : plain;
@@ -93,11 +113,11 @@ internal sealed partial class Archive(Http http)
     private static partial Regex Many();
     [GeneratedRegex(@"\b(?:podcast|radio ?show|dj ?set|dj ?mix|mixtape|various|compilation|interview|audiobook)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Talk();
-    [GeneratedRegex(@"^\s*\[[^\]]*\d[^\]]*\]\s*|\s*\[[^\]]*\d[^\]]*\]\s*$")]
+    [GeneratedRegex(@"^\s*\[[^\]\s]*\d[^\]\s]*\]\s*|\s*\[[^\]\s]*\d[^\]\s]*\]\s*$")]
     private static partial Regex Code();
     [GeneratedRegex(@"^\s*\d{1,3}\s*[-.)]*\s*(?=\D)")]
     private static partial Regex Number();
-    [GeneratedRegex(@"^\s*0\d\s*[-.]\s+(?=\S)")]
+    [GeneratedRegex(@"^\s*(\d{1,2})(?:\s*([-.)])\s+|\s+)(?=\S)")]
     private static partial Regex Listed();
     [GeneratedRegex(@"\s+")]
     private static partial Regex Gaps();

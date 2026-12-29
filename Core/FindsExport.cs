@@ -13,6 +13,7 @@ public static class FindsExport
             text.Append(ShareText.Line(find.Pick)).Append("\r\nFound on ").Append(find.Found.ToString("D", CultureInfo.CurrentCulture)).Append("\r\n");
             if (find.From != null) text.Append("From ").Append(find.From).Append("\r\n");
             if (find.Note != "") text.Append("Note: ").Append(find.Note).Append("\r\n");
+            if (find.Pick.Free is { } free) text.Append(free.Page).Append("\r\n").Append(ShareText.Free(find.Pick)).Append("\r\n");
             text.Append("\r\n");
         }
         return text.ToString();

@@ -115,6 +115,11 @@ public static partial class Platforms
     {
         if (pick.Links.TryGetValue(platform, out string? exact) && Of(exact) == platform) return new(new(exact), true, "Open in " + platform);
         string words = pick.Kind == PickKind.Artist ? pick.ArtistName : $"{pick.ArtistName} {pick.Title}";
-        return new(new(Searches.First(row => row.Name == platform).Search + Uri.EscapeDataString(words)), false, "Search " + platform);
+        // A newer version can have saved a platform this one does not have.
+        var (name, search) = Searches.FirstOrDefault(row => row.Name == platform) is { Name: not null } known ? known : Searches.First(row => row.Name == "YouTube");
+        return new(new(search + Uri.EscapeDataString(words)), false, "Search " + name);
     }
+
+    /// <summary>What to give someone else. Free music may be nowhere but on its own page.</summary>
+    public static PlatformLink Sharing(string platform, Pick pick) => For(pick.Free == null ? platform : FreeMusic.Site, pick);
 }

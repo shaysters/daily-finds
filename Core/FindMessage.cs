@@ -29,7 +29,7 @@ public static partial class FindMessage
         foreach (string name in data.Where(row => row.Value is null or JsonArray { Count: 0 } or JsonObject { Count: 0 } || row.Value.ToString() == "").Select(row => row.Key).ToArray()) data.Remove(name);
         string code = Convert.ToBase64String(Encoding.UTF8.GetBytes(data.ToJsonString(Short))).TrimEnd('=');
         string[] lines = [from == "" ? $"A music find for you, from {AppInfo.Name}." : $"{from} found this for you with {AppInfo.Name}.", ShareText.Line(pick),
-            note == "" ? "" : from == "" ? note : $"{from} says: {note}", link.Address.AbsoluteUri,
+            note == "" ? "" : from == "" ? note : $"{from} says: {note}", link.Address.AbsoluteUri, ShareText.Free(pick) ?? "",
             $"If you have {AppInfo.Name}, copy this whole message and choose Add a find from a friend.", $"MusicFind1:{code};"];
         return string.Join("\r\n", lines.Where(line => line != ""));
     }
