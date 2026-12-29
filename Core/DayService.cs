@@ -128,22 +128,35 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
     private DayPicks? StoredNow()
     {
         var today = Today;
+        KeepPassed(today);
         if (library.Day(today) is { } day) return day;
         // The clock went back: stay with the newest day already seen. When earlier days are stored too and it is more than
         // a time zone away, the clock was ahead by mistake, and that day waits for its own date. So does one more than a month away.
         if (library.Days.LastOrDefault() is { } newest && newest.Date > today && (newest.Date.DayNumber - today.DayNumber == 1 || library.Days[0].Date > today && newest.Date.DayNumber - today.DayNumber <= 31)) return newest;
         if (library.Prepared is not { } prepared || prepared.Day.Date != today || prepared.Fingerprint != Fingerprint()) return null;
-        var usable = prepared.Day.Picks.Where(StillNew).ToArray();
+        var usable = Usable(prepared.Day);
         if (usable.Length == 0) return null;
         library.AddDay(prepared.Day with { Picks = usable });
         // The day itself is saved. What was prepared for it is harmless, and the next one takes its place.
         try { library.SavePrepared(null); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) { }
         return library.Day(today);
+    }
+
+    /// <summary>A day that was ready but never opened keeps its picks, because a phone may have named them in a notification.</summary>
+    private void KeepPassed(DateOnly today)
+    {
+        if (library.Prepared is not { } prepared || prepared.Day.Date >= today || library.Day(prepared.Day.Date) != null || prepared.Fingerprint != Fingerprint()) return;
+        if (Usable(prepared.Day) is { Length: > 0 } usable) library.AddDay(prepared.Day with { Picks = usable, OnThisDayDone = true });
+    }
+
+    private Pick[] Usable(DayPicks day)
+    {
+        return [.. day.Picks.Where(StillNew)];
 
         // The answer about AI can come after the pick was prepared.
         bool StillNew(Pick pick) => !(library.Choices.Ai == AiChoice.LeaveOut && AiMusic.Of(pick, library) != AiLevel.None) && !library.Days.Any(old => old.Picks.Any(seen => seen.Kind == pick.Kind && seen.Id == pick.Id ||
-            Math.Abs(old.Date.DayNumber - today.DayNumber) <= ArtistRestDays && FreeMusic.SameArtist(pick.ArtistIds, pick.MainArtist ?? pick.ArtistName, seen)));
+            Math.Abs(old.Date.DayNumber - day.Date.DayNumber) <= ArtistRestDays && FreeMusic.SameArtist(pick.ArtistIds, pick.MainArtist ?? pick.ArtistName, seen)));
     }
 
     /// <summary>Finds and stores picks one at a time, so whatever was found stays if the connection drops.</summary>
@@ -174,10 +187,14 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
         return new(day, problem);
     }
 
-    private PickRequest Request(DateOnly date, IReadOnlyList<PickKind> kinds, bool surprise, DayPicks? hidden = null) =>
-        new(date, kinds, library.Choices, library.Blocks, hidden == null ? library.Days : [.. library.Days, hidden],
+    private PickRequest Request(DateOnly date, IReadOnlyList<PickKind> kinds, bool surprise, DayPicks? hidden = null)
+    {
+        // What is ready for another day is spoken for.
+        if (hidden == null && library.Prepared is { } prepared && prepared.Day.Date != date && library.Day(prepared.Day.Date) == null) hidden = prepared.Day;
+        return new(date, kinds, library.Choices, library.Blocks, hidden == null ? library.Days : [.. library.Days, hidden],
             // A row left empty on a surprise day can still be filled after every genre was ticked.
             surprise && GenresLeft(library.Choices));
+    }
 
     internal string Fingerprint()
     {

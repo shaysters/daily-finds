@@ -52,7 +52,8 @@ internal sealed class IosTests(UIWindow window)
             (nameof(TodayIsListed), TodayIsListed), (nameof(ActionsAreOnTheLine), ActionsAreOnTheLine), (nameof(EverythingHasAName), EverythingHasAName),
             (nameof(ALineIsRewrittenWhereItIs), ALineIsRewrittenWhereItIs), (nameof(AFindIsKeptAndRemoved), AFindIsKeptAndRemoved), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
             (nameof(SettingsAreSavedWhenLeft), SettingsAreSavedWhenLeft), (nameof(NothingChosenIsNotSaved), NothingChosenIsNotSaved), (nameof(GenresCanBeSearchedAndTicked), GenresCanBeSearchedAndTicked),
-            (nameof(ANewDayIsOffered), ANewDayIsOffered), (nameof(TheNeverAgainListIsShown), TheNeverAgainListIsShown), (nameof(SetupKeepsWhatIsChosenFirst), SetupKeepsWhatIsChosenFirst)
+            (nameof(ANewDayIsOffered), ANewDayIsOffered), (nameof(TheNeverAgainListIsShown), TheNeverAgainListIsShown), (nameof(SetupKeepsWhatIsChosenFirst), SetupKeepsWhatIsChosenFirst),
+            (nameof(AMissingPickFillsInWhereItIs), AMissingPickFillsInWhereItIs), (nameof(WhatWasWrittenIsNotLost), WhatWasWrittenIsNotLost), (nameof(EveryLineOfALongListIsRight), EveryLineOfALongListIsRight), (nameof(LeavingTicksThroughTheTabIsTold), LeavingTicksThroughTheTabIsTold)
         })
         {
             using var folder = new TempFolder();
@@ -386,6 +387,73 @@ internal sealed class IosTests(UIWindow window)
         await Wait(1200);
         Same(2, app.Library.Blocks.Count);
         True(said.Last().StartsWith("Never again, from your next new picks"), said.Last());
+    }
+
+    private async Task AMissingPickFillsInWhereItIs()
+    {
+        var date = app.Days.Today.AddDays(1);
+        clock.Ahead = TimeSpan.FromDays(1);
+        app.Library.AddDay(Sample.Day(date.ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "n", "New Song", "Nora"), Sample.Pick(PickKind.Artist, "m", "Mo", "Mo")));
+        ((TodayScreen)Now).ShowNew();
+        await Wait();
+        var waiting = Cell(Now, "Album: still looking");
+        app.Library.FillDay(date, [Sample.Pick(PickKind.Album, "k", "Kite", "Kim")], null);
+        Now.Refresh();
+        await Wait();
+        Same("Album: Kite by Kim, 1991, dream pop", waiting.AccessibilityLabel);
+        True(waiting.AccessibilityTraits.HasFlag(UIAccessibilityTrait.Button), "It still sounds empty");
+    }
+
+    private async Task WhatWasWrittenIsNotLost()
+    {
+        await Press("Song");
+        await Press("Save to Finds");
+        var note = Top<WriteScreen>();
+        True(!note.ModalInPresentation, "An empty note cannot be swiped away");
+        note.Boxes[0].BecomeFirstResponder();
+        note.Boxes[0].InsertText("Something long");
+        await Wait();
+        True(note.ModalInPresentation, "A swipe would lose the note");
+        note.AccessibilityPerformEscape();
+        await Wait();
+        True(Front!.PresentedViewController is UIAlertController { Title: "Leave without saving?" }, "The scrub lost the note without asking");
+        await tabs.DismissViewControllerAsync(false);
+    }
+
+    private async Task EveryLineOfALongListIsRight()
+    {
+        await Tab(3);
+        await Press("Genres");
+        await Press(app.Genres.Families[0]);
+        await Press("Tick none");
+        int all = Now.Parts[1].Rows.Count;
+        for (int at = 0; at < Math.Min(all, 60); at += 3)
+        {
+            Now.List.ScrollToRow(NSIndexPath.FromRowSection(at, 1), UITableViewScrollPosition.Top, false);
+            await Wait(60);
+            foreach (var cell in Now.List.VisibleCells.OfType<RowCell>().Where(cell => cell.AccessibilityValue != null)) Same("Not ticked", cell.AccessibilityValue);
+        }
+        await Press("Tick all");
+        for (int at = Math.Min(all, 60) - 1; at >= 0; at -= 3)
+        {
+            Now.List.ScrollToRow(NSIndexPath.FromRowSection(at, 1), UITableViewScrollPosition.Top, false);
+            await Wait(60);
+            foreach (var cell in Now.List.VisibleCells.OfType<RowCell>().Where(cell => cell.AccessibilityValue != null)) Same("Ticked", cell.AccessibilityValue);
+        }
+    }
+
+    private async Task LeavingTicksThroughTheTabIsTold()
+    {
+        await Tab(3);
+        await Press("Genres");
+        await Press("Tick none");
+        await Press(app.Genres.Families[0]);
+        // What a second tap on the tab does.
+        Now.NavigationController!.PopToRootViewController(true);
+        await Wait(1200);
+        True(Front is UIAlertController { Title: "This was not changed" }, $"Nothing was said: {Front}");
+        True(app.Choices.AllGenres, "Nothing chosen was saved");
+        await tabs.DismissViewControllerAsync(false);
     }
 
     private async Task SetupKeepsWhatIsChosenFirst()

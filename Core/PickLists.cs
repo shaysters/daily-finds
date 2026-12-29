@@ -128,7 +128,10 @@ public static class DayNotice
     {
         var choices = library.Choices;
         if (!library.HasChoices || !choices.Notify) return [];
-        var ready = library.Prepared is { } prepared && prepared.Fingerprint == fingerprint && prepared.Day.Picks.Count > 0 ? prepared.Day : null;
+        var ready = library.Prepared is { } prepared && prepared.Fingerprint == fingerprint ? prepared.Day : null;
+        // These will not be shown.
+        if (choices.Ai == AiChoice.LeaveOut && ready != null) ready = ready with { Picks = [.. ready.Picks.Where(pick => AiMusic.Of(pick, library) == AiLevel.None)] };
+        if (ready?.Picks.Count == 0) ready = null;
         var first = Next(localNow, choices.NewDayAt);
         return [.. Enumerable.Range(0, DaysAhead + 1).Select(day => first.AddDays(day)).Where(when => library.Day(DateOnly.FromDateTime(when)) == null).Take(DaysAhead)
             .Select(when => (when, ready?.Date == DateOnly.FromDateTime(when) ? Text(ready).ReplaceLineEndings("\n") : Waiting, choices.NewDayAt < new TimeOnly(6, 0)))];

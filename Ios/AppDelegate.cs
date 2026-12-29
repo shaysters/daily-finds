@@ -64,7 +64,7 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
     {
         if (scene is not UIWindowScene place) return;
         current = this;
-        Window = new UIWindow(place) { RootViewController = new Opening() };
+        Window = new MagicWindow(place) { RootViewController = new Opening() };
         Window.MakeKeyAndVisible();
         _ = Open();
     }
@@ -72,6 +72,7 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
     private async Task Open()
     {
         app = await AppDelegate.Ready;
+        ((MagicWindow)Window!).App = app;
         Look(app.Choices.Appearance);
         app.Lookout = Look;
         app.Begun = () => Window!.RootViewController = new Tabs(app);
@@ -106,7 +107,23 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
         app.Previews.Stop();
         app.Leaving();
         app.Keeper.Plan();
+        // After a change to the settings, the next day has to be made again for its notification.
+        _ = app.Keeper.Work();
         app.Keeper.FinishBehind();
+    }
+}
+
+/// <summary>Two fingers, twice, stops the preview wherever VoiceOver is: also on the tabs, a title or a box.</summary>
+[Register("MagicWindow")]
+internal sealed class MagicWindow(UIWindowScene place) : UIWindow(place)
+{
+    internal Services? App { get; set; }
+
+    public override bool AccessibilityPerformMagicTap()
+    {
+        if (App?.Previews.Id == null) return false;
+        App.Previews.Stop();
+        return true;
     }
 }
 

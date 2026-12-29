@@ -28,7 +28,7 @@ internal sealed class Tabs : UITabBarController
     private NSTimer? clock;
     private DateOnly announced;
     private long tried, nextCheck;
-    private bool damageTold, wasMissing, appeared;
+    private bool damageTold, appeared;
     private GitHubOffer? offered;
     private Version? told;
 
@@ -72,7 +72,8 @@ internal sealed class Tabs : UITabBarController
     /// <summary>The app is in front, or is there again.</summary>
     internal void Came()
     {
-        if (!appeared || Awake) return;
+        // iOS can also start the app, and its pages, without anyone there.
+        if (!appeared || Awake || UIApplication.SharedApplication.ApplicationState == UIApplicationState.Background) return;
         clock = NSTimer.CreateRepeatingScheduledTimer(30, _ => Tick());
         app.Keeper.Ask();
         app.Keeper.Clear();
@@ -81,12 +82,16 @@ internal sealed class Tabs : UITabBarController
         if (Current == today && today.InFront) today.ShowNew(); else NewDay();
         app.Keeper.Forget();
         Work();
-        if (!damageTold && app.Library.DamagedFiles.Count > 0)
-        {
-            damageTold = true;
-            Current?.Tell("Some saved files could not be read", $"These could not be read: {string.Join(", ", app.Library.DamagedFiles)}. They were left as they are, and nothing new will be saved to them. To start fresh, delete the app and install it again. That also removes your finds and history.");
-        }
+        Damage();
         _ = LookForUpdate(false);
+    }
+
+    /// <summary>Waits while something else is open.</summary>
+    private void Damage()
+    {
+        if (damageTold || app.Library.DamagedFiles.Count == 0 || Current is not { InFront: true } screen) return;
+        damageTold = true;
+        screen.Tell("Some saved files could not be read", $"These could not be read: {string.Join(", ", app.Library.DamagedFiles)}. They were left as they are, and nothing new will be saved to them. First close the app fully and open it again, because this can pass. If it stays, you can start fresh by deleting the app and installing it again. That also removes your finds and history.");
     }
 
     internal void Went()
@@ -105,6 +110,7 @@ internal sealed class Tabs : UITabBarController
     {
         TimeZoneInfo.ClearCachedData();
         if (app.Days.Today > today.Date) { if (app.Library.Day(app.Days.Today) == null && !app.Keeper.Working) Work(); NewDay(); }
+        Damage();
         Offer();
         if (Environment.TickCount64 - tried > BetweenTries.TotalMilliseconds) Work();
     }
@@ -125,9 +131,9 @@ internal sealed class Tabs : UITabBarController
     {
         if (day.Date != today.Date) { NewDay(); return; }
         today.Refresh();
-        if (day.Missing().Any()) { wasMissing = true; return; }
-        if (wasMissing && Awake) Say("All of today's picks are here.");
-        wasMissing = false;
+        if (day.Missing().Any()) { today.Waiting = true; return; }
+        if (today.Waiting && Awake) Say("All of today's picks are here.");
+        today.Waiting = false;
     }
 
     // ---- New versions ----
@@ -173,6 +179,8 @@ internal sealed class TodayScreen : Screen
 
     /// <summary>The day that is showing. It stays, so a list never changes under someone who is reading it.</summary>
     internal DateOnly Date { get; private set; }
+    /// <summary>Something was still missing when this day was shown.</summary>
+    internal bool Waiting { get; set; }
     /// <summary>A newer day is ready.</summary>
     internal bool Offered { set { if (offered == value) return; offered = value; Refresh(); } }
 
@@ -180,6 +188,7 @@ internal sealed class TodayScreen : Screen
     {
         string? trouble = Services.Try(() => day = App.Days.Ready());
         Date = day?.Date ?? App.Days.Today;
+        Waiting = day?.Missing().Any() != false;
         offered = false;
         return trouble;
     }
@@ -187,6 +196,8 @@ internal sealed class TodayScreen : Screen
     internal void ShowNew()
     {
         var before = Date;
+        // What was said about them is old news now.
+        if (offered) Write("");
         if (Take() is { } trouble) Say(trouble);
         Refresh();
         if (Date != before) Learn();
@@ -269,9 +280,10 @@ internal sealed class FindsScreen(Services app) : SearchScreen(app, "Finds", "Se
         if (App.Library.Finds.Count == 0) { Say("There are no finds to export yet."); return; }
         void Out(string name, string text)
         {
+            // iOS clears this folder, and the next export takes its place. Someone can still try a second way to save it.
             string path = Path.Combine(Path.GetTempPath(), name);
             if (!Save(() => File.WriteAllText(path, text, new UTF8Encoding(true)))) return;
-            PickMenu.Out(this, NSUrl.FromFilename(path), done => { try { File.Delete(path); } catch (IOException) { /* iOS clears this folder. */ } if (done) Say("Exported."); });
+            PickMenu.Out(this, NSUrl.FromFilename(path), done => { if (done) Say("Exported."); });
         }
         Choose("Export finds", [("As text", () => Out("My finds.txt", FindsExport.Text(App.Library.Finds))), ("As a spreadsheet, CSV", () => Out("My finds.csv", FindsExport.Csv(App.Library.Finds)))]);
     }

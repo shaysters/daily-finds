@@ -121,9 +121,32 @@ internal sealed class Services
 /// <summary>What VoiceOver says by itself.</summary>
 internal static class Voice
 {
-    internal static void Say(string text) =>
+    private static string last = "";
+    private static long at;
+    private static bool again;
+
+    static Voice() => UIApplication.Notifications.ObserveAnnouncementDidFinish((_, e) =>
+    {
+        // When a page closes, VoiceOver can start on its new place and cut this off. Someone who moves on later meant to.
+        if (e.WasSuccessful || e.Announcement != last || again || Environment.TickCount64 - at > 900) return;
+        again = true;
+        Post(last, 0.8);
+    });
+
+    internal static void Say(string text)
+    {
+        // A page and the one over it can both have the same thing to say.
+        if (text == last && Environment.TickCount64 - at < 1000) return;
+        (last, again) = (text, false);
         // Right after a tap, VoiceOver would still be talking about what was tapped, and drop this.
-        NSTimer.CreateScheduledTimer(0.35, false, _ => UIAccessibility.PostNotification(UIAccessibilityPostNotification.Announcement, new NSString(text)));
+        Post(text, 0.35);
+    }
+
+    private static void Post(string text, double wait)
+    {
+        at = Environment.TickCount64;
+        NSTimer.CreateScheduledTimer(wait, false, _ => { if (text == last) { at = Environment.TickCount64; UIAccessibility.PostNotification(UIAccessibilityPostNotification.Announcement, new NSString(text)); } });
+    }
 
     /// <summary>Takes VoiceOver somewhere, when what it was on is gone.</summary>
     internal static void Go(NSObject? to) { if (to != null) UIAccessibility.PostNotification(UIAccessibilityPostNotification.LayoutChanged, to); }

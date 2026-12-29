@@ -44,7 +44,7 @@ internal sealed class Keeper(Services app)
                     var today = await app.Days.GetToday(c);
                     string? missing = today.Day == null ? today.Problem : await app.Days.FillMissing(c);
                     if (today.Day == null) return missing;
-                    // The next day comes before older ones here, because its notification needs it.
+                    // The next day comes before older ones here, because its notification needs it. What it takes, they leave alone.
                     await app.Days.PrepareTomorrow(c);
                     await app.Days.FillMissedDays(c);
                     return missing;
@@ -58,6 +58,8 @@ internal sealed class Keeper(Services app)
         }
         catch (Exception) { Report($"Something went wrong while finding music. {AppInfo.Name} will try again."); }
         finally { work = null; }
+        // Someone came back while iOS was still ending this.
+        if (again && c.IsCancellationRequested) { _ = Work(); return; }
         Plan();
         Done?.Invoke();
     }
@@ -95,7 +97,12 @@ internal sealed class Keeper(Services app)
 
     internal void Ask() => UNUserNotificationCenter.Current.GetNotificationSettings(now => UIApplication.SharedApplication.InvokeOnMainThread(() =>
     {
-        // Not asked yet is not a no.
+        // After moving to a new phone the choice is there, but the phone never asked.
+        if (now.AuthorizationStatus == UNAuthorizationStatus.NotDetermined && app.Library.HasChoices && app.Library.Choices.Notify)
+        {
+            UNUserNotificationCenter.Current.RequestAuthorization(UNAuthorizationOptions.Alert | UNAuthorizationOptions.Sound, (_, _) => UIApplication.SharedApplication.InvokeOnMainThread(Ask));
+            return;
+        }
         Allowed = now.AuthorizationStatus != UNAuthorizationStatus.Denied;
         Asked?.Invoke();
     }));

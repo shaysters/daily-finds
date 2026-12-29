@@ -129,7 +129,13 @@ internal abstract class Screen : UIViewController, IUITableViewDataSource, IUITa
 
     public override void ViewWillAppear(bool animated) { base.ViewWillAppear(animated); Listen(true); Refresh(); }
     public override void ViewDidAppear(bool animated) { base.ViewDidAppear(animated); OnScreen = true; Came(); }
-    public override void ViewWillDisappear(bool animated) { OnScreen = false; base.ViewWillDisappear(animated); }
+    public override void ViewWillDisappear(bool animated)
+    {
+        OnScreen = false;
+        base.ViewWillDisappear(animated);
+        // A message is old news when someone comes back to this tab.
+        if (NavigationController is { } way && way.TabBarController is { } tabs && tabs.SelectedViewController != way) Write("");
+    }
     public override void ViewDidDisappear(bool animated) { Listen(false); base.ViewDidDisappear(animated); }
 
     private void Listen(bool on)
@@ -173,12 +179,9 @@ internal abstract class Screen : UIViewController, IUITableViewDataSource, IUITa
         }
         parts = next;
         bool taller = false;
-        foreach (var at in List.IndexPathsForVisibleRows ?? [])
-        {
-            if (At(at) is not { } row || List.CellAt(at) is not RowCell cell) continue;
-            taller |= cell.AccessibilityLabel != row.Text;
-            cell.Show(row);
-        }
+        // Also those just outside the screen, which iOS keeps ready.
+        var changed = Changed(before, next);
+        if (changed.Length > 0) List.ReconfigureRows(changed);
         for (int at = 0; at < next.Count; at++)
         {
             if (before[at].Title != next[at].Title) taller |= Words(List.GetHeaderView(at), next[at].Title, true);
@@ -186,6 +189,13 @@ internal abstract class Screen : UIViewController, IUITableViewDataSource, IUITa
         }
         if (taller) UIView.PerformWithoutAnimation(() => { List.BeginUpdates(); List.EndUpdates(); });
     }
+
+    private static NSIndexPath[] Changed(IReadOnlyList<Part> before, IReadOnlyList<Part> next) => [.. next.Index().SelectMany(part =>
+    {
+        var was = before[part.Index].Rows.ToDictionary(row => row.Key);
+        return part.Item.Rows.Index().Where(row => was.TryGetValue(row.Item.Key, out var old) && (old.Text, old.On, old.Kind, old.Run == null) != (row.Item.Text, row.Item.On, row.Item.Kind, row.Item.Run == null))
+            .Select(row => NSIndexPath.FromRowSection(row.Index, part.Index));
+    })];
 
     /// <returns>Null when the order changed or too much is different.</returns>
     private static (List<NSIndexPath> Gone, List<NSIndexPath> New)? Steps(IReadOnlyList<Part> before, IReadOnlyList<Part> next)
@@ -406,7 +416,7 @@ internal sealed class WriteScreen : UIViewController, IUITextViewDelegate
     {
         Title = title;
         (this.above, this.fields, this.done) = (above, fields, done);
-        NavigationItem.LeftBarButtonItem = new(UIBarButtonSystemItem.Cancel, (_, _) => DismissViewController(true, null));
+        NavigationItem.LeftBarButtonItem = new(UIBarButtonSystemItem.Cancel, (_, _) => Leave());
         NavigationItem.RightBarButtonItem = new(ok, UIBarButtonItemStyle.Done, (_, _) => Finish());
     }
 
@@ -448,12 +458,36 @@ internal sealed class WriteScreen : UIViewController, IUITextViewDelegate
 
     private static UILabel Words(string text) => new() { Text = text.ReplaceLineEndings("\n"), Lines = 0, Font = UIFont.PreferredBody!, AdjustsFontForContentSizeCategory = true };
 
-    /// <summary>Holds each box to its length.</summary>
+    /// <summary>Holds each box to its length. Of a long paste, what fits is kept.</summary>
     [Export("textView:shouldChangeTextInRange:replacementText:")]
-    public bool ShouldChangeText(UITextView textView, NSRange range, string text) =>
-        (textView.Text ?? "").Length - range.Length + text.Length <= fields[boxes.IndexOf(textView)].Most;
+    public bool ShouldChangeText(UITextView textView, NSRange range, string text)
+    {
+        int most = fields[boxes.IndexOf(textView)].Most, room = most - ((textView.Text ?? "").Length - (int)range.Length);
+        if (text.Length <= room) return true;
+        // Never half of a letter that takes two places, such as an emoji.
+        if (room > 0 && char.IsHighSurrogate(text[room - 1])) room--;
+        if (room > 0 && textView.SelectedTextRange is { } place) textView.ReplaceText(place, text[..room]);
+        Voice.Say($"The rest does not fit. This holds {most} letters.");
+        Edited(textView);
+        return false;
+    }
 
-    public override bool AccessibilityPerformEscape() { DismissViewController(true, null); return true; }
+    /// <summary>What was written is not lost by a swipe.</summary>
+    [Export("textViewDidChange:")]
+    public void Edited(UITextView textView) => ModalInPresentation = Written;
+
+    internal bool Written => boxes.Index().Any(box => (box.Item.Text ?? "") != fields[box.Index].Now);
+
+    private void Leave()
+    {
+        if (!Written) { DismissViewController(true, null); return; }
+        var ask = UIAlertController.Create("Leave without saving?", "What you wrote here will be lost.", UIAlertControllerStyle.Alert);
+        ask.AddAction(UIAlertAction.Create("Keep writing", UIAlertActionStyle.Cancel, null));
+        ask.AddAction(UIAlertAction.Create("Leave", UIAlertActionStyle.Destructive, _ => DismissViewController(true, null)));
+        PresentViewController(ask, true, null);
+    }
+
+    public override bool AccessibilityPerformEscape() { Leave(); return true; }
 }
 
 /// <summary>Asks for a time of day.</summary>

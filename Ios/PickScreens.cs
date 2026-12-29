@@ -8,8 +8,10 @@ internal static class PickMenu
     /// <summary>A line with a pick, or a place where one is still missing.</summary>
     internal static Row Line(Screen screen, PickEntry entry, Place place)
     {
-        if (entry.Pick is not { } pick) return new("empty " + entry.Text.Split(':')[0] + entry.OnThisDay, entry.Text);
-        return new($"{entry.Date.DayNumber} {pick.Kind} {pick.Id} {entry.OnThisDay} {entry.Find?.Found.DayNumber}", entry.Text, RowKind.Pick, () => screen.Push(new PickScreen(screen.App, entry, place)))
+        // On Today, the line someone is waiting on is the one that fills in.
+        string line = entry.OnThisDay ? "On this day" : entry.Pick?.Kind.ToString() ?? entry.Text.Split(':')[0];
+        if (entry.Pick is not { } pick) return new(line, entry.Text);
+        return new(place == Place.Today ? line : $"{entry.Date.DayNumber} {pick.Kind} {pick.Id} {entry.OnThisDay} {entry.Find?.Found.DayNumber}", entry.Text, RowKind.Pick, () => screen.Push(new PickScreen(screen.App, entry, place)))
         {
             Actions = () => [.. For(screen, entry, place).Select(item => (item.Text, item.Run))]
         };
@@ -118,9 +120,12 @@ internal static class PickMenu
     private static void Remove(Screen screen, PickEntry entry) => screen.Box("Remove from Finds?", Name(entry.Pick!), "Remove", () =>
     {
         var library = screen.App.Library;
+        int at = screen is FindsScreen ? screen.Parts[^1].Rows.ToList().FindIndex(row => row.Key == Line(screen, entry, Place.Finds).Key) : -1;
         if (!screen.Save(() => library.SaveFinds(library.Finds.Where(find => find.Pick.Kind != entry.Pick!.Kind || find.Pick.Id != entry.Pick.Id)))) return;
         screen.Say(Removed);
         screen.Reload();
+        // Its line is gone, so VoiceOver goes to the one that took its place.
+        if (at >= 0) screen.Focus(screen.Parts.Count - 1, Math.Min(at, screen.Parts[^1].Rows.Count - 1));
     }, "Cancel");
 
     private static void Share(Screen screen, Pick pick) =>

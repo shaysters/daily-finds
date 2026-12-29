@@ -70,13 +70,14 @@ internal sealed class SettingsScreen(Services app, Tabs tabs) : Screen(app, "Set
 internal abstract class ChangeScreen(Services app, string title, string? hint = null) : SearchScreen(app, title, hint)
 {
     private bool waiting;
+    private UINavigationController? way;
 
     /// <summary>What cannot be saved now, or null.</summary>
     protected abstract string? Problem { get; }
     protected abstract bool Changed { get; }
     protected abstract void Store();
-    /// <summary>Someone who unticks everything on a page inside this one may still tick something on the first.</summary>
-    protected virtual bool Last => true;
+    /// <summary>False while a page is still open where the choice can be put right.</summary>
+    protected virtual bool Last(UINavigationController way) => !(way.ViewControllers ?? []).Contains(this);
 
     private void Keep() { if (Changed && Problem == null) Save(Store); }
 
@@ -84,6 +85,7 @@ internal abstract class ChangeScreen(Services app, string title, string? hint = 
     {
         if (!waiting) App.Left += Keep;
         waiting = true;
+        way = NavigationController;
     }
 
     public override void ViewWillDisappear(bool animated)
@@ -92,9 +94,13 @@ internal abstract class ChangeScreen(Services app, string title, string? hint = 
         if (waiting) App.Left -= Keep;
         waiting = false;
         Keep();
-        if (IsMovingFromParentViewController && Last && Changed && Problem is { } problem && NavigationController is { } way)
-            // The page is on its way out, so the one under it tells.
-            way.BeginInvokeOnMainThread(() => (way.TopViewController as Screen)?.Tell("This was not changed", problem + " Your last choice stays."));
+    }
+
+    public override void ViewDidDisappear(bool animated)
+    {
+        base.ViewDidDisappear(animated);
+        // This page is gone, so the one under it tells.
+        if (way is { } place && Last(place) && Changed && Problem is { } problem) (place.TopViewController as Screen)?.Tell("This was not changed", problem + " Your last choice stays.");
     }
 }
 
@@ -162,7 +168,7 @@ internal class ChoicesScreen(Services app, string page) : ChangeScreen(app, page
     {
         bool midnight = choices.NewDayAt == TimeOnly.MinValue;
         var when = Radios("When should new picks come?", [(true, "At midnight, your time"), (false, "At a time I choose")], midnight, value => choices with { NewDayAt = value ? TimeOnly.MinValue : time });
-        if (!midnight) when = when with { Rows = [.. when.Rows, new("time", "Time: " + time.ToString("t"), RowKind.Button, () => Show(new UINavigationController(new TimeScreen("Time", time, set => { time = set; Set(choices with { NewDayAt = set }); }))))] };
+        if (!midnight) when = when with { Rows = [.. when.Rows, new("time", "Time: " + time.ToString("t"), RowKind.Button, () => Show(new UINavigationController(new TimeScreen("Time", time, set => { if (set != TimeOnly.MinValue) time = set; Set(choices with { NewDayAt = set }); }))))] };
         return
         [
             new("Each day, give me", [.. Enum.GetValues<PickKind>().Select(kind => Flip($"{kind}", kind switch { PickKind.Song => "A song", PickKind.Artist => "An artist", _ => "An album" }, choices.Kinds.Contains(kind),
@@ -240,7 +246,7 @@ internal sealed class TickScreen : ChangeScreen
 
     protected override string? Problem => Model.Chosen.Any() ? null : $"Tick at least one {(genres ? "genre" : "country or region")}.";
     protected override bool Changed => ticks.Changed;
-    protected override bool Last => group == null;
+    protected override bool Last(UINavigationController way) => !(way.ViewControllers ?? []).OfType<TickScreen>().Any(screen => screen.ticks == ticks);
     protected override void Store()
     {
         var chosen = Model.All ? [] : Model.Chosen.ToImmutableHashSet();

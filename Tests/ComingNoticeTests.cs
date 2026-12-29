@@ -42,6 +42,14 @@ public sealed class ComingNoticeTests : IDisposable
     }
 
     [Fact]
+    public void AnArtistThatTurnedOutToBeAiIsNotNamed()
+    {
+        var library = Made(choices => choices with { Ai = AiChoice.LeaveOut });
+        library.SavePrepared(new("print", Sample.Day("2026-12-30", Sample.Pick(PickKind.Song, "s", "Blue Song", "Anna"), Sample.Pick(PickKind.Artist, "a", "Robo", "Robo") with { Ai = AiLevel.Artist })));
+        Assert.Equal("Song: Blue Song by Anna", DayNotice.Coming(library, Noon, "print")[0].Text);
+    }
+
+    [Fact]
     public void ADayThatWasSeenAlreadyIsNotNews()
     {
         var library = Made();
