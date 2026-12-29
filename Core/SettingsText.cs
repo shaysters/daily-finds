@@ -4,6 +4,7 @@ namespace DailyFinds;
 public static class SettingsText
 {
     public const string StartsNext = "Changes start with your next new picks. Today's picks stay as they are.";
+    public const string OnThisDay = "On this day: an old album that came out on the same &date";
     public const string AiNote = "Warnings come from community lists, MusicBrainz and Soul Over AI. They can be wrong, and some AI music has no warning.";
     public const string LyricsNote = "With an \"only\" choice, music with no label is left out. Labels come from Deezer and Apple and can be wrong.";
     public const string SurpriseNote = "On a surprise day, every pick comes from genres you did not choose. If every genre is ticked, there is nothing left to surprise you with.";

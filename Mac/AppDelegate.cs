@@ -19,6 +19,9 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
         UNUserNotificationCenter.Current.Delegate = this;
         Main = new(App, Applied);
         App.Done += Notice;
+        string? news = null;
+        Services.Try(() => news = WhatsNew.Take(App.Library, "Mac", Services.Version));
+        Main.Changes = news;
         if (!App.Library.HasChoices && !Setup()) { NSApplication.SharedApplication.Terminate(this); return; }
         // Opened by itself at login, it waits in the background.
         if (!AtLogin) Main.Open();

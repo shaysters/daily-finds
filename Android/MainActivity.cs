@@ -48,7 +48,10 @@ public sealed class MainActivity : Screen
         App.Keeper.Trouble += Trouble;
         App.Keeper.Done += Done;
         App.Days.DayFilled += Filled;
+        string? news = null;
+        Services.Try(() => news = WhatsNew.Take(App.Library, "Android", App.Version));
         if (App.Library.HasChoices) Open(); else Setup();
+        if (news != null) Tell(WhatsNew.Title, news);
         if (Saved is { } was && App.Library.HasChoices)
         {
             (search, kind) = (was.GetString("search") ?? "", was.GetInt("kind"));
@@ -402,6 +405,7 @@ public sealed class MainActivity : Screen
         column.AddView(Heading("About the app"));
         column.AddView(Button("How it works", () => TextActivity.Open(this, "How it works", Help)));
         column.AddView(Button("Check for updates", () => _ = LookForUpdate(true)));
+        column.AddView(Button(WhatsNew.Title, () => TextActivity.Open(this, WhatsNew.Title, WhatsNew.Now("Android", App.Version))));
         column.AddView(Button("About " + AppInfo.Name, () => TextActivity.Open(this, "About", AppInfo.AboutVersion(App.Version.ToString()))));
         column.AddView(Button(AppInfo.TipText, () => { if (Browse(AppInfo.Donate)) Write(AppInfo.DonateOpened); else Say("Nothing on this phone can open that link."); }));
     }
@@ -453,7 +457,7 @@ public sealed class MainActivity : Screen
         if (offered is not { } offer || !ticking || !HasWindowFocus) return;
         offered = null;
         told = offer.Version;
-        Box($"Version {offer.Version} is available", offer.Notes + "\n\nThe download opens in your browser. Open the file when it is done, and Android installs it over this version. Your finds and settings stay.")
+        Box($"Version {offer.Version} is available", WhatsNew.Plain(offer.Notes) + "\n\nThe download opens in your browser. Open the file when it is done, and Android installs it over this version. Your finds and settings stay.")
             .SetPositiveButton("Download", (_, _) => { if (!Browse(offer.Download)) Say("Nothing on this phone can open that link."); })!.SetNegativeButton("Later", (_, _) => { })!.Show();
     }
 

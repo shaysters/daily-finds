@@ -18,6 +18,7 @@ public sealed class PickLists(Library library)
         var rows = (day?.Wanted ?? library.Choices.Kinds).Order().Select(kind => day?.Picks.FirstOrDefault(pick => pick.Kind == kind) is { } pick
             ? new PickEntry(Row(pick), date, pick, Details: Details(pick))
             : new PickEntry($"{kind}: still looking", date, null, Details: "This row fills in by itself as soon as something is found.")).ToList();
+        if (day?.OnThisDay == null && (day?.OnThisDayOff == true || day?.OnThisDayDone != true && !library.Choices.OnThisDay)) return rows;
         rows.Add(day?.OnThisDay is { } old ? new(Row(old, "On this day"), date, old, true, Details: Details(old))
             : day?.OnThisDayDone == true ? new("On this day: no album found for this date", date, null, true)
             : new("On this day: still looking", date, null, true));

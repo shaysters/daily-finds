@@ -55,9 +55,10 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
                 string? trouble = missing.Length == 0 ? null : (await Make(day.Date, missing, c).ConfigureAwait(false)).Problem;
                 if (day.Date == Today) problem = trouble;
                 if (day.OnThisDayDone) continue;
-                var (album, done) = await picker.OnThisDay(Request(day.Date, [], day.Surprise), c).ConfigureAwait(false);
+                bool off = !library.Choices.OnThisDay;
+                var (album, done) = off ? (null, true) : await picker.OnThisDay(Request(day.Date, [], day.Surprise), c).ConfigureAwait(false);
                 if (!done) continue;
-                var filled = library.FillDay(day.Date, [], album, onThisDayDone: true);
+                var filled = library.FillDay(day.Date, [], album, onThisDayDone: true, onThisDayOff: off);
                 DayFilled?.Invoke(filled);
             }
             return problem;

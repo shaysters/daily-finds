@@ -70,6 +70,8 @@ jobs:
         run: |
           folder="$PWD/music"; mkdir -p "$folder"
           cp MacTests/Choices.json "$folder/"
+          # Or the box with what is new would wait for an answer.
+          echo '["99.0.0"]' > "$folder/Version.json"
           open --env DAILYFINDS_FOLDER="$folder" "pack/Daily Finds.app"
           for wait in $(seq 18); do sleep 5; [ "$(grep -o '"Kind"' "$folder/Days.json" 2>/dev/null | wc -l)" -ge 4 ] && break; done
           osascript MacTests/outside.applescript || echo "could not be read"

@@ -232,6 +232,16 @@ internal sealed partial class MainWindow
 
     // ---- New versions ----
 
+    /// <summary>What an update changed. It waits until the window is there, and is told once.</summary>
+    internal string? Changes { get; set; }
+
+    private void ShowNews()
+    {
+        if (Changes is not { } text || !started || !Visible) return;
+        Changes = null;
+        Tell(WhatsNew.Title, text);
+    }
+
     internal async Task CheckForUpdates(bool asked)
     {
         if (checking && asked) { Say("Already checking for updates."); return; }
@@ -253,7 +263,7 @@ internal sealed partial class MainWindow
             bool first = told == null && !offeredLater;
             told = offer.Version;
             if (!asked && !first) { Say($"Version {offer.Version} is available. Choose Check for Updates in the {UpdateMenu} menu."); return; }
-            if (Offer($"Version {offer.Version} is available", offer.Notes + $"\n\nThe download opens in your browser. {HowToUpdate} Your finds and settings are kept."))
+            if (Offer($"Version {offer.Version} is available", WhatsNew.Plain(offer.Notes) + $"\n\nThe download opens in your browser. {HowToUpdate} Your finds and settings are kept."))
                 Write(OpenAddress(offer.Download) ? "The download opened in your browser." : "Your browser could not be opened.");
         }
         catch (SourceException)
