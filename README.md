@@ -118,9 +118,21 @@ These are the keys on Windows and Linux. On a Mac, use Command in place of Ctrl.
 - **Countries:** every country gets turns. Many also have regions under them that you can tick on their own, such as Scotland or Catalonia. A country and its regions share one turn. Local artists, little known outside their area, are included unless you turn them off. You can also ask for only music in each country's own languages.
 - **Eras:** any decades from before 1950 to now.
 - **Music:** hidden gems, balanced, well known or radio hits, and explicit or non-explicit songs. AI artists come with a warning before the name, or you can leave them out.
-- **Platforms:** Spotify, Apple Music, YouTube, YouTube Music, Deezer, Tidal, Amazon Music, Qobuz, Bandcamp and SoundCloud.
+- **Platforms:** Spotify, Apple Music, YouTube, YouTube Music, Deezer, Tidal, Amazon Music, Qobuz, Bandcamp, SoundCloud, Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive. Some only work in certain countries or need an account.
+- **Free-to-use music:** leave it out, mix it in now and then, or hear only that.
 
 Changes start with your next new picks. Today's stay as they are.
+
+## Free-to-use music
+
+Turn this on in Settings, on the Music page. It comes from the [Internet Archive](https://archive.org), a non-profit library:
+
+- Music from small online labels that share it under a Creative Commons licence.
+- Records from over 100 years ago, which are out of copyright in the US. Other countries have their own rules.
+
+Play preview plays a whole song. The details say what each licence allows, going by its page. Many ask you to credit the artist, and some do not let you make money from it, so read them before you use a song in a video or podcast. **Open somewhere else** also leads to more free music in the same genre on Pixabay and Free Music Archive.
+
+This music has no country, popularity or explicit label. When it is mixed in, it stays out if you chose certain countries, only music in a country's own languages, only explicit or non-explicit songs, well-known music or radio hits.
 
 ## Closing the app
 

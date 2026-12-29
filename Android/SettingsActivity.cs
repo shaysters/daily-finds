@@ -62,6 +62,9 @@ public sealed class SettingsActivity : Screen
                 column.AddView(Heading("AI artists"));
                 column.AddView(Radios(SettingsText.Ai, choices.Ai, value => choices = choices with { Ai = value }));
                 column.AddView(Text(SettingsText.AiNote));
+                column.AddView(Heading(SettingsText.FreeTitle));
+                column.AddView(Radios(SettingsText.Free, choices.Free, value => choices = choices with { Free = value }));
+                column.AddView(Text(SettingsText.FreeNote));
                 break;
             case "Platforms": PlatformsPage(column); break;
             default: AppPage(column); break;

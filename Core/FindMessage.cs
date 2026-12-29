@@ -23,7 +23,8 @@ public static partial class FindMessage
             ["artistIds"] = new JsonArray([.. pick.ArtistIds.Take(10).Select(id => (JsonNode)id)]), ["mainArtist"] = pick.MainArtist, ["startWith"] = pick.StartWith,
             ["year"] = pick.Year, ["genre"] = pick.GenreId, ["country"] = pick.CountryCode, ["isrc"] = pick.Isrc,
             ["explicit"] = pick.Explicitness switch { Explicitness.Yes => true, Explicitness.No => false, _ => (bool?)null },
-            ["links"] = new JsonObject(pick.Links.Take(MaxLinks).Select(row => KeyValuePair.Create(row.Key, (JsonNode?)row.Value))), ["note"] = note, ["from"] = from
+            ["links"] = new JsonObject(pick.Links.Take(MaxLinks).Select(row => KeyValuePair.Create(row.Key, (JsonNode?)row.Value))), ["note"] = note, ["from"] = from,
+            ["free"] = pick.Free is { } free ? new JsonObject { ["item"] = free.Item, ["file"] = free.File, ["song"] = free.Song, ["licence"] = free.Licence } : null
         };
         foreach (string name in data.Where(row => row.Value is null or JsonArray { Count: 0 } or JsonObject { Count: 0 } || row.Value.ToString() == "").Select(row => row.Key).ToArray()) data.Remove(name);
         string code = Convert.ToBase64String(Encoding.UTF8.GetBytes(data.ToJsonString(Short))).TrimEnd('=');
@@ -66,7 +67,8 @@ public static partial class FindMessage
             return new(new(kind.Value, id, title, artist, [.. data.Rows("artistIds").Select(row => Clean(row.Str(), 100)).Where(row => row != "").Take(10)],
                 data.Int("year") is { } year and >= 1000 and <= 2100 ? year : null, genre?.Id ?? "", genre?.Name ?? "", null, from == "" ? "From a friend." : $"From {from}.",
                 Optional("isrc"), data.At("explicit")?.ToString() switch { "true" => Explicitness.Yes, "false" => Explicitness.No, _ => Explicitness.Unknown },
-                links, genre == null ? [] : [genre.Id], Optional("startWith"), Optional("mainArtist"), country?.Code, country?.Name), Field("note", MaxNote), from);
+                links, genre == null ? [] : [genre.Id], Optional("startWith"), Optional("mainArtist"), country?.Code, country?.Name,
+                Free: new FreeMusic(data.Str("free", "item") ?? "", data.Str("free", "file") ?? "", Clean(data.Str("free", "song"), MaxText), data.Str("free", "licence") ?? "").Checked()), Field("note", MaxNote), from);
         }
         catch (Exception error) when (error is InvalidOperationException or ArgumentException or FormatException or JsonException) { return null; }
     }

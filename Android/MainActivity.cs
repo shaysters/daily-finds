@@ -23,12 +23,16 @@ public sealed class MainActivity : Screen
     private TextView? count;
     private string search = "";
     private int kind, tab = -1;
-    private DateOnly shownDate, announced;
+    private DateOnly shownDate;
     private readonly List<(Button Button, Func<string> Text)> settings = [];
-    private bool wasMissing, ticking, damageTold;
-    private long tried, nextCheck;
-    private GitHubOffer? offered;
-    private Version? told;
+    private bool wasMissing, ticking;
+    private long tried;
+    // What was already told stays told when this screen is made again, as when the phone turns dark.
+    private static DateOnly announced;
+    private static bool damageTold;
+    private static long nextCheck;
+    private static GitHubOffer? offered;
+    private static Version? told;
     private (int Code, Android.Net.Uri Place)? exporting;
     // A message that came while the saved files were still being read.
     private bool arrived;
@@ -436,11 +440,11 @@ public sealed class MainActivity : Screen
             if (asked && !IsDestroyed) Say("GitHub could not be reached. Try again in a moment.");
             return;
         }
-        if (IsDestroyed || IsFinishing) return;
-        if (offer == null) { if (asked) Say($"You have the newest version, {App.Version}."); return; }
+        if (offer == null) { if (asked && !IsDestroyed) Say($"You have the newest version, {App.Version}."); return; }
         if (!asked && offer.Version == told) return;
+        // When this screen was made again meanwhile, the new one tells about it.
         offered = offer;
-        Offer();
+        if (!IsDestroyed && !IsFinishing) Offer();
     }
 
     /// <summary>Tells about a new version, but never on top of something else that is open.</summary>

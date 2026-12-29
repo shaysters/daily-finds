@@ -184,7 +184,7 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
         return JsonSerializer.Serialize(new
         {
             choices.Kinds, choices.AllGenres, Genres = choices.GenreIds.Order(StringComparer.Ordinal), Eras = choices.Eras.Order(), choices.Popularity, choices.Lyrics,
-            Surprise = choices.SurpriseOn.Order(), choices.AllCountries, Countries = choices.CountryCodes.Order(StringComparer.Ordinal), choices.LocalArtists, choices.NativeLanguage, choices.Ai, Blocks = library.Blocks
+            Surprise = choices.SurpriseOn.Order(), choices.AllCountries, Countries = choices.CountryCodes.Order(StringComparer.Ordinal), choices.LocalArtists, choices.NativeLanguage, choices.Ai, choices.Free, Blocks = library.Blocks
         });
     }
 }

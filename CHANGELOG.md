@@ -2,6 +2,8 @@
 
 ## 1.0.3 - not published yet
 
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.
 - With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
 - Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.
@@ -14,6 +16,8 @@
 
 ## Mac 0.9.2 - not published yet
 
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.
 - With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
 - Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.
@@ -28,6 +32,8 @@
 
 ## Linux 0.9.2 - not published yet
 
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.
 - With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
 - Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.
@@ -41,6 +47,8 @@
 
 ## Android 0.9.2 - not published yet
 
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.
 - With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
 - Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.

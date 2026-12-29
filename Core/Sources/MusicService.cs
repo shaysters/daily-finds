@@ -8,6 +8,7 @@ public sealed class MusicService(Http http, TimeProvider? time = null) : IMusicS
     private readonly Wiki wiki = new(http, time ?? TimeProvider.System);
     private readonly Deezer deezer = new(http);
     private readonly Itunes itunes = new(http);
+    private readonly Archive archive = new(http);
 
     public async Task<IReadOnlyList<Candidate>> ByGenre(string genre, int popularFrom, int popularTo, int count, CancellationToken c)
     {
@@ -58,6 +59,9 @@ public sealed class MusicService(Http http, TimeProvider? time = null) : IMusicS
     public Task<IReadOnlyList<AlbumOfDay>> OnThisDay(DateOnly date, CancellationToken c) => wiki.OnThisDay(date, c);
     public Task<string?> GenreText(string wikiTitle, CancellationToken c) => wiki.GenreText(wikiTitle, c);
     public Task<IReadOnlyList<Hit>> HitsOf(int year, CancellationToken c) => wiki.HitsOf(year, c);
+
+    public Task<IReadOnlyList<FreeRelease>> FreeReleases(FreeAsk ask, CancellationToken c) => archive.Releases(ask, c);
+    public Task<IReadOnlyList<FreeTrack>> FreeTracks(FreeRelease release, CancellationToken c) => archive.Tracks(release, c);
 
     public async Task<Candidate?> Identify(Hit hit, CancellationToken c)
     {

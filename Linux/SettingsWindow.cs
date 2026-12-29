@@ -47,7 +47,8 @@ internal sealed class SettingsWindow : IDisposable
         Page("Music", [
             Ui.Choice("How &well known", SettingsText.Popularities, choices.Popularity, value => Next = Next with { Popularity = value }, out _),
             Ui.Choice("&Lyrics", SettingsText.Lyrics, choices.Lyrics, value => Next = Next with { Lyrics = value }, out _), Ui.Note(SettingsText.LyricsNote),
-            Ui.Choice("&AI artists", SettingsText.Ai, choices.Ai, value => Next = Next with { Ai = value }, out _), Ui.Note(SettingsText.AiNote)]);
+            Ui.Choice("&AI artists", SettingsText.Ai, choices.Ai, value => Next = Next with { Ai = value }, out _), Ui.Note(SettingsText.AiNote),
+            Ui.Choice("&Free-to-use music", SettingsText.Free, choices.Free, value => Next = Next with { Free = value }, out _), Ui.Note(SettingsText.FreeNote)]);
         var open = Ui.Choice("The &Open command uses", [("", "")], "", _ => { }, out opening);
         opening.Changed += (_, _) => { if (!listing && opening.ActiveText is { } name) Next = Next with { DefaultPlatform = name }; };
         Page("Platforms", [Ui.Heading("Platforms I use"), .. Platforms.Names.Select(name => Ui.Check(name, choices.Platforms.Contains(name), on =>

@@ -11,6 +11,10 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
 {
     private const int MostGenres = 12, MostCountries = 8, EnoughCountries = 3, CountryRestDays = 7, MostGenreNames = 30, MostHits = 25, MostAlbumChecks = 5, MostLabels = 15, MostAiChecks = 3, ArtistRestDays = 90;
 
+    private const int MostFreeSearches = 6, FreeGenres = 12, MostFreeReleases = 4, FreeOneIn = 4, FewestSongs = 4;
+    /// <summary>What the numbers of free music start with. No music database knows them.</summary>
+    internal const string FreeId = "archive:";
+
     private enum Miss { Nothing, Era, Lyrics }
 
     public const string CannotReach = $"The music services could not be reached. {AppInfo.Name} will try again.";
@@ -25,8 +29,14 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
             foreach (var kind in ask.Kinds)
             {
                 search.Start();
-                var pick = ask.Choices.Popularity == Popularity.RadioHits && !ask.Surprise
-                    ? await FromCharts(search, kind, c).ConfigureAwait(false) : await FromAnywhere(search, kind, c).ConfigureAwait(false);
+                if (ask.Choices.Free == FreeChoice.Only)
+                {
+                    if (await FromFree(search, kind, c).ConfigureAwait(false) is { } free) search.Found.Add(free);
+                    else problem ??= search.FreeProblem;
+                    continue;
+                }
+                var pick = await MixedIn(search, kind, c).ConfigureAwait(false) ?? (ask.Choices.Popularity == Popularity.RadioHits && !ask.Surprise
+                    ? await FromCharts(search, kind, c).ConfigureAwait(false) : await FromAnywhere(search, kind, c).ConfigureAwait(false));
                 if (pick != null) search.Found.Add(pick);
                 else problem ??= search.Problem;
             }
@@ -34,6 +44,69 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         catch (SourceException) { problem = CannotReach; }
         return new(search.Found, problem);
     }
+
+    /// <summary>Free music now and then, but not where it would go against a choice it knows nothing about.</summary>
+    private async Task<Pick?> MixedIn(Search search, PickKind kind, CancellationToken c)
+    {
+        var choices = search.Ask.Choices;
+        if (choices.Free != FreeChoice.MixIn || !choices.AllCountries || choices.NativeLanguage || choices.Lyrics != LyricsChoice.Any
+            || choices.Popularity is Popularity.WellKnown or Popularity.RadioHits || random.Next(FreeOneIn) != 0) return null;
+        try { return await FromFree(search, kind, c).ConfigureAwait(false); }
+        catch (SourceException) { return null; }
+        finally { search.Start(); }
+    }
+
+    private async Task<Pick?> FromFree(Search search, PickKind kind, CancellationToken c)
+    {
+        var choices = search.Ask.Choices;
+        if (choices.Lyrics != LyricsChoice.Any) return null;
+        var used = search.Today.Select(pick => pick.GenreId).ToHashSet();
+        var able = catalogue.All.Where(search.Allowed).ToArray();
+        random.Shuffle(able);
+        // Each pick gets its own genre, unless too few are chosen for that. Better known genres come first, since most of the small ones have nothing here.
+        able = [.. able.OrderBy(genre => used.Contains(genre.Id)).ThenByDescending(genre => Math.Pow(random.NextDouble(), 1 / Weight(genre)))];
+        foreach (var some in able.Chunk(FreeGenres).Take(MostFreeSearches))
+        {
+            var found = await music.FreeReleases(new(kind, [.. some.Select(genre => genre.Name)], choices.AllEras ? null : [.. choices.Eras.Order()], search.Ask.Date.Year, random.NextDouble()), c).ConfigureAwait(false);
+            // A genre first, then a release in it, or the biggest genre would win nearly every time.
+            var byGenre = found.Select(release => (Release: release, Genre: release.Tags.Select(catalogue.Find).OfType<Genre>().Distinct().OrderBy(_ => random.Next()).FirstOrDefault(some.Contains)))
+                .Where(row => row.Genre != null).GroupBy(row => row.Genre!).OrderBy(group => used.Contains(group.Key.Id)).ThenBy(_ => random.Next())
+                .SelectMany(group => group.OrderBy(_ => random.Next()).Take(2)).Take(MostFreeReleases);
+            foreach (var (release, genre) in byGenre)
+                if (await FreePick(search, kind, release, genre!, c).ConfigureAwait(false) is { } pick) return pick;
+        }
+        return null;
+    }
+
+    private async Task<Pick?> FreePick(Search search, PickKind kind, FreeRelease release, Genre genre, CancellationToken c)
+    {
+        if (!search.EraFits(release.Year)) return null;
+        var ai = release.Year is { } made && AiMusic.TooOld(PickKind.Song, made) ? AiLevel.None : AiMusic.Tagged(release.Tags);
+        if (ai != AiLevel.None && search.Ask.Choices.Ai == AiChoice.LeaveOut) return null;
+        if (search.ArtistResting([Number(Names.Key(release.Artist))])) return null;
+        var tracks = await music.FreeTracks(release, c).ConfigureAwait(false);
+        if (tracks.Count < (kind == PickKind.Album ? FewestSongs : 1)) return null;
+        // An album is heard from its start.
+        var track = tracks[kind == PickKind.Album ? 0 : random.Next(tracks.Count)];
+        string artist = kind == PickKind.Song ? track.Artist : release.Artist, artistId = Number(Names.Key(artist));
+        // The song to start with should be the artist's own.
+        if (kind == PickKind.Artist && Names.Key(track.Artist) != Names.Key(artist)) return null;
+        var (id, title) = kind switch
+        {
+            PickKind.Song => (Number(release.Item + "/" + track.File), track.Title),
+            PickKind.Album => (Number(release.Item), release.Title),
+            _ => (artistId, artist)
+        };
+        string[] tags = [.. release.Tags.Select(tag => catalogue.Find(tag)?.Id).Append(genre.Id).OfType<string>().Distinct()];
+        string name = NameOf(kind, title, artist);
+        if (search.Known(kind, id, name) || search.ArtistResting([artistId]) || search.Rules.Blocked(kind, id, name, [artistId], tags)) return null;
+        var free = new FreeMusic(release.Item, track.File, track.Title, release.Licence);
+        return new(kind, id, title, artist, [artistId], kind == PickKind.Artist ? null : release.Year, genre.Id, genre.Name, await GenreText(genre, c).ConfigureAwait(false),
+            search.Ask.Surprise ? $"A surprise day: {genre.Name} is not one of your chosen genres." : "", null, Explicitness.Unknown,
+            new Dictionary<string, string> { [FreeMusic.Site] = free.Page }, tags, kind == PickKind.Artist ? track.Title : null, Ai: ai, Free: free);
+    }
+
+    private static string Number(string text) => FreeId + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..32];
 
     /// <summary>Half the picks start from a country, so none is drowned out by the biggest ones. The others start from a genre.</summary>
     private async Task<Pick?> FromAnywhere(Search search, PickKind kind, CancellationToken c)
@@ -360,6 +433,9 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         internal bool ArtistResting(IReadOnlyList<string> artists) => Found.Any(pick => pick.ArtistIds.Any(artists.Contains)) || ask.History.Any(day =>
             day.Picks.SelectMany(pick => pick.ArtistIds).Any(id => artists.Contains(id) && Math.Abs(day.Date.DayNumber - ask.Date.DayNumber) <= ArtistRestDays));
 
+        internal string FreeProblem => ask.Choices.Lyrics != LyricsChoice.Any
+            ? "Free music has no label for explicit lyrics. To hear it, choose any songs under Lyrics in Settings, or do not choose only free music."
+            : "No new free music fit your genre and era choices this time. The app will keep trying. Choosing more of them in Settings will help.";
         internal string Problem => AlbumsBusy ? Busy :
             Misses[Miss.Era] > 0 && Misses[Miss.Era] >= Misses[Miss.Lyrics] ? "Nothing new fit the eras you chose. Choosing more eras in Settings will help." :
             Misses[Miss.Lyrics] > 0 ? "Nothing new fit your lyrics choice, because most of what was found had no matching label." :

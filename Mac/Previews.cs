@@ -5,7 +5,7 @@ namespace DailyFinds;
 /// <summary>Plays one short preview at a time.</summary>
 internal sealed class Previews(PreviewFinder finder)
 {
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 20 * 1024 * 1024 };
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(3), MaxResponseContentBufferSize = 20 * 1024 * 1024 };
     private AVAudioPlayer? player;
     private CancellationTokenSource? finding;
 
