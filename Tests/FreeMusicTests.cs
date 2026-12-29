@@ -109,7 +109,6 @@ public sealed class FreeMusicTests
     [Theory]
     [InlineData("by/4.0", "credit the artist", "make money")]
     [InlineData("zero", "anyone may use it", "make money")]
-    [InlineData("old", "Other countries", "credit")]
     public void TheLicenceIsInPlainWords(string licence, string says, string not)
     {
         string text = ShareText.Details(Sample.Pick() with { Free = new("a", "b.mp3", "B", licence) });
@@ -124,7 +123,48 @@ public sealed class FreeMusicTests
         string text = FreeMusic.Words("by-nc-nd/3.0");
         Assert.Contains("credit the artist", text);
         Assert.Contains("make money", text);
-        Assert.Contains("change", text);
+        Assert.Contains("do not change it or put it in a video", text);
+        Assert.Contains("a video with it", FreeMusic.Words("by-sa/4.0"));
+        Assert.DoesNotContain("video", FreeMusic.Words("by-nc/4.0"));
+        Assert.Equal("", FreeMusic.Words("old"));
+    }
+
+    // The years of old records on the Archive are often wrong, so age alone never makes one free.
+    [Fact]
+    public async Task ABlockedOrRecentArtistIsKnownByNameToo()
+    {
+        var block = new Block(BlockTarget.Artist, "b539e453-c4fe-47e3-8a07-8517eac74429", "ANA");
+        async Task<PickResult> With(FakeMusic music, Choices choices, PickKind kind, Block[] blocks, params DayPicks[] days) =>
+            await new Picker(music, Genres, new Random(1)).Pick(new(new(2026, 12, 28), [kind], choices, blocks, days, false), default);
+        foreach (var kind in Enum.GetValues<PickKind>())
+        {
+            Assert.Empty((await With(Music(), Only, kind, [block])).Picks);
+            Assert.Empty((await With(Music(), Only, kind, [], Yesterday(Sample.Pick(PickKind.Artist, title: "Ana", artist: "Ana")))).Picks);
+        }
+        // And the other way round.
+        var free = Assert.Single((await Pick(Music(), Only, PickKind.Artist)).Picks);
+        var ordinary = new FakeMusic { Genre = (_, _, _) => [FakeMusic.Item(artists: [new("some-id", "Ana", null)])] };
+        Assert.Single((await With(ordinary, Choices.Default, PickKind.Song, [])).Picks);
+        Assert.Empty((await With(ordinary, Choices.Default, PickKind.Song, [new(BlockTarget.Artist, free.ArtistIds[0], "Ana")])).Picks);
+        Assert.Empty((await With(ordinary, Choices.Default, PickKind.Song, [], Yesterday(free))).Picks);
+        // Two ordinary artists who share a name are still two artists.
+        Assert.Single((await With(ordinary, Choices.Default, PickKind.Song, [block])).Picks);
+
+        static DayPicks Yesterday(Pick pick) => new(new(2026, 12, 27), false, [pick.Kind], [pick], null, true);
+    }
+
+    [Fact]
+    public async Task AWholeSongWithoutALabelKeepsToTheLyricsChoice()
+    {
+        var pick = Sample.Pick() with { Free = new("abc", "a.mp3", "S", "by/4.0") };
+        Assert.Null(await new PreviewFinder(new Http(new FakeWeb())).Find(pick, LyricsChoice.NonExplicitOnly, default));
+    }
+
+    [Fact]
+    public async Task AnAlbumIsByItsArtist()
+    {
+        FreeTrack[] mixed = [new("1.mp3", "One", "A"), new("2.mp3", "Two", "B"), new("3.mp3", "Three", "C"), new("4.mp3", "Four", "Ana"), new("5.mp3", "Five", "D")];
+        Assert.Empty((await Pick(Music(tracks: mixed), Only, PickKind.Album)).Picks);
     }
 
     [Fact]
@@ -138,28 +178,32 @@ public sealed class FreeMusicTests
             {"identifier":"pod","title":"Dub Podcast 8","creator":"Jumble","subject":["dub"],"licenseurl":"http://creativecommons.org/licenses/by/3.0/"},
             {"identifier":"../evil","title":"X","creator":"Y","subject":["dub"],"licenseurl":"http://creativecommons.org/licenses/by/3.0/"},
             {"identifier":"78_you","title":"YOU'RE MINE","creator":["MERRY MELODY MEN","YOUNG"],"year":"1921","subject":["78rpm","Fox Trot"]},
-            {"identifier":"78_new","title":"NEW","creator":["SOMEONE"],"year":1948,"subject":["78rpm"]}]}}
+            {"identifier":"78_new","title":"NEW","creator":["SOMEONE"],"year":1948,"subject":["78rpm"]},
+            {"identifier":"wrong","title":"Chants","creator":"Someone","year":1913,"subject":["dub"],"licenseurl":"http://creativecommons.org/licenses/by/3.0/"},
+            {"identifier":"p050","title":"(P050) Various - Go 50th","creator":"4ZZZ, Sascha","subject":["dub"],"licenseurl":"http://creativecommons.org/licenses/by/3.0/"}]}}
             """;
         var web = new FakeWeb().Text("advancedsearch", rows);
-        var found = await new Archive(new Http(web, new FastClock())).Releases(new(PickKind.Song, ["dub", "fox trot"], null, 2026, 0.5), default);
-        Assert.Equal(["gv-361", "78_you"], found.Select(row => row.Item));
+        var found = await new Archive(new Http(web, new FastClock())).Releases(new(PickKind.Song, ["dub", "fox trot"], null, 0.5), default);
+        Assert.Equal(["gv-361", "wrong"], found.Select(row => row.Item));
         Assert.Equal(("Tears", "Astral", 2015, "by-nc/3.0"), (found[0].Title, found[0].Artist, found[0].Year, found[0].Licence));
         Assert.Equal(["dub", "ambient", "drone"], found[0].Tags);
-        Assert.Equal(("You're Mine", "Merry Melody Men", 1921, FreeMusic.Old), (found[1].Title, found[1].Artist, found[1].Year, found[1].Licence));
-        // Published by 1924 is out of copyright in the US for certain in 2026, also when the year on the page is one off.
-        Assert.Contains("[1890 TO 1924]", Uri.UnescapeDataString(web.Asked[0]));
+        Assert.Null(found[1].Year);
+        Assert.DoesNotContain("georgeblood", web.Asked[0]);
     }
 
     [Fact]
     public async Task ALongListIsNotAlwaysReadFromTheTop()
     {
         var web = new FakeWeb().Text("advancedsearch", """{"response":{"numFound":5000,"docs":[]}}""");
-        await new Archive(new Http(web, new FastClock())).Releases(new(PickKind.Song, ["dub"], [1990, 0], 2026, 0.5), default);
+        await new Archive(new Http(web, new FastClock())).Releases(new(PickKind.Song, ["dub"], [1990, 0], 0.5), default);
         Assert.Equal(2, web.Asked.Count);
         Assert.Contains("page=51", web.Asked[1]);
         string asked = Uri.UnescapeDataString(web.Asked[1]);
         Assert.Contains("[1990 TO 1999]", asked);
-        Assert.Contains("[1000 TO 1949]", asked);
+        Assert.DoesNotContain("1949", asked);
+        var none = new FakeWeb();
+        Assert.Empty(await new Archive(new Http(none, new FastClock())).Releases(new(PickKind.Song, ["dub"], [0], 0.5), default));
+        Assert.Empty(none.Asked);
     }
 
     [Fact]
@@ -170,13 +214,13 @@ public sealed class FreeMusicTests
             {"name":"01-one_64kb.mp3","title":"One","track":"1","length":"200","size":"1600000","format":"64Kbps MP3"},
             {"name":"01-one.mp3","title":"01 - One","track":"1","length":"03:20","size":"6400000","format":"VBR MP3","creator":"Guest"},
             {"name":"02 - Vértigo.mp3","length":"250.38","size":"6400000","format":"VBR MP3"},
-            {"name":"03.mp3","title":"Two hours","length":"7145","size":"6400000","format":"VBR MP3"},
+            {"name":"03.mp3","title":"Ana - 07 - Two hours","length":"714","size":"6400000","format":"VBR MP3"},
             {"name":"04.mp3","title":"Big","length":"300","size":"99000000","format":"VBR MP3"},
             {"name":"05.mp3","title":"Tiny","length":"8","size":"99000","format":"VBR MP3"},
             {"name":"cover.jpg","size":"5"}]}
             """);
         var tracks = await new Archive(new Http(web, new FastClock())).Tracks(Release, default);
-        Assert.Equal([new("01-one.mp3", "One", "Guest"), new("02 - Vértigo.mp3", "Vértigo", "Ana")], tracks);
+        Assert.Equal([new("01-one.mp3", "One", "Guest"), new("02 - Vértigo.mp3", "Vértigo", "Ana"), new("03.mp3", "Two hours", "Ana")], tracks);
         var locked = new FakeWeb().Text("metadata/", """{"metadata":{"access-restricted-item":"true"},"files":[{"name":"1.mp3","title":"One","length":"200","size":"1"}]}""");
         Assert.Empty(await new Archive(new Http(locked, new FastClock())).Tracks(Release, default));
     }

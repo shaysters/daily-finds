@@ -23,7 +23,7 @@ The first lines are for people. The last line is for the app:
 | `isrc` | The song's ISRC. |
 | `explicit` | `true` or `false`. Left out when unknown. |
 | `links` | At most three, by platform name. |
-| `free` | For free-to-use music on the Internet Archive: `item`, `file`, `song` and `licence`, such as `by-nc/4.0`, `zero`, `mark` or `old`. Leave it out unless every part is valid. |
+| `free` | For free-to-use music on the Internet Archive: `item`, `file`, `song` and `licence`, such as `by-nc/4.0`, `zero` or `mark`. Leave it out unless every part is valid. |
 | `note`, `from` | At most 300 and 40 characters. |
 
 Fields without a value are left out, and unknown fields are ignored. A change that older versions cannot read needs a new number after `MusicFind`.
