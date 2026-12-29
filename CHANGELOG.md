@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.3 - not published yet
+## 1.0.3 - 2026-12-28
 
 - Setup and Settings now ask, on the Picks page, whether you want "On this day".
 - After an update, the app shows what changed. You can read it again in the Help menu.
@@ -16,7 +16,7 @@
 - "Start with Windows" follows the app when you move its folder, and can be turned off afterwards.
 - Saving waits a moment when another program, such as a virus scanner, is holding the file.
 
-## Mac 0.9.2 - not published yet
+## Mac 0.9.2 - 2026-12-28
 
 - Setup and Settings now ask, on the Picks page, whether you want "On this day".
 - After an update, the app shows what changed. You can read it again in the Help menu.
@@ -34,7 +34,7 @@
 - News that comes while another app is in front, such as new picks being ready, is said when you come back.
 - If you remove Daily Finds from the login items in System Settings, it stays removed.
 
-## Linux 0.9.2 - not published yet
+## Linux 0.9.2 - 2026-12-28
 
 - Setup and Settings now ask, on the Picks page, whether you want "On this day".
 - After an update, the app shows what changed. You can read it again in the Help menu.
@@ -51,7 +51,7 @@
 - Check for Updates answers when a check is already running.
 - A second copy can no longer open and save over your finds on systems without a message bus.
 
-## Android 0.9.2 - not published yet
+## Android 0.9.2 - 2026-12-28
 
 - Setup and Settings now ask, on the Picks page, whether you want "On this day".
 - After an update, the app shows what changed. You can read it again in Settings, under "What's new".

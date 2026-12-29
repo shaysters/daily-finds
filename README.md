@@ -6,12 +6,12 @@ It is made to be used with a screen reader, and on a computer with only the keyb
 
 ## Download
 
-- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Windows-x64-1.0.2.zip) (version 1.0.2)
-- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Mac-0.9.1.zip) (version 0.9.1)
-- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-x64-0.9.1.deb) (version 0.9.1)
-- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-x64-0.9.1.tar.gz) (version 0.9.1)
-- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-arm64-0.9.1.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-arm64-0.9.1.tar.gz) (version 0.9.1)
-- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Android-0.9.1.apk) (version 0.9.1)
+- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Windows-x64-1.0.3.zip) (version 1.0.3)
+- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Mac-0.9.2.zip) (version 0.9.2)
+- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-x64-0.9.2.deb) (version 0.9.2)
+- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-x64-0.9.2.tar.gz) (version 0.9.2)
+- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-arm64-0.9.2.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-arm64-0.9.2.tar.gz) (version 0.9.2)
+- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Android-0.9.2.apk) (version 0.9.2)
 
 How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).
 
@@ -57,7 +57,7 @@ There are two kinds of file. Choose the one with `x64` in its name for most comp
 
 **On Ubuntu, Debian, Linux Mint and their relatives:** download the file ending in `.deb` and open it with your software installer. Or, in a terminal, in the folder with the file:
 
-    sudo apt install ./DailyFinds-Linux-x64-0.9.1.deb
+    sudo apt install ./DailyFinds-Linux-x64-0.9.2.deb
 
 **On other systems, such as Fedora or Arch:** download the file ending in `.tar.gz` and extract it. In a terminal, in the extracted folder:
 
