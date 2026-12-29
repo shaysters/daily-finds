@@ -7,6 +7,8 @@
     <RootNamespace>DailyFinds</RootNamespace>
     <ApplicationId>io.github.shaysters.dailyfinds.tests</ApplicationId>
     <ApplicationTitle>Tests</ApplicationTitle>
+    <!-- One plain window is enough here. The app itself uses the newer way. -->
+    <NoWarn>$(NoWarn);CA1422</NoWarn>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>

@@ -31,9 +31,10 @@ jobs:
         timeout-minutes: 20
         run: |
           # The usual signing asks Apple for the time for each file, and that stalls here. A pretend device does not need it.
+          # The tests first, because they are quick and show a mistake early.
+          dotnet build IosTests -c Release -r iossimulator-arm64 -o out/tests -p:EnableCodeSigning=false
           # The app is made as small as for a real iPhone, so what is left out there is missed here too.
           dotnet build Ios -c Release -r iossimulator-arm64 -o out/app -p:EnableCodeSigning=false -p:MtouchLink=SdkOnly
-          dotnet build IosTests -c Release -r iossimulator-arm64 -o out/tests -p:EnableCodeSigning=false
           for app in out/app/*.app out/tests/*.app; do
             find "$app" -name "*.dylib" -exec codesign --force --sign - --timestamp=none {} +
             codesign --force --sign - --timestamp=none "$app"
