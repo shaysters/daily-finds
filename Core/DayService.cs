@@ -142,7 +142,7 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
 
         // The answer about AI can come after the pick was prepared.
         bool StillNew(Pick pick) => !(library.Choices.Ai == AiChoice.LeaveOut && AiMusic.Of(pick, library) != AiLevel.None) && !library.Days.Any(old => old.Picks.Any(seen => seen.Kind == pick.Kind && seen.Id == pick.Id ||
-            Math.Abs(old.Date.DayNumber - today.DayNumber) <= ArtistRestDays && seen.ArtistIds.Any(pick.ArtistIds.Contains)));
+            Math.Abs(old.Date.DayNumber - today.DayNumber) <= ArtistRestDays && FreeMusic.SameArtist(pick.ArtistIds, pick.MainArtist ?? pick.ArtistName, seen)));
     }
 
     /// <summary>Finds and stores picks one at a time, so whatever was found stays if the connection drops.</summary>

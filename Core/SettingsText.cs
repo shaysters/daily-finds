@@ -21,7 +21,7 @@ public static class SettingsText
     public static IReadOnlyList<(AiChoice Value, string Text)> Ai { get; } =
         [(AiChoice.Warn, "&Include them, with a warning before the name"), (AiChoice.LeaveOut, "&Leave them out, also when it is not certain")];
     public const string FreeTitle = "Free-to-use music";
-    public const string FreeNote = "Free music comes from the Internet Archive, and you can play whole songs in the app. It has no country, popularity or explicit label, so those choices cannot count for it. Its AI warnings come only from what the uploader wrote. \"On this day\" stays as it is.";
+    public const string FreeNote = "Free music comes from the Internet Archive, and you can play whole songs in the app. Its country, popularity and lyrics are not known. So mixed in, it only comes with every country, any language, any songs, and balanced or hidden gems. Only free music needs any songs under Lyrics, and does not follow your country and popularity choices. Its AI warnings come only from what the uploader wrote. \"On this day\" stays as it is.";
     public static IReadOnlyList<(FreeChoice Value, string Text)> Free { get; } =
         [(FreeChoice.LeaveOut, "Leave it ou&t"), (FreeChoice.MixIn, "Mi&x it in now and then"), (FreeChoice.Only, "Only &free music")];
     public const string ClosingTitle = "When I close the window, with the notification on";

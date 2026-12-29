@@ -14,7 +14,7 @@ public sealed class PreviewFinder(Http http, ArtistGuide? guide = null)
     /// <exception cref="SourceException">Nothing was found, and a service that might have it could not be reached.</exception>
     public async Task<PreviewHit?> Find(Pick pick, LyricsChoice lyrics, CancellationToken c)
     {
-        if (pick.Free is { } free) return new(free.Audio, free.Song + ", the whole song", pick.ArtistName);
+        if (pick.Free is { } free) return !Picker.LyricsFit(lyrics, pick.Explicitness) ? null : new(free.Audio, free.Song + ", the whole song", pick.ArtistName);
         SourceException? problem = null;
         try { if (await FromDeezer(pick, lyrics, c).ConfigureAwait(false) is { } hit) return hit; }
         catch (SourceException error) { problem = error; }

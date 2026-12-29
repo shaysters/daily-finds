@@ -12,8 +12,6 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
     private const int MostGenres = 12, MostCountries = 8, EnoughCountries = 3, CountryRestDays = 7, MostGenreNames = 30, MostHits = 25, MostAlbumChecks = 5, MostLabels = 15, MostAiChecks = 3, ArtistRestDays = 90;
 
     private const int MostFreeSearches = 6, FreeGenres = 12, MostFreeReleases = 4, FreeOneIn = 4, FewestSongs = 4;
-    /// <summary>What the numbers of free music start with. No music database knows them.</summary>
-    internal const string FreeId = "archive:";
 
     private enum Miss { Nothing, Era, Lyrics }
 
@@ -67,7 +65,7 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         able = [.. able.OrderBy(genre => used.Contains(genre.Id)).ThenByDescending(genre => Math.Pow(random.NextDouble(), 1 / Weight(genre)))];
         foreach (var some in able.Chunk(FreeGenres).Take(MostFreeSearches))
         {
-            var found = await music.FreeReleases(new(kind, [.. some.Select(genre => genre.Name)], choices.AllEras ? null : [.. choices.Eras.Order()], search.Ask.Date.Year, random.NextDouble()), c).ConfigureAwait(false);
+            var found = await music.FreeReleases(new(kind, [.. some.Select(genre => genre.Name)], choices.AllEras ? null : [.. choices.Eras.Order()], random.NextDouble()), c).ConfigureAwait(false);
             // A genre first, then a release in it, or the biggest genre would win nearly every time.
             var byGenre = found.Select(release => (Release: release, Genre: release.Tags.Select(catalogue.Find).OfType<Genre>().Distinct().OrderBy(_ => random.Next()).FirstOrDefault(some.Contains)))
                 .Where(row => row.Genre != null).GroupBy(row => row.Genre!).OrderBy(group => used.Contains(group.Key.Id)).ThenBy(_ => random.Next())
@@ -83,30 +81,30 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         if (!search.EraFits(release.Year)) return null;
         var ai = release.Year is { } made && AiMusic.TooOld(PickKind.Song, made) ? AiLevel.None : AiMusic.Tagged(release.Tags);
         if (ai != AiLevel.None && search.Ask.Choices.Ai == AiChoice.LeaveOut) return null;
-        if (search.ArtistResting([Number(Names.Key(release.Artist))])) return null;
+        if (search.ArtistResting([FreeMusic.Artist(release.Artist)], null)) return null;
         var tracks = await music.FreeTracks(release, c).ConfigureAwait(false);
         if (tracks.Count < (kind == PickKind.Album ? FewestSongs : 1)) return null;
+        // Many are really collections, or a radio show under its own name.
+        if (kind == PickKind.Album && tracks.Count(track => Names.Key(track.Artist) == Names.Key(release.Artist)) * 2 < tracks.Count) return null;
         // An album is heard from its start.
         var track = tracks[kind == PickKind.Album ? 0 : random.Next(tracks.Count)];
-        string artist = kind == PickKind.Song ? track.Artist : release.Artist, artistId = Number(Names.Key(artist));
+        string artist = kind == PickKind.Song ? track.Artist : release.Artist, artistId = FreeMusic.Artist(artist);
         // The song to start with should be the artist's own.
         if (kind == PickKind.Artist && Names.Key(track.Artist) != Names.Key(artist)) return null;
         var (id, title) = kind switch
         {
-            PickKind.Song => (Number(release.Item + "/" + track.File), track.Title),
-            PickKind.Album => (Number(release.Item), release.Title),
+            PickKind.Song => (FreeMusic.Number(release.Item + "/" + track.File), track.Title),
+            PickKind.Album => (FreeMusic.Number(release.Item), release.Title),
             _ => (artistId, artist)
         };
         string[] tags = [.. release.Tags.Select(tag => catalogue.Find(tag)?.Id).Append(genre.Id).OfType<string>().Distinct()];
         string name = NameOf(kind, title, artist);
-        if (search.Known(kind, id, name) || search.ArtistResting([artistId]) || search.Rules.Blocked(kind, id, name, [artistId], tags)) return null;
+        if (search.Known(kind, id, name) || search.ArtistResting([artistId], null) || search.Rules.Blocked(kind, id, name, [artistId], tags)) return null;
         var free = new FreeMusic(release.Item, track.File, track.Title, release.Licence);
         return new(kind, id, title, artist, [artistId], kind == PickKind.Artist ? null : release.Year, genre.Id, genre.Name, await GenreText(genre, c).ConfigureAwait(false),
             search.Ask.Surprise ? $"A surprise day: {genre.Name} is not one of your chosen genres." : "", null, Explicitness.Unknown,
             new Dictionary<string, string> { [FreeMusic.Site] = free.Page }, tags, kind == PickKind.Artist ? track.Title : null, Ai: ai, Free: free);
     }
-
-    private static string Number(string text) => FreeId + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..32];
 
     /// <summary>Half the picks start from a country, so none is drowned out by the biggest ones. The others start from a genre.</summary>
     private async Task<Pick?> FromAnywhere(Search search, PickKind kind, CancellationToken c)
@@ -253,7 +251,7 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         foreach (var item in found)
         {
             // Known from the start, so no request is spent on them.
-            if (search.ArtistResting([item.Artists[0].Id])) continue;
+            if (search.ArtistResting([item.Artists[0].Id], item.Artists[0].Name)) continue;
             var facts = new AlbumFacts(AlbumCheck.Good);
             if (kind == PickKind.Album)
             {
@@ -275,7 +273,7 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
             string[] artistIds = [.. people.Select(person => person.Id)];
             string[] tags = [.. item.Tags.Concat(facts.Tags ?? []).Select(tag => catalogue.Find(tag)?.Id).Append(genre?.Id).OfType<string>().Distinct()];
             string name = NameOf(kind, title, artist);
-            if (search.Known(kind, id, name) || search.ArtistResting(artistIds) || search.Rules.Blocked(kind, id, name, artistIds, tags)) continue;
+            if (search.Known(kind, id, name) || search.ArtistResting(artistIds, people.FirstOrDefault()?.Name) || search.Rules.Blocked(kind, id, name, artistIds, tags, people.FirstOrDefault()?.Name)) continue;
             if (++labels > MostLabels) return null;
             // An artist has no label, so the song that led to them stands in.
             var details = await music.Details(kind == PickKind.Album ? kind : PickKind.Song, kind == PickKind.Album ? title : item.Song,
@@ -309,7 +307,7 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
                 Genre[] genres = [.. (facts.Tags ?? []).Select(catalogue.Find).OfType<Genre>().Distinct()];
                 string[] artistIds = [.. (facts.Artists ?? []).Select(artist => artist.Id)], tags = [.. genres.Select(genre => genre.Id)];
                 string name = NameOf(PickKind.Album, facts.Title, facts.ArtistName);
-                if (search.Known(PickKind.Album, album.AlbumId, name) || search.Rules.Blocked(PickKind.Album, album.AlbumId, name, artistIds, tags) || tags.Any(search.Rules.GenreBlocked)) continue;
+                if (search.Known(PickKind.Album, album.AlbumId, name) || search.Rules.Blocked(PickKind.Album, album.AlbumId, name, artistIds, tags, facts.Artists?.FirstOrDefault()?.Name) || tags.Any(search.Rules.GenreBlocked)) continue;
                 var details = await music.Details(PickKind.Album, facts.Title, facts.ArtistName, null, c).ConfigureAwait(false);
                 if (!LyricsFit(ask.Choices.Lyrics, details.Explicitness)) continue;
                 var level = await AiOf(ask, PickKind.Album, album.Year, artistIds, [], c).ConfigureAwait(false);
@@ -430,8 +428,8 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
             .Concat(ask.History.Where(day => Math.Abs(day.Date.DayNumber - ask.Date.DayNumber) <= CountryRestDays).SelectMany(day => day.Picks))
             .Any(pick => pick.CountryCode != null && of(pick.CountryCode) == code);
 
-        internal bool ArtistResting(IReadOnlyList<string> artists) => Found.Any(pick => pick.ArtistIds.Any(artists.Contains)) || ask.History.Any(day =>
-            day.Picks.SelectMany(pick => pick.ArtistIds).Any(id => artists.Contains(id) && Math.Abs(day.Date.DayNumber - ask.Date.DayNumber) <= ArtistRestDays));
+        internal bool ArtistResting(IReadOnlyList<string> artists, string? main) => Found.Any(pick => FreeMusic.SameArtist(artists, main, pick)) || ask.History.Any(day =>
+            Math.Abs(day.Date.DayNumber - ask.Date.DayNumber) <= ArtistRestDays && day.Picks.Any(pick => FreeMusic.SameArtist(artists, main, pick)));
 
         internal string FreeProblem => ask.Choices.Lyrics != LyricsChoice.Any
             ? "Free music has no label for explicit lyrics. To hear it, choose any songs under Lyrics in Settings, or do not choose only free music."
