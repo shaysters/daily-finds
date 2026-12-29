@@ -13,7 +13,7 @@ public sealed partial record FreeMusic(string Item, string File, string Song, st
     internal const string Start = "archive:";
     internal static string Number(string text) => Start + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)))[..32];
     /// <summary>Artists of free music are only known by name.</summary>
-    internal static string Artist(string name) => Number(Names.Key(name));
+    internal static string Artist(string name) => Number(Names.Artist(name));
 
     /// <summary>By their numbers, or by name when either one is only known by that.</summary>
     internal static bool SameArtist(IReadOnlyList<string> ids, string? name, Pick pick) => ids.Any(pick.ArtistIds.Contains)
