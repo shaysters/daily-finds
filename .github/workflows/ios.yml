@@ -12,12 +12,8 @@ env:
   DOTNET_NOLOGO: 1
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iPhone 17, iPad (A16)]
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Get the iPhone parts of .NET 10
@@ -40,38 +36,19 @@ jobs:
             codesign --force --sign - --timestamp=none "$app"
           done
           find out -maxdepth 2 -name "*.app"
-      - name: Start the pretend device
-        run: |
-          id=$(xcrun simctl create test "${{ matrix.device }}" "$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-26-5' | head -1)")
-          echo "DEVICE=$id" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$id" -b | tail -1
-          xcrun simctl install "$id" out/app/*.app
-          xcrun simctl install "$id" out/tests/*.app
-      - name: Test the pages from inside
-        run: |
-          xcrun simctl launch --console-pty "$DEVICE" io.github.shaysters.dailyfinds.tests | tee inside.txt
-          grep -q "All iPhone tests passed." inside.txt
-      - name: Test the app from outside
-        if: always() && env.DEVICE != ''
-        run: |
-          rm -rf /tmp/dailyfinds-*
-          for n in "" 2 3; do SIMCTL_CHILD_SEED=/tmp/dailyfinds-seed$n xcrun simctl launch --console-pty "$DEVICE" io.github.shaysters.dailyfinds.tests; done
-          ls /tmp/dailyfinds-seed*
-          brew install xcodegen > /dev/null
-          cd IosTests/Outside && xcodegen
-          set -o pipefail
-          xcodebuild test -project Outside.xcodeproj -scheme Outside -destination "id=$DEVICE" -resultBundlePath "$GITHUB_WORKSPACE/outside.xcresult" 2>&1 | grep -E "AUDIT|FOUND|error:|Test Case|Executed|Not there|\*\*|, label:" | cut -c1-400
-      - name: Keep the pictures
-        if: always() && env.DEVICE != ''
-        run: |
-          mkdir -p pictures
-          xcrun xcresulttool export attachments --path outside.xcresult --output-path pictures || true
-          xcrun simctl spawn "$DEVICE" log show --last 20m --predicate 'process == "DailyFinds.Ios" AND messageType >= error' --style compact 2>/dev/null | tail -40 || true
-          ls ~/Library/Logs/DiagnosticReports 2>/dev/null || true
+      - name: Test on a pretend iPhone
+        timeout-minutes: 25
+        run: bash IosTests/run.sh "iPhone 17"
+      - name: Test on a pretend iPad
+        if: success() || failure()
+        timeout-minutes: 25
+        run: test -d out/tests && bash IosTests/run.sh "iPad (A16)"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "pictures ${{ matrix.device }}", path: pictures, retention-days: 1 }
+        with: { name: pictures, path: pictures, retention-days: 1 }
   pack:
+    # One Mac at a time, because there are often not enough for more.
+    needs: build
     runs-on: macos-26
     timeout-minutes: 45
     steps:

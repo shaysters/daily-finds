@@ -1,0 +1,28 @@
+#!/bin/bash
+# Tests what is in out/ on one pretend device, for example: IosTests/run.sh "iPhone 17"
+cd "$(dirname "$0")/.." || exit 1
+name=${1//[^A-Za-z0-9]/}
+failed=0
+id=$(xcrun simctl create "$name" "$1" "$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-26-5' | head -1)") || exit 1
+xcrun simctl bootstatus "$id" -b | tail -1
+xcrun simctl install "$id" out/app/*.app && xcrun simctl install "$id" out/tests/*.app || exit 1
+
+echo "== The pages from inside, $1"
+xcrun simctl launch --console-pty "$id" io.github.shaysters.dailyfinds.tests | tee "inside-$name.txt"
+grep -q "All iPhone tests passed." "inside-$name.txt" || failed=1
+
+echo "== The app from outside, $1"
+rm -rf /tmp/dailyfinds-*
+for n in "" 2 3; do SIMCTL_CHILD_SEED=/tmp/dailyfinds-seed$n xcrun simctl launch --console-pty "$id" io.github.shaysters.dailyfinds.tests; done
+ls /tmp/dailyfinds-seed*
+command -v xcodegen > /dev/null || brew install xcodegen > /dev/null
+(cd IosTests/Outside && xcodegen)
+set -o pipefail
+xcodebuild test -project IosTests/Outside/Outside.xcodeproj -scheme Outside -destination "id=$id" -resultBundlePath "outside-$name.xcresult" 2>&1 | grep -E "AUDIT|FOUND|error:|Test Case|Executed|Not there|\*\*|, label:" | cut -c1-400 || failed=1
+
+mkdir -p "pictures/$name"
+xcrun xcresulttool export attachments --path "outside-$name.xcresult" --output-path "pictures/$name" || true
+xcrun simctl spawn "$id" log show --last 20m --predicate 'process == "DailyFinds.Ios" AND messageType >= error' --style compact 2>/dev/null | tail -40 || true
+ls ~/Library/Logs/DiagnosticReports 2>/dev/null || true
+xcrun simctl shutdown "$id"
+exit $failed
