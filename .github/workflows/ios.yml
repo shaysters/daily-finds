@@ -1,0 +1,88 @@
+name: iPhone
+# Builds and tests the iPhone version on a Mac with a pretend iPhone. It publishes nothing: the app is kept with the run for a day.
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone 17, iPad (A16)]
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the iPhone parts of .NET 10
+        run: |
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
+          # This version of the iPhone parts belongs to Xcode 26.6.
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          echo '{"microsoft.net.sdk.ios":"26.5.10318/10.0.100"}' > rollback.json
+          sudo dotnet workload install ios --from-rollback-file rollback.json
+      - name: Build
+        run: |
+          dotnet build Ios -c Release -r iossimulator-arm64 -o out/app
+          dotnet build IosTests -c Release -r iossimulator-arm64 -o out/tests
+          find out -maxdepth 2 -name "*.app"
+      - name: Start the pretend device
+        run: |
+          id=$(xcrun simctl create test "${{ matrix.device }}" "$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-26-5' | head -1)")
+          echo "DEVICE=$id" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$id" -b | tail -1
+          xcrun simctl install "$id" out/app/*.app
+          xcrun simctl install "$id" out/tests/*.app
+      - name: Test the pages from inside
+        run: |
+          xcrun simctl launch --console-pty "$DEVICE" io.github.shaysters.dailyfinds.tests | tee inside.txt
+          grep -q "All iPhone tests passed." inside.txt
+      - name: Test the app from outside
+        if: always()
+        run: |
+          rm -rf /tmp/dailyfinds-*
+          for n in "" 2 3; do SIMCTL_CHILD_SEED=/tmp/dailyfinds-seed$n xcrun simctl launch --console-pty "$DEVICE" io.github.shaysters.dailyfinds.tests; done
+          ls /tmp/dailyfinds-seed*
+          brew install xcodegen > /dev/null
+          cd IosTests/Outside && xcodegen
+          set -o pipefail
+          xcodebuild test -project Outside.xcodeproj -scheme Outside -destination "id=$DEVICE" -resultBundlePath "$GITHUB_WORKSPACE/outside.xcresult" 2>&1 | grep -E "AUDIT|FOUND|error:|Test Case|Executed|Not there|\*\*|, label:" | cut -c1-400
+      - name: Keep the pictures
+        if: always()
+        run: |
+          mkdir -p pictures
+          xcrun xcresulttool export attachments --path outside.xcresult --output-path pictures || true
+          xcrun simctl spawn "$DEVICE" log show --last 20m --predicate 'process == "DailyFinds.Ios" AND messageType >= error' --style compact 2>/dev/null | tail -40 || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "pictures ${{ matrix.device }}", path: pictures, retention-days: 1 }
+  pack:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the iPhone parts of .NET 10
+        run: |
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          echo '{"microsoft.net.sdk.ios":"26.5.10318/10.0.100"}' > rollback.json
+          sudo dotnet workload install ios --from-rollback-file rollback.json
+      - name: Build for real iPhones, unsigned
+        run: |
+          dotnet publish Ios -c Release -r ios-arm64 -p:EnableCodeSigning=false -p:BuildIpa=false -p:ArchiveOnBuild=false -p:DebugType=none
+          app=$(find Ios/bin/Release -name "*.app" -path "*ios-arm64*" | head -1)
+          mkdir -p Payload && cp -R "$app" Payload/
+          version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$app/Info.plist")
+          /usr/libexec/PlistBuddy -c Print "$app/Info.plist"
+          ls "$app"
+          lipo -info "$app/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
+          zip -qry "DailyFinds-iPhone-$version.ipa" Payload
+          ls -la ./*.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: "*.ipa", retention-days: 1 }

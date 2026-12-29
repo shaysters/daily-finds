@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <AssemblyName>DailyFinds.Ios</AssemblyName>
+    <ApplicationId>io.github.shaysters.dailyfinds</ApplicationId>
+    <ApplicationTitle>Daily Finds</ApplicationTitle>
+    <!-- Its own number until it has been heard on real phones. The second number must go up with every version. -->
+    <ApplicationDisplayVersion>0.9.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <!-- Saved files are read by reflection, and an iPhone does not let a program write new code for that. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <MtouchInterpreter>-all</MtouchInterpreter>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <TrimmerRootAssembly Include="System.Collections.Immutable" RootMode="library" />
+    <BundleResource Include="PrivacyInfo.xcprivacy" />
+    <Using Include="CoreGraphics" />
+    <Using Include="Foundation" />
+    <Using Include="UIKit" />
+  </ItemGroup>
+</Project>

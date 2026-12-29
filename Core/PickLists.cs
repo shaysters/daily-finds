@@ -119,6 +119,21 @@ public static class DayNotice
     public static string Text(DayPicks day) =>
         string.Join("\r\n", day.Picks.Select(pick => $"{pick.Kind}: {Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)}"));
 
+    public const string Waiting = "New picks are waiting for you.";
+    private const int DaysAhead = 7;
+
+    /// <summary>The notifications of the next days, for a phone that has to be told ahead of time. Picks that are ready are named.</summary>
+    /// <param name="fingerprint">Of the choices now. Picks prepared for other choices will not be shown.</param>
+    public static IReadOnlyList<(DateTime When, string Text, bool Quiet)> Coming(Library library, DateTime localNow, string fingerprint)
+    {
+        var choices = library.Choices;
+        if (!library.HasChoices || !choices.Notify) return [];
+        var ready = library.Prepared is { } prepared && prepared.Fingerprint == fingerprint && prepared.Day.Picks.Count > 0 ? prepared.Day : null;
+        var first = Next(localNow, choices.NewDayAt);
+        return [.. Enumerable.Range(0, DaysAhead + 1).Select(day => first.AddDays(day)).Where(when => library.Day(DateOnly.FromDateTime(when)) == null).Take(DaysAhead)
+            .Select(when => (when, ready?.Date == DateOnly.FromDateTime(when) ? Text(ready).ReplaceLineEndings("\n") : Waiting, choices.NewDayAt < new TimeOnly(6, 0)))];
+    }
+
     /// <summary>When the next day starts, on the user's own clock.</summary>
     public static DateTime Next(DateTime localNow, TimeOnly newDayAt) =>
         localNow.Date + newDayAt.ToTimeSpan() is var today && today > localNow ? today : today.AddDays(1);

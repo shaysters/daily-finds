@@ -1,0 +1,125 @@
+using BackgroundTasks;
+using UserNotifications;
+
+namespace DailyFinds;
+
+[Register("AppDelegate")]
+public sealed class AppDelegate : UIApplicationDelegate, IUNUserNotificationCenterDelegate
+{
+    internal const string NextTask = "io.github.shaysters.dailyfinds.next";
+    /// <summary>Everything the screens work with, once the saved files and lists have been read.</summary>
+    internal static Task<Services> Ready { get; private set; } = null!;
+
+    public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
+    {
+        string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "User");
+        // Tests bring their own files.
+        folder = Environment.GetEnvironmentVariable("DAILYFINDS_FOLDER") ?? folder;
+        Ready = Task.Run(() => new Services(folder));
+        UNUserNotificationCenter.Current.Delegate = this;
+        // This has to be told before the start is over.
+        BGTaskScheduler.Shared.Register(NextTask, null, task => InvokeOnMainThread(() => _ = Background(task)));
+        return true;
+    }
+
+    /// <summary>iOS lets the app work for a moment while it is closed.</summary>
+    private static async Task Background(BGTask task)
+    {
+        Services? app = null;
+        task.ExpirationHandler = () => UIApplication.SharedApplication.InvokeOnMainThread(() => app?.Keeper.Pause());
+        try
+        {
+            app = await Ready;
+            await app.Keeper.Work();
+            app.Keeper.Plan();
+            task.SetTaskCompleted(true);
+        }
+        catch (Exception) { task.SetTaskCompleted(false); }
+    }
+
+    /// <summary>With the app open, it tells about new picks itself.</summary>
+    [Export("userNotificationCenter:willPresentNotification:withCompletionHandler:")]
+    public void WillPresentNotification(UNUserNotificationCenter center, UNNotification notification, Action<UNNotificationPresentationOptions> done) => done(UNNotificationPresentationOptions.None);
+
+    [Export("userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:")]
+    public void DidReceiveNotificationResponse(UNUserNotificationCenter center, UNNotificationResponse response, Action done)
+    {
+        SceneDelegate.ShowToday();
+        done();
+    }
+}
+
+[Register("SceneDelegate")]
+public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
+{
+    private static SceneDelegate? current;
+    private static bool wantsToday;
+    private Services? app;
+
+    [Export("window")]
+    public UIWindow? Window { get; set; }
+
+    [Export("scene:willConnectToSession:options:")]
+    public void WillConnect(UIScene scene, UISceneSession session, UISceneConnectionOptions options)
+    {
+        if (scene is not UIWindowScene place) return;
+        current = this;
+        Window = new UIWindow(place) { RootViewController = new Opening() };
+        Window.MakeKeyAndVisible();
+        _ = Open();
+    }
+
+    private async Task Open()
+    {
+        app = await AppDelegate.Ready;
+        Look(app.Choices.Appearance);
+        app.Lookout = Look;
+        app.Begun = () => Window!.RootViewController = new Tabs(app);
+        string? news = null;
+        Services.Try(() => news = WhatsNew.Take(app.Library, Services.System, app.Version));
+        Window!.RootViewController = app.Library.HasChoices ? new Tabs(app) { News = news } : new UINavigationController(new SetupScreen(app));
+        if (wantsToday) ShowToday();
+    }
+
+    private void Look(AppearanceMode mode)
+    {
+        if (Window != null) Window.OverrideUserInterfaceStyle = mode switch { AppearanceMode.Light => UIUserInterfaceStyle.Light, AppearanceMode.Dark => UIUserInterfaceStyle.Dark, _ => UIUserInterfaceStyle.Unspecified };
+    }
+
+    /// <summary>After a tap on the notification. The app can still be opening then.</summary>
+    internal static void ShowToday()
+    {
+        wantsToday = current?.Window?.RootViewController is not Tabs;
+        if (current?.Window?.RootViewController is Tabs tabs) tabs.GoToday();
+    }
+
+    [Export("sceneDidBecomeActive:")]
+    public void DidBecomeActive(UIScene scene) => (Window?.RootViewController as Tabs)?.Came();
+
+    [Export("sceneWillResignActive:")]
+    public void WillResignActive(UIScene scene) => (Window?.RootViewController as Tabs)?.Went();
+
+    [Export("sceneDidEnterBackground:")]
+    public void DidEnterBackground(UIScene scene)
+    {
+        if (app == null) return;
+        app.Previews.Stop();
+        app.Leaving();
+        app.Keeper.Plan();
+        app.Keeper.FinishBehind();
+    }
+}
+
+/// <summary>Shown while the saved files are read, which is quick.</summary>
+internal sealed class Opening : UIViewController
+{
+    public override void ViewDidLoad()
+    {
+        base.ViewDidLoad();
+        View!.BackgroundColor = UIColor.SystemBackground;
+        var text = new UILabel { Text = "Opening...", Font = UIFont.PreferredBody!, TranslatesAutoresizingMaskIntoConstraints = false };
+        View.AddSubview(text);
+        text.CenterXAnchor.ConstraintEqualTo(View.CenterXAnchor).Active = true;
+        text.CenterYAnchor.ConstraintEqualTo(View.CenterYAnchor).Active = true;
+    }
+}

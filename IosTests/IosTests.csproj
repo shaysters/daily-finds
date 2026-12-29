@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Opens the real pages on a pretend iPhone, and reads what VoiceOver would find. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <ApplicationId>io.github.shaysters.dailyfinds.tests</ApplicationId>
+    <ApplicationTitle>Tests</ApplicationTitle>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <Compile Include="../Ios/*.cs" Exclude="../Ios/Program.cs" LinkBase="Ios" />
+    <Compile Include="../Tests/Sample.cs" />
+    <Using Include="CoreGraphics" />
+    <Using Include="Foundation" />
+    <Using Include="UIKit" />
+  </ItemGroup>
+</Project>
