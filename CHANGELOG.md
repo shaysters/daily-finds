@@ -2,6 +2,8 @@
 
 ## 1.0.3 - not published yet
 
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in the Help menu.
 - New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
 - Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.
@@ -16,6 +18,8 @@
 
 ## Mac 0.9.2 - not published yet
 
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in the Help menu.
 - New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
 - Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.
@@ -32,6 +36,8 @@
 
 ## Linux 0.9.2 - not published yet
 
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in the Help menu.
 - New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
 - Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.
@@ -47,6 +53,8 @@
 
 ## Android 0.9.2 - not published yet
 
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in Settings, under "What's new".
 - New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
 - Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
 - In a small country or region, every artist can now come up. Before, only the first 25 ever did.

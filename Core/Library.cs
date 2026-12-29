@@ -11,6 +11,7 @@ public sealed class Library
     private readonly JsonStore<DateOnly[]> active;
     private readonly JsonStore<Prepared?[]> prepared;
     private readonly JsonStore<DateOnly[]> notice;
+    private readonly JsonStore<string[]> version;
     private readonly JsonStore<ArtistAbout[]> artists;
     private readonly JsonStore<ArtistMore[]> pages;
 
@@ -23,6 +24,7 @@ public sealed class Library
         active = new(folder, "Activity.json", []);
         prepared = new(folder, "Prepared.json", [], disposable: true);
         notice = new(folder, "Notice.json", [], disposable: true);
+        version = new(folder, "Version.json", [], NoNulls, disposable: true);
         artists = new(folder, "Artists.json", [], NoNulls, disposable: true);
         pages = new(folder, "ArtistPages.json", [], NoNulls, disposable: true);
         HasChoices = choices.Existed;
@@ -59,7 +61,7 @@ public sealed class Library
     }
 
     /// <summary>Adds picks that were still missing. Anything already stored must stay as it is.</summary>
-    public DayPicks FillDay(DateOnly date, IEnumerable<Pick> found, Pick? onThisDay, bool onThisDayDone = false)
+    public DayPicks FillDay(DateOnly date, IEnumerable<Pick> found, Pick? onThisDay, bool onThisDayDone = false, bool onThisDayOff = false)
     {
         lock (gate)
         {
@@ -78,6 +80,7 @@ public sealed class Library
             {
                 Picks = [.. picks.OrderBy(pick => pick.Kind)],
                 OnThisDay = day.OnThisDay ?? onThisDay,
+                OnThisDayOff = day.OnThisDayOff || onThisDayOff && !day.OnThisDayDone,
                 OnThisDayDone = day.OnThisDayDone || onThisDayDone || onThisDay != null
             };
             days.Save([.. Days.Select(row => row.Date == date ? filled : row)]);
@@ -93,6 +96,10 @@ public sealed class Library
     /// <summary>The last day the daily notification was shown.</summary>
     public DateOnly? LastNotice => notice.Value.Length > 0 ? notice.Value[0] : null;
     public void SaveNotice(DateOnly date) { lock (gate) notice.Save([date]); }
+
+    /// <summary>The newest version that has been opened here, or null when only versions before 1.0.3 were.</summary>
+    public Version? SeenVersion => version.Value.Length > 0 && Version.TryParse(version.Value[0], out var seen) ? seen : null;
+    public void SaveSeenVersion(Version seen) { lock (gate) version.Save([seen.ToString()]); }
 
     public ArtistAbout? Artist(string id) => artists.Value.FirstOrDefault(artist => artist.Id == id);
     public void SaveArtist(ArtistAbout artist) { lock (gate) artists.Save([.. artists.Value.Where(row => row.Id != artist.Id).Append(artist)]); }

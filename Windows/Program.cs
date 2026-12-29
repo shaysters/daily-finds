@@ -21,6 +21,8 @@ internal static class Program
         // The part that replaced the files may still be closing.
         _ = Task.Run(async () => { for (int turn = 0; turn < 20 && !updates.Clean(); turn++) await Task.Delay(500); });
         var library = new Library(Path.Combine(AppContext.BaseDirectory, "User"));
+        string? news = null;
+        Saving.Quietly(() => news = WhatsNew.Take(library, "", Version.Parse(AppInfo.Version)));
         WindowsAppearance.Initialize(library.Choices.Appearance);
         var genres = GenreCatalogue.Load();
         var countries = CountryCatalogue.Load();
@@ -41,7 +43,9 @@ internal static class Program
             startHidden: args.Contains("--tray") && MainForm.StaysInTray(library.Choices));
         instance.Listen(window);
         window.Start();
-        window.TellUpdateResult(updated);
+        window.News = news;
+        // What is new says already that it worked.
+        if (news == null || updated?.Problem != null) window.TellUpdateResult(updated);
         Application.Run(window);
     }
 }

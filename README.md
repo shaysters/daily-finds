@@ -113,6 +113,7 @@ These are the keys on Windows and Linux. On a Mac, use Command in place of Ctrl.
 
 - **Picks:** a song, an artist, an album, or any mix.
 - **When new picks come:** at midnight your time, or at a time you choose. The notification, if you turn it on, comes with them.
+- **On this day:** an extra row with an old album that came out on the same date. Untick it on the Picks page if you do not want it.
 - **Surprise days:** on the weekdays you tick, every pick comes from genres you did not choose.
 - **Genres:** over 2,900, grouped into families.
 - **Countries:** every country gets turns. Many also have regions under them that you can tick on their own, such as Scotland or Catalonia. A country and its regions share one turn. Local artists, little known outside their area, are included unless you turn them off. You can also ask for only music in each country's own languages.

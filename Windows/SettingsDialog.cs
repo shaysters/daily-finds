@@ -12,6 +12,7 @@ internal sealed class SettingsDialog : ChoiceDialog
 
     private readonly Choices before;
     internal Dictionary<PickKind, CheckBox> Kinds { get; } = [];
+    internal CheckBox OnThisDay { get; }
     internal Dictionary<int, CheckBox> Eras { get; } = [];
     internal Dictionary<string, CheckBox> PlatformBoxes { get; } = [];
     internal Dictionary<Popularity, RadioButton> PopularityButtons { get; } = [];
@@ -47,6 +48,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         OfferStartup = () => MessageBox.Show(this, $"Notifications only appear while {AppInfo.Name} is running. Start it with Windows, out of the way in the notification area?",
             AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         foreach (var kind in Enum.GetValues<PickKind>()) Kinds[kind] = Ui.Check(kind switch { PickKind.Song => "A &song", PickKind.Artist => "An &artist", _ => "An a&lbum" }, choices.Kinds.Contains(kind));
+        OnThisDay = Ui.Check(SettingsText.OnThisDay, choices.OnThisDay);
         foreach (int day in Enumerable.Range(1, 7))
         {
             var on = (DayOfWeek)(day % 7);
@@ -98,7 +100,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         Appearance.Items.AddRange(["Same as Windows", "Light", "Dark"]);
         Appearance.SelectedIndex = (int)choices.Appearance;
 
-        Page("Picks", Ui.Column(Ui.Group("Each day, give me", [.. Kinds.Values]), Ui.Group("When should new picks come?", AtMidnight, AtTime, NewDayAt), Ui.Group("Surprise days", [.. Surprise.Values]), Ui.Label(SurpriseNote)));
+        Page("Picks", Ui.Column(Ui.Group("Each day, give me", [.. Kinds.Values, OnThisDay]), Ui.Group("When should new picks come?", AtMidnight, AtTime, NewDayAt), Ui.Group("Surprise days", [.. Surprise.Values]), Ui.Label(SurpriseNote)));
         Page("Genres", Genres);
         Page("Countries", Ui.Stack(Countries, Countries, Local, Native, Ui.Label(CountryNote)));
         Page("Eras", Ui.Column(Ui.Group("Music from", [.. Eras.Values])));
@@ -142,7 +144,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         bool all = Genres.All;
         Result = before with
         {
-            Kinds = [.. Kinds.Where(pair => pair.Value.Checked).Select(pair => pair.Key)], AllGenres = all, GenreIds = all ? [] : [.. Genres.Chosen],
+            Kinds = [.. Kinds.Where(pair => pair.Value.Checked).Select(pair => pair.Key)], OnThisDay = OnThisDay.Checked, AllGenres = all, GenreIds = all ? [] : [.. Genres.Chosen],
             Eras = [.. Eras.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],
             Popularity = PopularityButtons.First(pair => pair.Value.Checked).Key, Lyrics = LyricsButtons.First(pair => pair.Value.Checked).Key, Ai = AiButtons.First(pair => pair.Value.Checked).Key, Free = FreeButtons.First(pair => pair.Value.Checked).Key, Closing = ClosingButtons.First(pair => pair.Value.Checked).Key,
             SurpriseOn = [.. Surprise.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],

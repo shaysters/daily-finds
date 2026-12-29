@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using System.Windows.Forms.Automation;
 using Onj.SignedUpdater;
 
@@ -21,7 +20,7 @@ internal sealed class UpdateDialog : ChoiceDialog
     internal UpdateDialog(UpdateOffer offer, IUpdates updates) : base($"Version {offer.Version.ToString(3)} is available", new(560, 420))
     {
         (this.offer, this.updates) = (offer, updates);
-        Notes.Text = Plain(offer.Notes);
+        Notes.Text = WhatsNew.Plain(offer.Notes).ReplaceLineEndings("\r\n");
         Progress.Text = $"{AppInfo.Name} closes, updates and opens again. Your finds and settings are not touched.";
         Ok.Text = "&Install and restart";
         Cancel.Text = "Later";
@@ -29,10 +28,6 @@ internal sealed class UpdateDialog : ChoiceDialog
         Shown += (_, _) => { Notes.Select(0, 0); Notes.Focus(); };
         FormClosed += (_, _) => stop?.Cancel();
     }
-
-    /// <summary>Release notes without the signs that only mark headings and bold text.</summary>
-    private static string Plain(string notes) => notes.Trim() == "" ? "There are no notes for this version." :
-        Regex.Replace(notes.Trim(), @"^#+\s*|\*\*|`", "", RegexOptions.Multiline).ReplaceLineEndings("\r\n");
 
     protected override bool Accept() { _ = Download(); return false; }
 

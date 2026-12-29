@@ -67,6 +67,7 @@ internal sealed class SettingsWindow : IDisposable
         Page("Picks", [
             Ui.Heading("Each day, give me"), .. Enum.GetValues<PickKind>().Select(kind => Ui.Check(kind == PickKind.Song ? "A song" : kind == PickKind.Artist ? "An artist" : "An album", choices.Kinds.Contains(kind),
                 on => Next = Next with { Kinds = [.. Enum.GetValues<PickKind>().Where(row => row == kind ? on : Next.Kinds.Contains(row))] })),
+            Ui.Check(SettingsText.OnThisDay, choices.OnThisDay, on => Next = Next with { OnThisDay = on }),
             Ui.Choice("New picks come", Times, choices.NewDayAt, time => Next = Next with { NewDayAt = time }, out _),
             Ui.Heading("Surprise days"), .. Enumerable.Range(1, 7).Select(day => (DayOfWeek)(day % 7)).Select(day => Ui.Check(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day), choices.SurpriseOn.Contains(day),
                 on => Next = Next with { SurpriseOn = on ? Next.SurpriseOn.Add(day) : Next.SurpriseOn.Remove(day) })),

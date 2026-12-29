@@ -14,7 +14,7 @@ public sealed record Pick(PickKind Kind, string Id, string Title, string ArtistN
     IReadOnlyDictionary<string, string> Links, IReadOnlyList<string> TagGenreIds, string? StartWith = null, string? MainArtist = null, string? CountryCode = null, string? CountryName = null, AiLevel Ai = AiLevel.None, FreeMusic? Free = null);
 
 public sealed record DayPicks(DateOnly Date, bool Surprise, IReadOnlyList<PickKind> Wanted, IReadOnlyList<Pick> Picks,
-    Pick? OnThisDay, bool OnThisDayDone)
+    Pick? OnThisDay, bool OnThisDayDone, bool OnThisDayOff = false)
 {
     public IEnumerable<PickKind> Missing() => Wanted.Where(kind => Picks.All(pick => pick.Kind != kind));
     [System.Text.Json.Serialization.JsonIgnore]
@@ -38,7 +38,7 @@ public sealed record Choices(IReadOnlyList<PickKind> Kinds, bool AllGenres, Immu
     bool AllCountries, ImmutableHashSet<string> CountryCodes, bool LocalArtists, bool NativeLanguage, IReadOnlyList<string> Platforms,
     string DefaultPlatform, bool ShowStreak, bool Notify, bool StartWithWindows, AppearanceMode Appearance,
     // Last, with a default, so choices saved before it existed can still be read.
-    TimeOnly NewDayAt = default, bool CheckUpdates = true, bool InstallUpdates = false, string SenderName = "", AiChoice Ai = AiChoice.Warn, OnClose Closing = OnClose.Ask, FreeChoice Free = FreeChoice.LeaveOut)
+    TimeOnly NewDayAt = default, bool CheckUpdates = true, bool InstallUpdates = false, string SenderName = "", AiChoice Ai = AiChoice.Warn, OnClose Closing = OnClose.Ask, FreeChoice Free = FreeChoice.LeaveOut, bool OnThisDay = true)
 {
     /// <summary>Era 0 is everything before 1950. Others are the decade's first year.</summary>
     public static IReadOnlyList<int> EveryEra { get; } = [0, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];

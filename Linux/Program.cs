@@ -63,8 +63,10 @@ namespace DailyFinds
         {
             app = new(Folder);
             Desktop.Use(app.Library.Choices.Appearance);
+            string? news = null;
+            Services.Try(() => news = WhatsNew.Take(app.Library, "Linux", Services.Version));
             if (!app.Library.HasChoices && !Setup()) return 0;
-            main = new(app, Applied);
+            main = new(app, Applied) { Changes = news };
             ready(main);
             app.Done += Notice;
             // Opened by itself at login, it waits in the background.

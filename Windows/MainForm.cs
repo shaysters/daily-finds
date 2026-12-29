@@ -129,7 +129,7 @@ internal sealed class MainForm : AppearanceForm
             MenuCommand.Create("&Your music journey...", ShowJourney, Keys.Control | Keys.D4, "Ctrl+4"),
             MenuCommand.Create("&Search finds", () => { Go(Finds); FindSearch.Focus(); FindSearch.SelectAll(); }, Keys.Control | Keys.F)]);
         var help = new ToolStripMenuItem("&Help");
-        help.DropDownItems.AddRange([MenuCommand.Create("&Keyboard commands", () => ShowText("Keyboard commands", KeyboardHelp)), MenuCommand.Create("&Check for updates...", () => _ = CheckForUpdates(Asked.ByUser)), MenuCommand.Create("&" + AppInfo.DonateText, Donate), MenuCommand.Create("&About", () => ShowText("About " + AppInfo.Name, AppInfo.About))]);
+        help.DropDownItems.AddRange([MenuCommand.Create("&Keyboard commands", () => ShowText("Keyboard commands", KeyboardHelp)), MenuCommand.Create("&Check for updates...", () => _ = CheckForUpdates(Asked.ByUser)), MenuCommand.Create("&" + WhatsNew.Title, () => ShowText(WhatsNew.Title, WhatsNew.Now("", Version.Parse(AppInfo.Version)))), MenuCommand.Create("&" + AppInfo.DonateText, Donate), MenuCommand.Create("&About", () => ShowText("About " + AppInfo.Name, AppInfo.About))]);
         MainMenuStrip = new MenuStrip { Items = { file, pick, view, help } };
 
         rowMenu.Items.AddRange(PickCommands(false));
@@ -188,6 +188,16 @@ internal sealed class MainForm : AppearanceForm
         Alt+F4: close the window. With the daily notification on, you choose whether the app keeps running. Exit in the File menu always closes it fully
         Shift+F10 or the Applications key: menu for the selected pick
         """;
+
+    /// <summary>What an update changed. It waits until the window is there, and is told once.</summary>
+    internal string? News { get; set; }
+
+    internal void ShowNews()
+    {
+        if (News is not { } text || !OnScreen()) return;
+        News = null;
+        Tell(WhatsNew.Title, text);
+    }
 
     private void ShowText(string title, string text)
     {
@@ -894,7 +904,7 @@ internal sealed class MainForm : AppearanceForm
         base.SetVisibleCore(value);
     }
 
-    protected override void OnShown(EventArgs e) { base.OnShown(e); Page.List.Focus(); if (clock.Enabled) CheckAtStart(); _ = SayHeldSoon(); }
+    protected override void OnShown(EventArgs e) { base.OnShown(e); Page.List.Focus(); if (News != null) BeginInvoke(() => { ShowNews(); if (clock.Enabled) CheckAtStart(); }); else if (clock.Enabled) CheckAtStart(); _ = SayHeldSoon(); }
 
     // After the screen reader has read the new window.
     private async Task SayHeldSoon() { await Task.Delay(2000); if (!IsDisposed) SayHeld(); }
