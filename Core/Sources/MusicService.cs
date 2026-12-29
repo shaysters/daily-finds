@@ -8,6 +8,7 @@ public sealed class MusicService(Http http, TimeProvider? time = null) : IMusicS
     private readonly Wiki wiki = new(http, time ?? TimeProvider.System);
     private readonly Deezer deezer = new(http);
     private readonly Itunes itunes = new(http);
+    private readonly Archive archive = new(http);
 
     public async Task<IReadOnlyList<Candidate>> ByGenre(string genre, int popularFrom, int popularTo, int count, CancellationToken c)
     {
@@ -34,7 +35,10 @@ public sealed class MusicService(Http http, TimeProvider? time = null) : IMusicS
         var releases = await musicBrainz.ReleasesBy(artists, ask, c).ConfigureAwait(false);
         var heard = await listenBrainz.Listeners(releases.Keys, c).ConfigureAwait(false);
         bool Local(string artist) => heard[artist] < LocalListeners;
-        var usable = heard.Keys.Where(artist => (ask.LocalFirst != null || !Local(artist)) && Fits(ask.Popularity, heard[artist])).OrderBy(artist => Local(artist) != (ask.LocalFirst == true)).Take(25).ToArray();
+        // The service always lists them in the same order. Another start each time lets everyone have a turn.
+        string[] turn = [.. releases.Keys];
+        int from = (int)(ask.Start * turn.Length);
+        var usable = turn.Skip(from).Concat(turn.Take(from)).Where(heard.ContainsKey).Where(artist => (ask.LocalFirst != null || !Local(artist)) && Fits(ask.Popularity, heard[artist])).OrderBy(artist => Local(artist) != (ask.LocalFirst == true)).Take(25).ToArray();
         var found = await musicBrainz.MusicOn([.. usable.Select(artist => releases[artist])], artists.ToDictionary(artist => artist.Credit.Id), ask, c).ConfigureAwait(false);
         found = [.. found.Select(item => item with { Local = heard.TryGetValue(item.Artists[0].Id, out int count) && count < LocalListeners })];
         if (ask.Kind == PickKind.Album) return found;
@@ -55,6 +59,9 @@ public sealed class MusicService(Http http, TimeProvider? time = null) : IMusicS
     public Task<IReadOnlyList<AlbumOfDay>> OnThisDay(DateOnly date, CancellationToken c) => wiki.OnThisDay(date, c);
     public Task<string?> GenreText(string wikiTitle, CancellationToken c) => wiki.GenreText(wikiTitle, c);
     public Task<IReadOnlyList<Hit>> HitsOf(int year, CancellationToken c) => wiki.HitsOf(year, c);
+
+    public Task<IReadOnlyList<FreeRelease>> FreeReleases(FreeAsk ask, CancellationToken c) => archive.Releases(ask, c);
+    public Task<IReadOnlyList<FreeTrack>> FreeTracks(FreeRelease release, CancellationToken c) => archive.Tracks(release, c);
 
     public async Task<Candidate?> Identify(Hit hit, CancellationToken c)
     {

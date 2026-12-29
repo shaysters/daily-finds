@@ -9,6 +9,17 @@ return MacTests.RunAll(args.FirstOrDefault() ?? Path.GetTempPath());
 namespace DailyFinds
 {
     /// <summary>Nothing goes online in these tests.</summary>
+    /// <summary>Answers only when told to.</summary>
+    internal sealed class SlowWeb : HttpMessageHandler
+    {
+        internal TaskCompletionSource Answer = new();
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c)
+        {
+            await Answer.Task.WaitAsync(c);
+            return new(HttpStatusCode.NotFound);
+        }
+    }
+
     internal sealed class NoWeb : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
@@ -28,7 +39,7 @@ namespace DailyFinds
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
                 (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
                 (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
-                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice)
+                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered)
             })
             {
                 try { test(); Console.WriteLine($"ok   {name}"); }
@@ -73,10 +84,10 @@ namespace DailyFinds
             public void Dispose() { Services.Close(); Main.Window.Close(); Folder.Dispose(); }
         }
 
-        private static App Open(Action<Library>? before = null)
+        private static App Open(Action<Library>? before = null, TimeProvider? clock = null, HttpMessageHandler? web = null)
         {
             var folder = new TempFolder();
-            var services = new Services(folder.Path, new NoWeb());
+            var services = new Services(folder.Path, web ?? new NoWeb(), clock);
             services.Library.SaveChoices(Choices.Default with { Platforms = ["YouTube", "Spotify"] });
             services.Library.AddDay(Sample.Day(services.Days.Today.ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "s", "Blue Song", "Anna"), Sample.Pick(PickKind.Artist, "a", "Bill", "Bill"), Sample.Pick(PickKind.Album, "l", "Long Album", "Carla")));
             before?.Invoke(services.Library);
@@ -439,6 +450,46 @@ namespace DailyFinds
             app.Main.Window.PerformClose(null);
             Wait();
             True(asked == 2 && quits == 1, "Without the notification it did not quit");
+        }
+
+        private sealed class Later : TimeProvider
+        {
+            internal DateTimeOffset Now = DateTimeOffset.UtcNow;
+            public override DateTimeOffset GetUtcNow() => Now;
+        }
+
+        private static void AProblemIsSaidOnce()
+        {
+            var clock = new Later();
+            using var app = Open(clock: clock);
+            var today = app.Services.Days.Today;
+            app.Services.Library.SavePrepared(new(app.Services.Days.Fingerprint(), Sample.Day(today.AddDays(1).ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "n", "New Song", "Dora"), Sample.Pick(PickKind.Artist, "o", "Olga", "Olga"), Sample.Pick(PickKind.Album, "p", "New Album", "Petra"))));
+            clock.Now = clock.Now.AddDays(1);
+            app.Said.Clear();
+            // Nothing can be saved over a folder with the same name.
+            string file = app.Folder.File("Days.json"), aside = file + ".aside";
+            File.Move(file, aside);
+            Directory.CreateDirectory(file);
+            for (int turn = 0; turn < 3; turn++) app.Main.AnnounceNewDay();
+            Wait();
+            True(app.Said.Count == 1 && !app.Said[0].Contains("ew picks"), string.Join(" | ", app.Said));
+            Directory.Delete(file);
+            File.Move(aside, file);
+            app.Main.AnnounceNewDay();
+            Wait();
+            True(app.Said[^1].Contains("ew picks"), string.Join(" | ", app.Said));
+        }
+
+        private static void AskingTwiceForUpdatesIsAnswered()
+        {
+            var web = new SlowWeb();
+            using var app = Open(web: web);
+            _ = app.Main.CheckForUpdates(false);
+            app.Said.Clear();
+            _ = app.Main.CheckForUpdates(true);
+            Same("Already checking for updates.", app.Said.FirstOrDefault());
+            web.Answer.SetResult();
+            Wait();
         }
     }
 }

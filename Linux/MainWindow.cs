@@ -147,7 +147,7 @@ internal sealed partial class MainWindow
             Item("Your Music &Journey...", () => Tell("Your music journey", Journey.Text(App.Library, App.Genres, App.Days.Today)), Gdk.Key.Key_4),
             Item("&Search Finds", Main(() => { Go(Finds); search.GrabFocus(); }), Gdk.Key.f))));
         bar.Append(Sub("&Help", List(
-            Item("&Keyboard Commands", () => Tell("Keyboard commands", KeyboardHelp)), Item("Check for &Updates...", Main(() => _ = CheckForUpdates(true))), Item("&" + AppInfo.DonateText, Donate),
+            Item("&Keyboard Commands", () => Tell("Keyboard commands", KeyboardHelp)), Item("&What's New", () => Tell(WhatsNew.Title, WhatsNew.Now("Linux", Services.Version))), Item("Check for &Updates...", Main(() => _ = CheckForUpdates(true))), Item("&" + AppInfo.DonateText, Donate),
             Item("&About " + AppInfo.Name, () => Tell("About " + AppInfo.Name, AppInfo.AboutVersion(Services.Version.ToString()))))));
         return bar;
     }
@@ -236,6 +236,7 @@ internal sealed partial class MainWindow
         }
         (starting?.Window ?? Window).Present();
         Desktop.ClearNotice();
+        ShowNews();
     }
 
     /// <summary>With the daily notification on, the app can wait in the background. Opening it again brings the window back.</summary>
@@ -264,7 +265,7 @@ internal sealed partial class MainWindow
         LearnToday();
         _ = CheckForUpdates(false);
         if (App.Library.DamagedFiles.Count > 0) Tell("Some saved files could not be read", $"These files could not be read: {string.Join(", ", App.Library.DamagedFiles)}.\n\nThey were left exactly as they are, and nothing new will be saved to them. They are in this folder:\n{App.Library.Folder}\n\nIf you have a backup, quit {AppInfo.Name} and put it there. To start fresh, move the damaged file somewhere else.");
-        if (wanted) Open();
+        if (wanted) Open(); else ShowNews();
     }
 
     internal void Tick(bool count = true)

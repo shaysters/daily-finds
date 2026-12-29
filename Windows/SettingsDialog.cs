@@ -12,11 +12,13 @@ internal sealed class SettingsDialog : ChoiceDialog
 
     private readonly Choices before;
     internal Dictionary<PickKind, CheckBox> Kinds { get; } = [];
+    internal CheckBox OnThisDay { get; }
     internal Dictionary<int, CheckBox> Eras { get; } = [];
     internal Dictionary<string, CheckBox> PlatformBoxes { get; } = [];
     internal Dictionary<Popularity, RadioButton> PopularityButtons { get; } = [];
     internal Dictionary<LyricsChoice, RadioButton> LyricsButtons { get; } = [];
     internal Dictionary<AiChoice, RadioButton> AiButtons { get; } = [];
+    internal Dictionary<FreeChoice, RadioButton> FreeButtons { get; } = [];
     internal Dictionary<OnClose, RadioButton> ClosingButtons { get; } = [];
     internal TickTree Genres { get; }
     internal TickTree Countries { get; }
@@ -46,6 +48,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         OfferStartup = () => MessageBox.Show(this, $"Notifications only appear while {AppInfo.Name} is running. Start it with Windows, out of the way in the notification area?",
             AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         foreach (var kind in Enum.GetValues<PickKind>()) Kinds[kind] = Ui.Check(kind switch { PickKind.Song => "A &song", PickKind.Artist => "An &artist", _ => "An a&lbum" }, choices.Kinds.Contains(kind));
+        OnThisDay = Ui.Check(SettingsText.OnThisDay, choices.OnThisDay);
         foreach (int day in Enumerable.Range(1, 7))
         {
             var on = (DayOfWeek)(day % 7);
@@ -61,6 +64,11 @@ internal sealed class SettingsDialog : ChoiceDialog
         {
             LyricsButtons[value] = Ui.Radio(text, choices.Lyrics == value);
             LyricsButtons[value].AccessibleDescription = value == LyricsChoice.Any ? null : LyricsNote;
+        }
+        foreach (var (value, text) in SettingsText.Free)
+        {
+            FreeButtons[value] = Ui.Radio(text, choices.Free == value);
+            FreeButtons[value].AccessibleDescription = value == FreeChoice.LeaveOut ? null : SettingsText.FreeNote;
         }
         foreach (var (value, text) in SettingsText.Ai)
         {
@@ -92,11 +100,11 @@ internal sealed class SettingsDialog : ChoiceDialog
         Appearance.Items.AddRange(["Same as Windows", "Light", "Dark"]);
         Appearance.SelectedIndex = (int)choices.Appearance;
 
-        Page("Picks", Ui.Column(Ui.Group("Each day, give me", [.. Kinds.Values]), Ui.Group("When should new picks come?", AtMidnight, AtTime, NewDayAt), Ui.Group("Surprise days", [.. Surprise.Values]), Ui.Label(SurpriseNote)));
+        Page("Picks", Ui.Column(Ui.Group("Each day, give me", [.. Kinds.Values, OnThisDay]), Ui.Group("When should new picks come?", AtMidnight, AtTime, NewDayAt), Ui.Group("Surprise days", [.. Surprise.Values]), Ui.Label(SurpriseNote)));
         Page("Genres", Genres);
         Page("Countries", Ui.Stack(Countries, Countries, Local, Native, Ui.Label(CountryNote)));
         Page("Eras", Ui.Column(Ui.Group("Music from", [.. Eras.Values])));
-        Page("Music", Ui.Column(Ui.Group("How well known", [.. SettingsText.Popularities.Select(row => PopularityButtons[row.Value])]), Ui.Group("Lyrics", [.. LyricsButtons.Values]), Ui.Label(LyricsNote), Ui.Group("AI artists", [.. AiButtons.Values]), Ui.Label(AiNote)));
+        Page("Music", Ui.Column(Ui.Group("How well known", [.. SettingsText.Popularities.Select(row => PopularityButtons[row.Value])]), Ui.Group("Lyrics", [.. LyricsButtons.Values]), Ui.Label(LyricsNote), Ui.Group("AI artists", [.. AiButtons.Values]), Ui.Label(AiNote), Ui.Group(SettingsText.FreeTitle, [.. FreeButtons.Values]), Ui.Label(SettingsText.FreeNote)));
         Page("Platforms", Ui.Column(Ui.Group("Platforms I use", [.. PlatformBoxes.Values]), Ui.Label("The &Open command uses:"), DefaultPlatform));
         var app = new List<Control> { Notify, Ui.Group(SettingsText.ClosingTitle, [.. ClosingButtons.Values]), StartWithWindows, CheckUpdates, InstallUpdates, Streak, Ui.Label("App&earance, from the next start:"), Appearance };
         if (showBlocked != null) app.Add(Ui.Button("Never a&gain list...", showBlocked));
@@ -136,9 +144,9 @@ internal sealed class SettingsDialog : ChoiceDialog
         bool all = Genres.All;
         Result = before with
         {
-            Kinds = [.. Kinds.Where(pair => pair.Value.Checked).Select(pair => pair.Key)], AllGenres = all, GenreIds = all ? [] : [.. Genres.Chosen],
+            Kinds = [.. Kinds.Where(pair => pair.Value.Checked).Select(pair => pair.Key)], OnThisDay = OnThisDay.Checked, AllGenres = all, GenreIds = all ? [] : [.. Genres.Chosen],
             Eras = [.. Eras.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],
-            Popularity = PopularityButtons.First(pair => pair.Value.Checked).Key, Lyrics = LyricsButtons.First(pair => pair.Value.Checked).Key, Ai = AiButtons.First(pair => pair.Value.Checked).Key, Closing = ClosingButtons.First(pair => pair.Value.Checked).Key,
+            Popularity = PopularityButtons.First(pair => pair.Value.Checked).Key, Lyrics = LyricsButtons.First(pair => pair.Value.Checked).Key, Ai = AiButtons.First(pair => pair.Value.Checked).Key, Free = FreeButtons.First(pair => pair.Value.Checked).Key, Closing = ClosingButtons.First(pair => pair.Value.Checked).Key,
             SurpriseOn = [.. Surprise.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],
             AllCountries = Countries.All, CountryCodes = Countries.All ? [] : [.. Countries.Chosen], LocalArtists = Local.Checked, NativeLanguage = Native.Checked, Platforms = [.. PlatformBoxes.Where(pair => pair.Value.Checked).Select(pair => pair.Key)],
             DefaultPlatform = (string)DefaultPlatform.SelectedItem!, ShowStreak = Streak.Checked, Notify = Notify.Checked,

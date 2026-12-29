@@ -19,6 +19,9 @@ public static partial class AiMusic
     // Someone who began before this has a career, and single tracks or covers made with AI are what people vote about then.
     private const int FirstVotedYear = 2020, EnoughVotes = 2;
 
+    /// <summary>What whoever shared the music wrote about it themselves.</summary>
+    internal static AiLevel Tagged(IEnumerable<string> tags) => tags.Any(tag => Votes.Contains(tag.Replace('-', ' ').ToLowerInvariant())) ? AiLevel.Possibly : AiLevel.None;
+
     private static readonly HashSet<string> Votes = ["ai", "ai generated", "ai music", "ai artist", "ai band", "ai generated music", "generative ai", "ai slop", "suno", "suno ai", "udio", "made with ai", "artificial intelligence"];
 
     private static readonly Lazy<Dictionary<string, AiLevel>> Pages = new(() =>

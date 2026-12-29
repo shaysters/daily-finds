@@ -5,7 +5,7 @@ namespace DailyFinds;
 /// <summary>Plays one short preview at a time, with GStreamer, which comes with nearly every Linux desktop.</summary>
 internal sealed partial class Previews(PreviewFinder finder)
 {
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 20 * 1024 * 1024 };
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(3), MaxResponseContentBufferSize = 20 * 1024 * 1024 };
     private nint player;
     private string? file;
     private CancellationTokenSource? finding;

@@ -55,9 +55,10 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
                 string? trouble = missing.Length == 0 ? null : (await Make(day.Date, missing, c).ConfigureAwait(false)).Problem;
                 if (day.Date == Today) problem = trouble;
                 if (day.OnThisDayDone) continue;
-                var (album, done) = await picker.OnThisDay(Request(day.Date, [], day.Surprise), c).ConfigureAwait(false);
+                bool off = !library.Choices.OnThisDay;
+                var (album, done) = off ? (null, true) : await picker.OnThisDay(Request(day.Date, [], day.Surprise), c).ConfigureAwait(false);
                 if (!done) continue;
-                var filled = library.FillDay(day.Date, [], album, onThisDayDone: true);
+                var filled = library.FillDay(day.Date, [], album, onThisDayDone: true, onThisDayOff: off);
                 DayFilled?.Invoke(filled);
             }
             return problem;
@@ -129,17 +130,20 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
         var today = Today;
         if (library.Day(today) is { } day) return day;
         // The clock went back: stay with the newest day already seen. When earlier days are stored too and it is more than
-        // a time zone away, the clock was ahead by mistake, and that day waits for its own date.
-        if (library.Days.LastOrDefault() is { } newest && newest.Date > today && (newest.Date.DayNumber - today.DayNumber == 1 || library.Days[0].Date > today)) return newest;
+        // a time zone away, the clock was ahead by mistake, and that day waits for its own date. So does one more than a month away.
+        if (library.Days.LastOrDefault() is { } newest && newest.Date > today && (newest.Date.DayNumber - today.DayNumber == 1 || library.Days[0].Date > today && newest.Date.DayNumber - today.DayNumber <= 31)) return newest;
         if (library.Prepared is not { } prepared || prepared.Day.Date != today || prepared.Fingerprint != Fingerprint()) return null;
         var usable = prepared.Day.Picks.Where(StillNew).ToArray();
         if (usable.Length == 0) return null;
         library.AddDay(prepared.Day with { Picks = usable });
-        library.SavePrepared(null);
+        // The day itself is saved. What was prepared for it is harmless, and the next one takes its place.
+        try { library.SavePrepared(null); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) { }
         return library.Day(today);
 
-        bool StillNew(Pick pick) => !library.Days.Any(old => old.Picks.Any(seen => seen.Kind == pick.Kind && seen.Id == pick.Id ||
-            Math.Abs(old.Date.DayNumber - today.DayNumber) <= ArtistRestDays && seen.ArtistIds.Any(pick.ArtistIds.Contains)));
+        // The answer about AI can come after the pick was prepared.
+        bool StillNew(Pick pick) => !(library.Choices.Ai == AiChoice.LeaveOut && AiMusic.Of(pick, library) != AiLevel.None) && !library.Days.Any(old => old.Picks.Any(seen => seen.Kind == pick.Kind && seen.Id == pick.Id ||
+            Math.Abs(old.Date.DayNumber - today.DayNumber) <= ArtistRestDays && FreeMusic.SameArtist(pick.ArtistIds, pick.MainArtist ?? pick.ArtistName, seen)));
     }
 
     /// <summary>Finds and stores picks one at a time, so whatever was found stays if the connection drops.</summary>
@@ -181,7 +185,7 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
         return JsonSerializer.Serialize(new
         {
             choices.Kinds, choices.AllGenres, Genres = choices.GenreIds.Order(StringComparer.Ordinal), Eras = choices.Eras.Order(), choices.Popularity, choices.Lyrics,
-            Surprise = choices.SurpriseOn.Order(), choices.AllCountries, Countries = choices.CountryCodes.Order(StringComparer.Ordinal), choices.LocalArtists, choices.NativeLanguage, choices.Ai, Blocks = library.Blocks
+            Surprise = choices.SurpriseOn.Order(), choices.AllCountries, Countries = choices.CountryCodes.Order(StringComparer.Ordinal), choices.LocalArtists, choices.NativeLanguage, choices.Ai, choices.Free, Blocks = library.Blocks
         });
     }
 }

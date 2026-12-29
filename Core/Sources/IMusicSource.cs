@@ -36,6 +36,9 @@ public interface IMusicSource
     Task<string?> GenreText(string wikiTitle, CancellationToken c);
     Task<IReadOnlyList<Hit>> HitsOf(int year, CancellationToken c);
     Task<Candidate?> Identify(Hit hit, CancellationToken c);
+    /// <summary>Music that is free to use.</summary>
+    Task<IReadOnlyList<FreeRelease>> FreeReleases(FreeAsk ask, CancellationToken c);
+    Task<IReadOnlyList<FreeTrack>> FreeTracks(FreeRelease release, CancellationToken c);
     /// <summary>Never fails: when a service is out of reach, the answer is simply unknown.</summary>
     Task<Details> Details(PickKind kind, string title, string artist, string? isrc, CancellationToken c);
 }

@@ -48,6 +48,16 @@ internal sealed class JsonStore<T> where T : class
         }
     }
 
+    private static void Replace(string stage, string path)
+    {
+        for (int turn = 0; ; turn++)
+        {
+            try { File.Move(stage, path, overwrite: true); return; }
+            // Windows also calls it access denied. This can run on the window's own thread, so it is not for long.
+            catch (Exception error) when (OperatingSystem.IsWindows() && turn < 10 && (error is UnauthorizedAccessException || (error.HResult & 0xFFFF) is 32 or 33)) { Thread.Sleep(100); }
+        }
+    }
+
     internal void Save(T next)
     {
         if (Damaged) throw new InvalidDataException($"{Name} could not be read, so it was left as it is and nothing new was saved to it.");
@@ -61,7 +71,7 @@ internal sealed class JsonStore<T> where T : class
                 JsonSerializer.Serialize(output, next, Options);
                 output.Flush(flushToDisk: true);
             }
-            File.Move(stage, path, overwrite: true);
+            Replace(stage, path);
             Value = next;
         }
         finally { if (File.Exists(stage)) File.Delete(stage); }

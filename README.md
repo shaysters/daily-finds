@@ -6,12 +6,12 @@ It is made to be used with a screen reader, and on a computer with only the keyb
 
 ## Download
 
-- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Windows-x64-1.0.2.zip) (version 1.0.2)
-- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Mac-0.9.1.zip) (version 0.9.1)
-- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-x64-0.9.1.deb) (version 0.9.1)
-- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-x64-0.9.1.tar.gz) (version 0.9.1)
-- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-arm64-0.9.1.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Linux-arm64-0.9.1.tar.gz) (version 0.9.1)
-- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.2/DailyFinds-Android-0.9.1.apk) (version 0.9.1)
+- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Windows-x64-1.0.3.zip) (version 1.0.3)
+- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Mac-0.9.2.zip) (version 0.9.2)
+- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-x64-0.9.2.deb) (version 0.9.2)
+- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-x64-0.9.2.tar.gz) (version 0.9.2)
+- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-arm64-0.9.2.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-arm64-0.9.2.tar.gz) (version 0.9.2)
+- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Android-0.9.2.apk) (version 0.9.2)
 
 How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).
 
@@ -57,7 +57,7 @@ There are two kinds of file. Choose the one with `x64` in its name for most comp
 
 **On Ubuntu, Debian, Linux Mint and their relatives:** download the file ending in `.deb` and open it with your software installer. Or, in a terminal, in the folder with the file:
 
-    sudo apt install ./DailyFinds-Linux-x64-0.9.1.deb
+    sudo apt install ./DailyFinds-Linux-x64-0.9.2.deb
 
 **On other systems, such as Fedora or Arch:** download the file ending in `.tar.gz` and extract it. In a terminal, in the extracted folder:
 
@@ -113,14 +113,24 @@ These are the keys on Windows and Linux. On a Mac, use Command in place of Ctrl.
 
 - **Picks:** a song, an artist, an album, or any mix.
 - **When new picks come:** at midnight your time, or at a time you choose. The notification, if you turn it on, comes with them.
+- **On this day:** an extra row with an old album that came out on the same date. Untick it on the Picks page if you do not want it.
 - **Surprise days:** on the weekdays you tick, every pick comes from genres you did not choose.
 - **Genres:** over 2,900, grouped into families.
 - **Countries:** every country gets turns. Many also have regions under them that you can tick on their own, such as Scotland or Catalonia. A country and its regions share one turn. Local artists, little known outside their area, are included unless you turn them off. You can also ask for only music in each country's own languages.
 - **Eras:** any decades from before 1950 to now.
 - **Music:** hidden gems, balanced, well known or radio hits, and explicit or non-explicit songs. AI artists come with a warning before the name, or you can leave them out.
-- **Platforms:** Spotify, Apple Music, YouTube, YouTube Music, Deezer, Tidal, Amazon Music, Qobuz, Bandcamp and SoundCloud.
+- **Platforms:** Spotify, Apple Music, YouTube, YouTube Music, Deezer, Tidal, Amazon Music, Qobuz, Bandcamp, SoundCloud, Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive. Some only work in certain countries or need an account.
+- **Free-to-use music:** leave it out, mix it in now and then, or hear only that.
 
 Changes start with your next new picks. Today's stay as they are.
+
+## Free-to-use music
+
+Turn this on in Settings, on the Music page. It comes from small online labels on the [Internet Archive](https://archive.org), a non-profit library, that share their music under Creative Commons licences.
+
+Play preview plays a whole song. The details say what each licence allows, going by its page. Many ask you to credit the artist, some do not let you make money from it, and those marked ND do not let you put it in a video at all. The app only repeats what the page says, so check the page yourself before you use a song in something of your own. On Android, the screen stays on while a whole song plays, and the song stops when you turn the screen off or leave the app. **Open somewhere else** also leads to more free music in the same genre on Pixabay and Free Music Archive.
+
+This music has no country, popularity or explicit label. When it is mixed in, it stays out if you chose certain countries, only music in a country's own languages, only explicit or non-explicit songs, well-known music or radio hits. **Only free music** does not follow your country and popularity choices, and finds nothing if you chose only explicit or non-explicit songs.
 
 ## Closing the app
 

@@ -22,12 +22,15 @@ public sealed class BlockRules
 
     /// <param name="name">Title and artist, because one song can have several recordings.</param>
     /// <param name="artistIds">The main artist first.</param>
-    public bool Blocked(PickKind kind, string id, string name, IReadOnlyList<string> artistIds, IReadOnlyList<string> tagGenreIds) =>
+    /// <param name="mainArtist">Their name, which is all that is known about artists of free music.</param>
+    public bool Blocked(PickKind kind, string id, string name, IReadOnlyList<string> artistIds, IReadOnlyList<string> tagGenreIds, string? mainArtist = null) =>
         tagGenreIds.Any(listed.Contains) || blocks.Any(block => block.Target switch
         {
-            BlockTarget.Song => kind == PickKind.Song && (block.Id == id || Names.Same(block.Name, name)),
-            BlockTarget.Album => kind == PickKind.Album && (block.Id == id || Names.Same(block.Name, name)),
-            BlockTarget.Artist => block.Wider ? artistIds.Contains(block.Id) : artistIds.FirstOrDefault() == block.Id,
+            BlockTarget.Song => kind == PickKind.Song && (block.Id == id || Names.SameWork(block.Name, name)),
+            BlockTarget.Album => kind == PickKind.Album && (block.Id == id || Names.SameWork(block.Name, name)),
+            BlockTarget.Artist => (block.Wider ? artistIds.Contains(block.Id) : artistIds.FirstOrDefault() == block.Id)
+                || artistIds.FirstOrDefault()?.StartsWith(FreeMusic.Start, StringComparison.Ordinal) == true && artistIds[0] == FreeMusic.Artist(block.Name)
+                || mainArtist != null && block.Id == FreeMusic.Artist(mainArtist),
             _ => false
         });
 }

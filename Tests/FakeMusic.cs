@@ -9,7 +9,9 @@ internal sealed class FakeMusic : IMusicSource
     internal Func<Hit, Candidate?> Known = _ => null;
     internal Func<DateOnly, IReadOnlyList<AlbumOfDay>> OfDay = _ => [];
     internal Func<CountryAsk, IReadOnlyList<Candidate>> Country = _ => [];
-    internal int Asked;
+    internal Func<FreeAsk, IReadOnlyList<FreeRelease>> Free = _ => [];
+    internal Func<FreeRelease, IReadOnlyList<FreeTrack>> Tracks = _ => [];
+    internal int Asked, FreeAsked;
 
     private static int next;
     internal static Candidate Item(string? id = null, int? year = 1991, string[]? tags = null, Credit[]? artists = null, string? song = null)
@@ -32,6 +34,9 @@ internal sealed class FakeMusic : IMusicSource
     public Task<Candidate?> Identify(Hit hit, CancellationToken c) => Run(() => Known(hit));
     public Task<Details> Details(PickKind kind, string title, string artist, string? isrc, CancellationToken c) =>
         Task.FromResult(new Details(Label(kind, title), new Dictionary<string, string>(), new Dictionary<string, string>()));
+
+    public Task<IReadOnlyList<FreeRelease>> FreeReleases(FreeAsk ask, CancellationToken c) { FreeAsked++; return Run(() => Free(ask)); }
+    public Task<IReadOnlyList<FreeTrack>> FreeTracks(FreeRelease release, CancellationToken c) => Run(() => Tracks(release));
 
     private static async Task<T> Run<T>(Func<T> answer) { await Task.Yield(); return answer(); }
 }

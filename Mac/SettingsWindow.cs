@@ -67,6 +67,7 @@ internal sealed class SettingsWindow : IDisposable
         Page("Picks", [
             Ui.Heading("Each day, give me"), .. Enum.GetValues<PickKind>().Select(kind => Ui.Check(kind == PickKind.Song ? "A song" : kind == PickKind.Artist ? "An artist" : "An album", choices.Kinds.Contains(kind),
                 on => Next = Next with { Kinds = [.. Enum.GetValues<PickKind>().Where(row => row == kind ? on : Next.Kinds.Contains(row))] })),
+            Ui.Check(SettingsText.OnThisDay, choices.OnThisDay, on => Next = Next with { OnThisDay = on }),
             Ui.Choice("New picks come", Times, choices.NewDayAt, time => Next = Next with { NewDayAt = time }, out _),
             Ui.Heading("Surprise days"), .. Enumerable.Range(1, 7).Select(day => (DayOfWeek)(day % 7)).Select(day => Ui.Check(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(day), choices.SurpriseOn.Contains(day),
                 on => Next = Next with { SurpriseOn = on ? Next.SurpriseOn.Add(day) : Next.SurpriseOn.Remove(day) })),
@@ -77,7 +78,8 @@ internal sealed class SettingsWindow : IDisposable
         Page("Music", [
             Ui.Choice("How well known", SettingsText.Popularities, choices.Popularity, value => Next = Next with { Popularity = value }, out _),
             Ui.Choice("Lyrics", SettingsText.Lyrics, choices.Lyrics, value => Next = Next with { Lyrics = value }, out _), Ui.Note(SettingsText.LyricsNote),
-            Ui.Choice("AI artists", SettingsText.Ai, choices.Ai, value => Next = Next with { Ai = value }, out _), Ui.Note(SettingsText.AiNote)]);
+            Ui.Choice("AI artists", SettingsText.Ai, choices.Ai, value => Next = Next with { Ai = value }, out _), Ui.Note(SettingsText.AiNote),
+            Ui.Choice(SettingsText.FreeTitle, SettingsText.Free, choices.Free, value => Next = Next with { Free = value }, out _), Ui.Note(SettingsText.FreeNote)]);
         var open = Ui.Choice("The Open command uses", [(choices.DefaultPlatform, choices.DefaultPlatform)], choices.DefaultPlatform, _ => { }, out opening);
         opening.Activated += (_, _) => Next = Next with { DefaultPlatform = opening.TitleOfSelectedItem ?? "" };
         Page("Platforms", [Ui.Heading("Platforms I use"), .. Platforms.Names.Select(name => Ui.Check(name, choices.Platforms.Contains(name), on =>

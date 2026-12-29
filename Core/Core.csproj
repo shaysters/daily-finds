@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="../Vendor/Onj.SignedUpdater/Onj.SignedUpdater.csproj" />
     <EmbeddedResource Include="$(UpdateKey)" LogicalName="DailyFinds.UpdatePublicKey.xml" />
+    <EmbeddedResource Include="../CHANGELOG.md" LogicalName="DailyFinds.Changelog.md" />
     <EmbeddedResource Include="Hanzi.txt" LogicalName="DailyFinds.Hanzi.txt" />
     <EmbeddedResource Include="Genres.json" LogicalName="DailyFinds.Genres.json" />
     <EmbeddedResource Include="AiArtists.json" LogicalName="DailyFinds.AiArtists.json" />

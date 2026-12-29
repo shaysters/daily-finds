@@ -18,6 +18,7 @@ public sealed class PickLists(Library library)
         var rows = (day?.Wanted ?? library.Choices.Kinds).Order().Select(kind => day?.Picks.FirstOrDefault(pick => pick.Kind == kind) is { } pick
             ? new PickEntry(Row(pick), date, pick, Details: Details(pick))
             : new PickEntry($"{kind}: still looking", date, null, Details: "This row fills in by itself as soon as something is found.")).ToList();
+        if (day?.OnThisDay == null && (day?.OnThisDayOff == true || day?.OnThisDayDone != true && !library.Choices.OnThisDay)) return rows;
         rows.Add(day?.OnThisDay is { } old ? new(Row(old, "On this day"), date, old, true, Details: Details(old))
             : day?.OnThisDayDone == true ? new("On this day: no album found for this date", date, null, true)
             : new("On this day: still looking", date, null, true));
@@ -29,8 +30,11 @@ public sealed class PickLists(Library library)
     {
         string words = Names.Key(search);
         bool all = string.IsNullOrWhiteSpace(search);
+        // Some titles are only a sign, such as ÷, and a key has no signs.
+        bool signs = !search.Any(letter => char.IsLetterOrDigit(letter) || char.IsSurrogate(letter));
+        bool Has(string text) => signs ? text.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) : Names.Key(text).Contains(words, StringComparison.Ordinal);
         PickEntry[] rows = [.. library.Finds.Reverse().Where(find => kind == null || find.Pick.Kind == kind)
-            .Where(find => all || Names.Key($"{find.Pick.Title} {find.Pick.ArtistName} {find.Pick.GenreName} {find.Note} {find.From} {string.Join(' ', Pages(find.Pick)?.Names ?? [])}").Contains(words, StringComparison.Ordinal))
+            .Where(find => all || Has($"{find.Pick.Title} {find.Pick.ArtistName} {find.Pick.GenreName} {find.Note} {find.From} {string.Join(' ', Pages(find.Pick)?.Names ?? [])}"))
             .Select(find => new PickEntry(Row(find.Pick) + (find.From == null ? "" : ", from " + find.From) + (find.Note == "" ? "" : ", note: " + find.Note), find.Found, find.Pick, Find: find,
                 Details: $"{(find.From == null ? "Found" : "Added")} on {find.Found:D}.\r\n{(find.Note == "" ? "" : $"Note: {find.Note}\r\n")}{Details(find.From == null ? find.Pick : find.Pick with { Reason = "" })}".TrimEnd()))];
         return rows.Length > 0 ? rows : [new(library.Finds.Count == 0 ? none : "No finds match.", default, null)];
@@ -88,7 +92,7 @@ public static class Keeping
     public static bool HasFind(this Library library, Pick pick)
     {
         string name = Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName);
-        return library.Finds.Any(find => find.Pick.Kind == pick.Kind && (find.Pick.Id == pick.Id || Names.Same(Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName), name)));
+        return library.Finds.Any(find => find.Pick.Kind == pick.Kind && (find.Pick.Id == pick.Id || (pick.Kind == PickKind.Artist ? Names.Same(find.Pick.ArtistName, name) : Names.SameWork(Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName), name))));
     }
 
     public static void Never(this Library library, Block block) =>

@@ -15,7 +15,7 @@ internal interface IPreviewPlayer : IDisposable
 internal sealed class PreviewPlayer : IPreviewPlayer
 {
     private const int MostBytes = 20 * 1024 * 1024;
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = MostBytes };
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(3), MaxResponseContentBufferSize = MostBytes };
     private MediaPlayer? player;
     private string? file;
 

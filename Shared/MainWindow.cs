@@ -5,7 +5,6 @@ internal enum PreviewEnd { Playing, Stopped, None, Unreachable }
 /// <summary>What can be done with a pick, for the Mac and Linux apps. The windows themselves are made by each.</summary>
 internal sealed partial class MainWindow
 {
-    private const string Finding = "Finding a preview...";
     private string? fullOffered;
     private DateOnly announced;
     private DateTime nextCheck;
@@ -21,7 +20,16 @@ internal sealed partial class MainWindow
 
     private void Listened(PickEntry entry)
     {
-        if (starting == null && !entry.OnThisDay && entry.Date == App.Days.Today && Current != Finds && Services.Try(() => App.Library.MarkActive(entry.Date)) is { } trouble) Say(trouble);
+        if (starting == null && !entry.OnThisDay && entry.Date == App.Days.Today && Current != Finds && Services.Try(() => App.Library.MarkActive(entry.Date)) is var trouble) Report(trouble);
+    }
+
+    private string? lastTrouble;
+    /// <summary>Says a problem with saving only once, until it is over.</summary>
+    private void Report(string? trouble)
+    {
+        if (trouble == lastTrouble) return;
+        lastTrouble = trouble;
+        if (trouble != null) Say(trouble);
     }
 
     internal async void TogglePreview() => await Preview();
@@ -33,10 +41,10 @@ internal sealed partial class MainWindow
         bool same = Previews.Id == pick.Id;
         StopPreview();
         if (same) return;
-        Write(Finding);
+        Write(ShareText.Looking(pick));
         var playing = Previews.Play(pick, App.Library.Choices.Lyrics);
         // A look in every alphabet can take a while, and silence would sound as if nothing happened.
-        if (await Task.WhenAny(playing, Task.Delay(4000)) != playing && Previews.Id == pick.Id) Speak("Still looking for a preview.");
+        if (await Task.WhenAny(playing, Task.Delay(4000)) != playing && Previews.Id == pick.Id) Speak(ShareText.StillLooking(pick));
         switch (await playing)
         {
             case PreviewEnd.Playing:
@@ -61,7 +69,7 @@ internal sealed partial class MainWindow
 
     private void ClearOld()
     {
-        static bool Old(string text) => text == Finding || text.StartsWith("Playing ", StringComparison.Ordinal);
+        static bool Old(string text) => ShareText.IsLooking(text) || text.StartsWith("Playing ", StringComparison.Ordinal);
         if (Old(Status)) ShowStatus("");
         if (starting != null && Old(starting.Status)) starting.Status = "";
     }
@@ -135,7 +143,7 @@ internal sealed partial class MainWindow
     internal void Share()
     {
         if (Chosen() is not { } pick) return;
-        Copy(ShareText.For(pick, Platforms.For(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
+        Copy(ShareText.For(pick, Platforms.Sharing(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
         Say("Copied.");
     }
 
@@ -146,7 +154,7 @@ internal sealed partial class MainWindow
         string note = Entry!.Find is { From: null } find ? find.Note : App.Library.OwnNote(pick);
         if (AskSend(Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName), note, App.Library.Choices.SenderName) is not { } answer) return;
         if (answer.From != App.Library.Choices.SenderName) Services.Try(() => App.Library.SaveChoices(App.Library.Choices with { SenderName = answer.From }));
-        Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.For(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
+        Copy(FindMessage.Write(pick, answer.Note, answer.From, Platforms.Sharing(App.Library.Choices.DefaultPlatform, Linked(pick))).ReplaceLineEndings("\n"));
         Say("Copied. Paste it into a text, email or chat to your friend.");
     }
 
@@ -189,12 +197,14 @@ internal sealed partial class MainWindow
     // ---- The day ----
 
     /// <summary>Says once that a new day can be opened, when its picks are there or the search for them has ended.</summary>
-    private void AnnounceNewDay()
+    internal void AnnounceNewDay()
     {
         var today = App.Days.Today;
         if (today <= shown || today == announced || !Visible || Busy) return;
         DayPicks? day = null;
-        if (Services.Try(() => day = App.Days.Ready()) is { } trouble) { Say(trouble); return; }
+        string? trouble = Services.Try(() => day = App.Days.Ready());
+        Report(trouble);
+        if (trouble != null) return;
         if (day?.Date != today || day.Missing().Any() && App.Working) return;
         announced = today;
         News(NewDayText);
@@ -222,8 +232,19 @@ internal sealed partial class MainWindow
 
     // ---- New versions ----
 
+    /// <summary>What an update changed. It waits until the window is there, and is told once.</summary>
+    internal string? Changes { get; set; }
+
+    private void ShowNews()
+    {
+        if (Changes is not { } text || !started || !Visible) return;
+        Changes = null;
+        Tell(WhatsNew.Title, text);
+    }
+
     internal async Task CheckForUpdates(bool asked)
     {
+        if (checking && asked) { Say("Already checking for updates."); return; }
         if (checking || !asked && (DateTime.UtcNow < nextCheck || !App.Library.Choices.CheckUpdates)) return;
         checking = true;
         // Once a day, or sooner when GitHub could not be reached.
@@ -242,7 +263,7 @@ internal sealed partial class MainWindow
             bool first = told == null && !offeredLater;
             told = offer.Version;
             if (!asked && !first) { Say($"Version {offer.Version} is available. Choose Check for Updates in the {UpdateMenu} menu."); return; }
-            if (Offer($"Version {offer.Version} is available", offer.Notes + $"\n\nThe download opens in your browser. {HowToUpdate} Your finds and settings are kept."))
+            if (Offer($"Version {offer.Version} is available", WhatsNew.Plain(offer.Notes) + $"\n\nThe download opens in your browser. {HowToUpdate} Your finds and settings are kept."))
                 Write(OpenAddress(offer.Download) ? "The download opened in your browser." : "Your browser could not be opened.");
         }
         catch (SourceException)

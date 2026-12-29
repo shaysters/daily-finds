@@ -24,6 +24,14 @@ if (registered && single.IsRemote)
     return background ? 0 : single.Run(AppInfo.Name, []);
 }
 
+// Without a message bus, the check above cannot tell. Two copies would save over each other's finds.
+using var alone = Desktop.Alone(Start.Folder);
+if (alone == null)
+{
+    if (!background) Ui.Show("Already running", $"{AppInfo.Name} is already running. To close it, press Control Q in its window, or log out and in again.");
+    return 0;
+}
+
 // Without this, GTK would close the app without a word.
 bool showing = false;
 GLib.ExceptionManager.UnhandledException += failed =>
@@ -36,7 +44,9 @@ GLib.ExceptionManager.UnhandledException += failed =>
     try { Ui.Show("Something went wrong", $"{AppInfo.Name} is still running, but the last thing may not have worked. Your finds are saved.\n\nWhat happened, if you want to report it:\n{(error?.InnerException ?? error)?.Message}"); }
     finally { showing = false; }
 };
-return new Start(background).Run(window => main = window);
+int ended = new Start(background).Run(window => main = window);
+GC.KeepAlive(single);
+return ended;
 
 namespace DailyFinds
 {
@@ -53,8 +63,10 @@ namespace DailyFinds
         {
             app = new(Folder);
             Desktop.Use(app.Library.Choices.Appearance);
+            string? news = null;
+            Services.Try(() => news = WhatsNew.Take(app.Library, "Linux", Services.Version));
             if (!app.Library.HasChoices && !Setup()) return 0;
-            main = new(app, Applied);
+            main = new(app, Applied) { Changes = news };
             ready(main);
             app.Done += Notice;
             // Opened by itself at login, it waits in the background.

@@ -134,7 +134,7 @@ internal sealed partial class MainWindow
             Menus.Item("Your Music Journey...", () => Tell("Your music journey", Journey.Text(App.Library, App.Genres, App.Days.Today)), "4"),
             Menus.Item("Search Finds", () => { Go(Finds); Window.MakeFirstResponder(search); }, "f", can: () => starting == null));
         var window = Menus.Sub("Window", Menus.Own("Minimize", "performMiniaturize:", "m"), Menus.Item(AppInfo.Name, Open, "0"));
-        var help = Menus.Sub("Help", Menus.Item("Keyboard Commands", () => Tell("Keyboard commands", KeyboardHelp)), Menus.Item(AppInfo.DonateText, () => { Open(); Donate(); }));
+        var help = Menus.Sub("Help", Menus.Item("Keyboard Commands", () => Tell("Keyboard commands", KeyboardHelp)), Menus.Item("What's New", () => Tell(WhatsNew.Title, WhatsNew.Now("Mac", Services.Version))), Menus.Item(AppInfo.DonateText, () => { Open(); Donate(); }));
         NSApplication.SharedApplication.MainMenu = Menus.Menu("", application, file, edit, new NSMenuItem("Pick") { Submenu = PickMenu("Pick", true) }, view, window, help);
         NSApplication.SharedApplication.WindowsMenu = window.Submenu!;
         NSApplication.SharedApplication.HelpMenu = help.Submenu!;
@@ -229,6 +229,7 @@ internal sealed partial class MainWindow
         if (Window.IsMiniaturized) Window.Deminiaturize(null);
         Window.MakeKeyAndOrderFront(null);
         AppDelegate.ClearNotice();
+        ShowNews();
     }
 
     internal void Start()
@@ -238,6 +239,7 @@ internal sealed partial class MainWindow
         LearnToday();
         _ = CheckForUpdates(false);
         if (App.Library.DamagedFiles.Count > 0) Tell("Some saved files could not be read", $"These files could not be read: {string.Join(", ", App.Library.DamagedFiles)}.\n\nThey were left exactly as they are, and nothing new will be saved to them. They are in this folder:\n{App.Library.Folder}\n\nIf you have a backup, quit {AppInfo.Name} and put it there. To start fresh, move the damaged file somewhere else.");
+        ShowNews();
     }
 
     internal void Tick()
@@ -288,6 +290,9 @@ internal sealed partial class MainWindow
         streak.StringValue = App.Lists.StreakText(App.Days.Today);
         History.Show(App.Lists.History(App.Days.Today, shown));
     }
+
+    /// <summary>News that came while another app was in front is said now, if it is still true.</summary>
+    internal void SayMissed() { if (Ui.TakeMissed() is { } news && news == Status && Window.IsVisible) Speak(news); }
 
     /// <summary>Puts a message in the status line and has VoiceOver say it.</summary>
     internal void Say(string text)
@@ -365,6 +370,8 @@ internal sealed partial class MainWindow
     private void ShowSettings()
     {
         var before = App.Library.Choices;
+        // What macOS says counts, because it can also be changed in System Settings.
+        before = before with { StartWithWindows = before.StartWithWindows && ServiceManagement.SMAppService.MainApp.Status == ServiceManagement.SMAppServiceStatus.Enabled };
         var blocks = App.Library.Blocks;
         using var window = new SettingsWindow(App, before, false);
         if (window.Run() is { } next && Saved(() => DayNotice.Save(App.Library, next, DateTimeOffset.Now))) Applied(before);

@@ -27,7 +27,7 @@ public sealed class SettingsActivity : Screen
         string Some<T>(IReadOnlyCollection<T> chosen, int all, Func<T, string> name) => chosen.Count == all ? "all" : chosen.Count > 3 ? $"{chosen.Count} of {all}" : string.Join(", ", chosen.Select(name));
         return page switch
         {
-            "Picks" => string.Join(", ", now.Kinds.Order().Select(kind => kind.ToString().ToLowerInvariant())) + ", at " + When(now),
+            "Picks" => string.Join(", ", now.Kinds.Order().Select(kind => kind.ToString().ToLowerInvariant())) + (now.OnThisDay ? ", on this day" : "") + ", at " + When(now),
             "Genres" => now.AllGenres ? "all" : $"{now.GenreIds.Count} of {app.Genres.All.Count}",
             "Countries" => now.AllCountries ? "all" : $"{now.CountryCodes.Count} of {app.Countries.All.Count}",
             "Eras" => Some([.. now.Eras.Order()], Choices.EveryEra.Count, SettingsText.Era),
@@ -62,6 +62,9 @@ public sealed class SettingsActivity : Screen
                 column.AddView(Heading("AI artists"));
                 column.AddView(Radios(SettingsText.Ai, choices.Ai, value => choices = choices with { Ai = value }));
                 column.AddView(Text(SettingsText.AiNote));
+                column.AddView(Heading(SettingsText.FreeTitle));
+                column.AddView(Radios(SettingsText.Free, choices.Free, value => choices = choices with { Free = value }));
+                column.AddView(Text(SettingsText.FreeNote));
                 break;
             case "Platforms": PlatformsPage(column); break;
             default: AppPage(column); break;
@@ -74,6 +77,8 @@ public sealed class SettingsActivity : Screen
         foreach (var kind in Enum.GetValues<PickKind>())
             column.AddView(Check(kind switch { PickKind.Song => "A song", PickKind.Artist => "An artist", _ => "An album" }, choices.Kinds.Contains(kind),
                 on => choices = choices with { Kinds = [.. on ? choices.Kinds.Append(kind).Distinct().Order() : choices.Kinds.Where(row => row != kind)] }));
+
+        column.AddView(Check(Plain(SettingsText.OnThisDay), choices.OnThisDay, on => choices = choices with { OnThisDay = on }));
 
         column.AddView(Heading("When should new picks come?"));
         // Nine in the morning is only a first suggestion.
@@ -182,7 +187,7 @@ public sealed class SettingsActivity : Screen
         return Save(() => App.Change(choices with { SenderName = App.Choices.SenderName }));
     }
 
-    protected override void OnPause() { if (Shown && !IsFinishing) Keep(); base.OnPause(); }
+    protected override void OnPause() { if (Shown) Keep(); base.OnPause(); }
 
     protected override void Back()
     {
@@ -280,7 +285,7 @@ public sealed class TickActivity : Screen
 
     protected override void OnPause()
     {
-        if (Shown && !IsFinishing) Keep();
+        if (Shown) Keep();
         base.OnPause();
     }
 

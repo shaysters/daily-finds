@@ -6,7 +6,8 @@ public class FeatureTests
 {
     [Fact]
     public void EveryPlatformIsOffered() => Assert.Equal(
-        ["Spotify", "Apple Music", "YouTube", "YouTube Music", "Deezer", "Tidal", "Amazon Music", "Qobuz", "Bandcamp", "SoundCloud"], Platforms.Names);
+        ["Spotify", "Apple Music", "YouTube", "YouTube Music", "Deezer", "Tidal", "Amazon Music", "Qobuz", "Bandcamp", "SoundCloud",
+         "Pandora", "iHeart", "Audiomack", "Anghami", "KKBOX", "LINE Music", "Melon", "Yandex Music", "Bilibili", "Niconico", "Internet Archive"], Platforms.Names);
 
     [Fact]
     public void TheLabelSaysWhetherItIsTheRightPage()

@@ -266,6 +266,22 @@ public class UpdateWindowTests
     });
 
     [Fact]
+    public void WhatAnUpdateChangedIsShownOnce() => Sta.Run(() =>
+    {
+        using var desk = Published();
+        var told = new List<string>();
+        desk.Form.Tell = (title, text) => told.Add(title + ": " + text);
+        desk.Form.News = "- A thing.";
+        desk.Form.OnScreen = () => false;
+        desk.Form.ShowNews();
+        Assert.Empty(told);
+        desk.Form.OnScreen = () => true;
+        desk.Form.ShowNews();
+        desk.Form.ShowNews();
+        Assert.Equal("What's new: - A thing.", Assert.Single(told));
+    });
+
+    [Fact]
     public void ANewTimeZoneIsNoticed() => Sta.Run(() =>
     {
         using var desk = Published();

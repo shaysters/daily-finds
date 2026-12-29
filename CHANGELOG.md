@@ -1,5 +1,74 @@
 # Changelog
 
+## 1.0.3 - 2026-12-28
+
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in the Help menu.
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
+- In a small country or region, every artist can now come up. Before, only the first 25 ever did.
+- With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
+- Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.
+- A music service that is too busy is asked again, instead of the app saying there is no preview or no hits.
+- "On this day" also works on devices set to the Persian or Islamic calendar.
+- If the clock was once set far ahead by mistake, new picks no longer wait for that date.
+- An exported spreadsheet opens in proper columns where Excel separates with semicolons, as in German and Dutch.
+- "Start with Windows" follows the app when you move its folder, and can be turned off afterwards.
+- Saving waits a moment when another program, such as a virus scanner, is holding the file.
+
+## Mac 0.9.2 - 2026-12-28
+
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in the Help menu.
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
+- In a small country or region, every artist can now come up. Before, only the first 25 ever did.
+- With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
+- Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.
+- A music service that is too busy is asked again, instead of the app saying there is no preview or no hits.
+- "On this day" also works on devices set to the Persian or Islamic calendar.
+- If the clock was once set far ahead by mistake, new picks no longer wait for that date.
+- An exported spreadsheet opens in proper columns where Excel separates with semicolons, as in German and Dutch.
+- A problem with saving is said once, not every 30 seconds.
+- Check for Updates answers when a check is already running.
+- News that comes while another app is in front, such as new picks being ready, is said when you come back.
+- If you remove Daily Finds from the login items in System Settings, it stays removed.
+
+## Linux 0.9.2 - 2026-12-28
+
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in the Help menu.
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
+- In a small country or region, every artist can now come up. Before, only the first 25 ever did.
+- With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
+- Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.
+- A music service that is too busy is asked again, instead of the app saying there is no preview or no hits.
+- "On this day" also works on devices set to the Persian or Islamic calendar.
+- If the clock was once set far ahead by mistake, new picks no longer wait for that date.
+- An exported spreadsheet opens in proper columns where Excel separates with semicolons, as in German and Dutch.
+- A problem with saving is said once, not every 30 seconds.
+- Check for Updates answers when a check is already running.
+- A second copy can no longer open and save over your finds on systems without a message bus.
+
+## Android 0.9.2 - 2026-12-28
+
+- Setup and Settings now ask, on the Picks page, whether you want "On this day".
+- After an update, the app shows what changed. You can read it again in Settings, under "What's new".
+- New choice in Settings, on the Music page: free-to-use music from the Internet Archive. Mix it in or hear only that, play whole songs in the app, and read what each licence allows.
+- Eleven more platforms to choose from: Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive.
+- In a small country or region, every artist can now come up. Before, only the first 25 ever did.
+- With AI music left out, a pick prepared the day before is replaced when its artist turns out to be AI.
+- Titles made only of signs, such as ÷ and ×, are no longer taken for the same music. This affected Never again, your finds and the search in Finds.
+- A music service that is too busy is asked again, instead of the app saying there is no preview or no hits.
+- "On this day" also works on devices set to the Persian or Islamic calendar.
+- If the clock was once set far ahead by mistake, new picks no longer wait for that date.
+- An exported spreadsheet opens in proper columns where Excel separates with semicolons, as in German and Dutch.
+- A find that a friend shares to the app is no longer lost when Android had closed the app in the background. The same goes for opening the notification.
+- The main screen changes between light and dark straight away.
+- Changes in Settings are kept when you open the notification from there.
+- "Removed." is said after a find is removed from its own page.
+
 ## 1.0.2 - 2026-12-28
 
 - With the daily notification on, closing the window asks whether to close the app fully or keep it running, and can remember the answer. You can change it in Settings, on the App page. Before, the app always kept running, and its folder stayed in use.

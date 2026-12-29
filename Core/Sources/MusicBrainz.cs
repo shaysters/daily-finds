@@ -103,7 +103,11 @@ internal sealed class MusicBrainz(Http http)
         if (artists.Count == 0) return [];
         string query = $"arid:({string.Join(" OR ", artists.Select(artist => artist.Credit.Id))}) AND primarytype:({(ask.Kind == PickKind.Album ? "album OR ep" : "album OR ep OR single")})";
         if (ask.Native) query += $" AND lang:({string.Join(" OR ", ask.Country.Languages)})";
-        return (await Search(query, 100, c, "release").ConfigureAwait(false)).Rows("releases")
+        var answer = await Search(query, 100, c, "release").ConfigureAwait(false);
+        // One answer holds 100 releases at most. Without another look, the artists further on would never have a turn.
+        if (Math.Min(answer.Int("count") ?? 0, 500) - 100 is > 0 and var more && (int)((more + 1) * ask.Start) is > 0 and var skip)
+            answer = await Search(query, 100, c, "release", skip).ConfigureAwait(false);
+        return answer.Rows("releases")
             .Where(row => row.Str("id") != null && row.Str("release-group", "id") != null && MainArtist(row) != null
                 && row.Rows("release-group", "secondary-types").All(kind => kind.Str() is "Soundtrack" or "Mixtape/Street")
                 && (!ask.Native || ask.Country.Languages.Contains(row.Str("text-representation", "language") ?? "")))

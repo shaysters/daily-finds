@@ -1,4 +1,6 @@
 using Android.Content.PM;
+using Configuration = Android.Content.Res.Configuration;
+using UiMode = Android.Content.Res.UiMode;
 using Android.Graphics;
 using Android.Util;
 using Android.Views.Accessibility;
@@ -15,6 +17,7 @@ public abstract class Screen : Activity
     private TextView said = null!, written = null!;
     private Button stop = null!;
     private bool listening;
+    private (int, UiMode) look;
 
     internal Services App { get; private set; } = null!;
     /// <summary>Everything between the title and the line at the bottom.</summary>
@@ -28,6 +31,7 @@ public abstract class Screen : Activity
 
     protected sealed override async void OnCreate(Bundle? saved)
     {
+        look = Look();
         SetTheme(Preferences.GetInt("appearance", 0) switch { 1 => Resource.Style.Main_Light, 2 => Resource.Style.Main_Dark, _ => Resource.Style.Main });
         base.OnCreate(saved);
         Saved = saved;
@@ -79,6 +83,14 @@ public abstract class Screen : Activity
     /// <summary>The pick this screen already has its own stop button for.</summary>
     protected virtual string? HasStop => null;
 
+    // Light or dark as chosen in the app, and as the phone is now.
+    private (int, UiMode) Look() => (Preferences.GetInt("appearance", 0), Resources!.Configuration!.UiMode & UiMode.NightMask);
+
+    /// <summary>The main screen stays for days, so it is made again when light or dark changes. Not while a box is open in front of it, which would be lost.</summary>
+    private void FollowLook() { if (Shown && this is MainActivity && HasWindowFocus && look != Look()) Recreate(); }
+    public override void OnWindowFocusChanged(bool hasFocus) { base.OnWindowFocusChanged(hasFocus); if (hasFocus) FollowLook(); }
+    public override void OnConfigurationChanged(Configuration newConfig) { base.OnConfigurationChanged(newConfig); FollowLook(); }
+
     private bool Resumed;
     protected override void OnResume() { base.OnResume(); Resumed = true; if (Shown) Came(); }
     protected override void OnPause() { Resumed = false; base.OnPause(); }
@@ -98,8 +110,10 @@ public abstract class Screen : Activity
 
     private void Playing()
     {
+        // The sound stops when the screen goes off, which is far sooner than a whole song ends.
+        if (App.Previews.Whole) Window!.AddFlags(WindowManagerFlags.KeepScreenOn); else Window!.ClearFlags(WindowManagerFlags.KeepScreenOn);
         stop.Visibility = App.Previews.Id == null || App.Previews.Id == HasStop ? ViewStates.Gone : ViewStates.Visible;
-        if (App.Previews.Id == null && (Line.StartsWith("Playing ", StringComparison.Ordinal) || Line.StartsWith(PickMenu.Finding, StringComparison.Ordinal) || Line.StartsWith(PickMenu.Still, StringComparison.Ordinal))) Write("");
+        if (App.Previews.Id == null && (Line.StartsWith("Playing ", StringComparison.Ordinal) || ShareText.IsLooking(Line))) Write("");
         Refresh();
     }
 
@@ -279,7 +293,8 @@ public abstract class Screen : Activity
     internal bool Save(Action save)
     {
         if (Services.Try(save) is not { } trouble) return true;
-        Tell("Not saved", trouble);
+        // A page that is closing, as when a notification is opened, can no longer show a box.
+        if (!IsFinishing) Tell("Not saved", trouble);
         return false;
     }
 }

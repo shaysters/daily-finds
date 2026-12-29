@@ -82,7 +82,7 @@ public sealed class PickActivity : Screen
 
     internal override void Reload()
     {
-        if (entry.Find != null && App.Library.Find(entry.Pick!) == null) { Finish(); return; }
+        if (entry.Find != null && App.Library.Find(entry.Pick!) == null) { if (Line == PickMenu.Removed) MainActivity.Leaving = Line; Finish(); return; }
         Refresh();
     }
 }

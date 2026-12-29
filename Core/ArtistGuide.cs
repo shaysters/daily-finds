@@ -62,7 +62,7 @@ public sealed class ArtistGuide(Http http, Library library, TimeProvider time, T
     /// <exception cref="SourceException">The service could not be reached.</exception>
     public async Task<ArtistAbout?> About(string id, CancellationToken c)
     {
-        if (Placeholders.Lead([id])) return null;
+        if (Placeholders.Lead([id]) || id.StartsWith(FreeMusic.Start, StringComparison.Ordinal)) return null;
         if (Known(id) is { } known) return known;
         if (partly.TryGetValue(id, out var part) && time.GetUtcNow() < part.Until) return part.About;
         var row = (await http.Json("https://api.listenbrainz.org/1/metadata/artist/?artist_mbids=" + Uri.EscapeDataString(id), c).ConfigureAwait(false)).Rows().FirstOrDefault();
@@ -185,7 +185,8 @@ public sealed class ArtistGuide(Http http, Library library, TimeProvider time, T
     // By the surest way first. A name alone is never enough.
     internal async Task<int?> Find(Pick pick, CancellationToken c)
     {
-        if (pick.ArtistIds.Count == 0) return await deezer.ArtistOf(pick, c).ConfigureAwait(false);
+        // The music databases do not know the numbers of free music.
+        if (pick.ArtistIds.Count == 0 || pick.ArtistIds[0].StartsWith(FreeMusic.Start, StringComparison.Ordinal)) return await deezer.ArtistOf(pick, c).ConfigureAwait(false);
         string id = pick.ArtistIds[0], name = pick.MainArtist ?? pick.ArtistName;
         if (Placeholders.Lead([id])) return null;
         if (await LinkedTo(pick, c).ConfigureAwait(false) is { } linked) return linked;

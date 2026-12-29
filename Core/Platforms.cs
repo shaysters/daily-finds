@@ -20,6 +20,17 @@ public static partial class Platforms
             _ when Is("qobuz.com") => "Qobuz",
             _ when Is("bandcamp.com") => "Bandcamp",
             _ when Is("soundcloud.com") => "SoundCloud",
+            _ when Is("pandora.com") => "Pandora",
+            _ when Is("iheart.com") => "iHeart",
+            _ when Is("audiomack.com") => "Audiomack",
+            _ when Is("anghami.com") => "Anghami",
+            _ when Is("kkbox.com") => "KKBOX",
+            "music.line.me" => "LINE Music",
+            _ when Is("melon.com") => "Melon",
+            "music.yandex.ru" or "music.yandex.com" => "Yandex Music",
+            _ when Is("bilibili.com") => "Bilibili",
+            _ when Is("nicovideo.jp") => "Niconico",
+            _ when Is("archive.org") => FreeMusic.Site,
             _ => null
         };
     }
@@ -49,7 +60,19 @@ public static partial class Platforms
         ("Amazon Music", "https://music.amazon.com/search/"),
         ("Qobuz", "https://www.qobuz.com/us-en/search?q="),
         ("Bandcamp", "https://bandcamp.com/search?q="),
-        ("SoundCloud", "https://soundcloud.com/search?q=")
+        ("SoundCloud", "https://soundcloud.com/search?q="),
+        // Each one's address is the official one that Wikidata lists, and its search was tried by hand on 2026-12-28.
+        ("Pandora", "https://www.pandora.com/search/"),
+        ("iHeart", "https://www.iheart.com/search/?q="),
+        ("Audiomack", "https://audiomack.com/search?q="),
+        ("Anghami", "https://play.anghami.com/search/"),
+        ("KKBOX", "https://www.kkbox.com/tw/tc/search?q="),
+        ("LINE Music", "https://music.line.me/webapp/search?query="),
+        ("Melon", "https://www.melon.com/search/total/index.htm?q="),
+        ("Yandex Music", "https://music.yandex.ru/search?text="),
+        ("Bilibili", "https://search.bilibili.com/all?keyword="),
+        ("Niconico", "https://www.nicovideo.jp/search/"),
+        (FreeMusic.Site, "https://archive.org/search?query=")
     ];
 
     public static IReadOnlyList<string> Names { get; } = [.. Searches.Select(platform => platform.Name)];
@@ -76,15 +99,27 @@ public static partial class Platforms
         var here = Names.Where(name => !choices.Platforms.Contains(name)).Select(name => For(name, pick)).Where(link => link.Exact);
         var artist = (more?.Sites ?? []).Where(site => site.Kind == SiteKind.Listen && !(pick.Kind == PickKind.Artist && Names.Contains(site.Name) && For(site.Name, pick).Exact))
             .Select(site => Sites.Page(site.Address) is { } page ? new PlatformLink(page, true, "Artist's page on " + site.Name) : null).OfType<PlatformLink>();
-        return [.. here, .. artist.Take(MostArtistPages)];
+        return [.. here, .. pick.Free == null ? [] : MoreFree(pick.GenreName), .. artist.Take(MostArtistPages)];
     }
 
     private const int MostArtistPages = 15;
+
+    /// <summary>Pixabay does not let apps ask for its music, so this only goes to its pages.</summary>
+    private static PlatformLink[] MoreFree(string genre) => genre == "" ? [] :
+    [
+        new(new($"https://pixabay.com/music/search/{Uri.EscapeDataString(genre)}/"), true, $"Open free {genre} music on Pixabay"),
+        new(new($"https://freemusicarchive.org/search?quicksearch={Uri.EscapeDataString(genre)}"), true, $"Open free {genre} music on Free Music Archive")
+    ];
 
     public static PlatformLink For(string platform, Pick pick)
     {
         if (pick.Links.TryGetValue(platform, out string? exact) && Of(exact) == platform) return new(new(exact), true, "Open in " + platform);
         string words = pick.Kind == PickKind.Artist ? pick.ArtistName : $"{pick.ArtistName} {pick.Title}";
-        return new(new(Searches.First(row => row.Name == platform).Search + Uri.EscapeDataString(words)), false, "Search " + platform);
+        // A newer version can have saved a platform this one does not have.
+        var (name, search) = Searches.FirstOrDefault(row => row.Name == platform) is { Name: not null } known ? known : Searches.First(row => row.Name == "YouTube");
+        return new(new(search + Uri.EscapeDataString(words)), false, "Search " + name);
     }
+
+    /// <summary>What to give someone else. Free music may be nowhere but on its own page.</summary>
+    public static PlatformLink Sharing(string platform, Pick pick) => For(pick.Free == null ? platform : FreeMusic.Site, pick);
 }
