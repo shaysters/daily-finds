@@ -36,6 +36,7 @@ public static partial class ShareText
         if (AiMusic.Sentence(ai) is { } warning) lines.Add(warning);
         if (New(pick) is { Length: > 0 } reason) lines.Add(reason);
         if (pick.StartWith != null) lines.Add($"A song to start with: {pick.StartWith}.");
+        if (pick.Free is { } free) lines.Add($"Free music from the {FreeMusic.Site}. Play preview plays {(pick.Kind == PickKind.Song ? "the whole song" : $"a whole song, {free.Song}")}. {FreeMusic.Words(free.Licence)}");
         if (pick.Explicitness == Explicitness.Yes && pick.Kind != PickKind.Artist) lines.Add("Labelled explicit.");
         if (pick.GenreText != null) lines.Add($"About {pick.GenreName}: {pick.GenreText}");
         return string.Join("\r\n", lines);

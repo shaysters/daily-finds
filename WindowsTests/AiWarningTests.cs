@@ -60,8 +60,11 @@ public class AiWarningTests
         using var dialog = new SettingsDialog(Choices.Default, GenreCatalogue.Load(), CountryCatalogue.Load(), true);
         Assert.True(dialog.AiButtons[AiChoice.Warn].Checked);
         dialog.AiButtons[AiChoice.LeaveOut].Checked = true;
+        Assert.True(dialog.FreeButtons[FreeChoice.LeaveOut].Checked);
+        dialog.FreeButtons[FreeChoice.MixIn].Checked = true;
         Assert.True(dialog.TryAccept());
         Assert.Equal(AiChoice.LeaveOut, dialog.Result.Ai);
+        Assert.Equal(FreeChoice.MixIn, dialog.Result.Free);
         using var again = new SettingsDialog(dialog.Result, GenreCatalogue.Load(), CountryCatalogue.Load(), false);
         Assert.True(again.AiButtons[AiChoice.LeaveOut].Checked);
         var keys = again.Tabs.TabPages[4].Controls.Cast<Control>().SelectMany(Deep).Where(control => control is RadioButton).Select(control => char.ToLower(control.Text[control.Text.IndexOf('&') + 1])).ToArray();

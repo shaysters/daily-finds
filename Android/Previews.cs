@@ -8,7 +8,7 @@ internal enum PreviewEnd { Playing, Stopped, None, Unreachable, Busy }
 internal sealed class Previews(Context context, PreviewFinder finder)
 {
     private const int MostBytes = 20 * 1024 * 1024;
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = MostBytes };
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(3), MaxResponseContentBufferSize = MostBytes };
     private readonly AudioManager audio = (AudioManager)context.GetSystemService(Context.AudioService)!;
     private MediaPlayer? player;
     private AudioFocusRequestClass? focus;
