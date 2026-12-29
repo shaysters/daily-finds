@@ -43,7 +43,7 @@ jobs:
           xcrun simctl launch --console-pty "$DEVICE" io.github.shaysters.dailyfinds.tests | tee inside.txt
           grep -q "All iPhone tests passed." inside.txt
       - name: Test the app from outside
-        if: always()
+        if: always() && env.DEVICE != ''
         run: |
           rm -rf /tmp/dailyfinds-*
           for n in "" 2 3; do SIMCTL_CHILD_SEED=/tmp/dailyfinds-seed$n xcrun simctl launch --console-pty "$DEVICE" io.github.shaysters.dailyfinds.tests; done
@@ -53,7 +53,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project Outside.xcodeproj -scheme Outside -destination "id=$DEVICE" -resultBundlePath "$GITHUB_WORKSPACE/outside.xcresult" 2>&1 | grep -E "AUDIT|FOUND|error:|Test Case|Executed|Not there|\*\*|, label:" | cut -c1-400
       - name: Keep the pictures
-        if: always()
+        if: always() && env.DEVICE != ''
         run: |
           mkdir -p pictures
           xcrun xcresulttool export attachments --path outside.xcresult --output-path pictures || true

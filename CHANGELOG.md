@@ -1,5 +1,9 @@
 # Changelog
 
+## iPhone 0.9.0 - not published yet
+
+The first version for iPhone and iPad, with iOS 15 or newer. It does what the Android version does, and is made to be used with VoiceOver.
+
 ## 1.0.3 - 2026-12-28
 
 - Setup and Settings now ask, on the Picks page, whether you want "On this day".

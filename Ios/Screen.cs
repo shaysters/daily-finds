@@ -233,7 +233,8 @@ internal abstract class Screen : UIViewController, IUITableViewDataSource, IUITa
     private static bool Words(UITableViewHeaderFooterView? view, string text, bool head)
     {
         if (view == null) return false;
-        var look = head ? UIListContentConfiguration.PlainHeaderConfiguration : UIListContentConfiguration.GroupedFooterConfiguration;
+        var look = OperatingSystem.IsIOSVersionAtLeast(18) ? head ? UIListContentConfiguration.HeaderConfiguration : UIListContentConfiguration.FooterConfiguration
+            : head ? UIListContentConfiguration.PlainHeaderConfiguration : UIListContentConfiguration.GroupedFooterConfiguration;
         look.Text = text;
         look.TextProperties.NumberOfLines = 0;
         // Apple's grey is too pale for some people.
