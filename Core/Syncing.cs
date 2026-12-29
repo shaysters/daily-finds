@@ -6,10 +6,12 @@ namespace DailyFinds;
 /// <param name="whenFree">Waits until no other window of the app is open, because that could still save what it showed.</param>
 public delegate Task OnWindow(Action work, bool whenFree);
 
+public enum SyncWay { Google, Dropbox, Wifi }
+
 /// <summary>Every way of syncing that the user turned on, side by side. What comes in one way goes out the others.</summary>
 public sealed class Syncing : ISyncData, IDisposable
 {
-    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(2), Often = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(2), Often = TimeSpan.FromMinutes(5), JustNow = TimeSpan.FromSeconds(30);
     private readonly Library library;
     private readonly Sync sync;
     private readonly SyncVault vault;
@@ -21,6 +23,7 @@ public sealed class Syncing : ISyncData, IDisposable
     private readonly Dictionary<Guid, DateTimeOffset> met = [];
     private bool started, linking;
     private int changes, sent, taking = -1;
+    private long lastAt;
 
     public WifiSync Wifi { get; }
     public DropboxSync Dropbox { get; }
@@ -79,12 +82,16 @@ public sealed class Syncing : ISyncData, IDisposable
         if (Peers.Any(peer => Met(peer.Id) == null)) _ = Now(true);
     }
 
+    /// <summary>Someone comes back to the app, and may have changed something on another device meanwhile.</summary>
+    public Task Wake() => started && Any && time.GetUtcNow().UtcTicks - Volatile.Read(ref lastAt) > JustNow.Ticks ? Now(false) : Task.CompletedTask;
+
     public DateTimeOffset? Met(Guid id) { lock (met) return met.TryGetValue(id, out var at) ? at : null; }
 
     /// <summary>Syncs in every way that is on. Problems are kept to be shown, and one way never stops another.</summary>
     /// <param name="thorough">Looks everywhere on the network, for when someone is waiting for it.</param>
     public async Task Now(bool thorough)
     {
+        Volatile.Write(ref lastAt, time.GetUtcNow().UtcTicks);
         try
         {
             await turn.WaitAsync(closing.Token).ConfigureAwait(false);

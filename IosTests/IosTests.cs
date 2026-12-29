@@ -22,6 +22,8 @@ public sealed class TestDelegate : UIApplicationDelegate
 
     public override bool FinishedLaunching(UIApplication application, NSDictionary? launchOptions)
     {
+        // The app does this as well. Without it, asking for time in the background ends the tests.
+        BackgroundTasks.BGTaskScheduler.Shared.Register("io.github.shaysters.dailyfinds.next", null, task => task.SetTaskCompleted(true));
         Window = new UIWindow(UIScreen.MainScreen.Bounds) { RootViewController = new UIViewController() };
         Window.MakeKeyAndVisible();
         _ = Run();
@@ -142,7 +144,9 @@ internal sealed class IosTests(UIWindow window)
         Console.WriteLine("   " + string.Join(" | ", names));
         Same("Play preview", names[0]);
         foreach (string name in new[] { "Search YouTube", "Open somewhere else", "Support the artist", "Save to Finds", "Where to start with this artist", "Share", "Send to a friend", "Never again" }) True(names.Contains(name), name + " is missing");
-        cell.Actions!.First(action => action.Name == "Search YouTube").ActionHandler!(null!);
+        // .NET does not give the handler back, but VoiceOver needs it to be there.
+        for (nuint at = 0; at < actions.Count; at++) True(Ask(actions.GetItem<UIAccessibilityCustomAction>(at)!.Handle, ObjCRuntime.Selector.GetHandle("actionHandler")) != 0, names[(int)at] + " does nothing");
+        Line(Now, "Song").Actions!().First(action => action.Text == "Search YouTube").Run();
         await Wait();
         True(opened.Single().StartsWith("https://www.youtube.com/results?search_query=Anna", StringComparison.Ordinal), opened[0]);
         Same("Searching YouTube.", Now.Line);

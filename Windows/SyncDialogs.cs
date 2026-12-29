@@ -7,7 +7,7 @@ internal sealed class SyncDialog : AppearanceForm
     private readonly TimeProvider time;
     private bool busy, loading;
 
-    internal TextBox About { get; } = new() { AccessibleName = Words.Of("About syncing"), ReadOnly = true, Multiline = true, BorderStyle = BorderStyle.None, Width = 600, Height = 92, Text = AboutText };
+    internal TextBox About { get; } = new() { AccessibleName = Words.Of("About syncing"), ReadOnly = true, Multiline = true, BorderStyle = BorderStyle.None, Width = 600, Height = 124, Text = AboutText };
     internal ListBox Devices { get; } = new() { AccessibleName = Words.Of("Connected devices"), Width = 580, Height = 80, IntegralHeight = false };
     internal TextBox DropboxLine { get; } = new() { AccessibleName = Words.Of("Dropbox"), ReadOnly = true, BorderStyle = BorderStyle.None, Width = 580 };
     internal TextBox GoogleLine { get; } = new() { AccessibleName = Words.Of("Google"), ReadOnly = true, BorderStyle = BorderStyle.None, Width = 580 };
@@ -24,11 +24,12 @@ internal sealed class SyncDialog : AppearanceForm
     internal Func<SyncPeer?> ShowNumber, TypeNumber;
     internal Func<bool> ConnectDropbox, ConnectGoogle;
 
-    internal static string AboutText => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. Syncing happens while Daily Finds is running. Picks that were already shown never change.");
+    internal static string AboutText => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every five minutes. Picks that were already shown never change.");
 
     private sealed record Row(SyncPeer Peer, string Text) { public override string ToString() => Text; }
 
-    internal SyncDialog(Syncing syncing, Action<Uri> open, TimeProvider time)
+    /// <param name="connect">What was ticked in setup, to be connected at once.</param>
+    internal SyncDialog(Syncing syncing, Action<Uri> open, TimeProvider time, IReadOnlyList<SyncWay>? connect = null)
     {
         (this.syncing, this.time) = (syncing, time);
         Text = Words.Of("Sync with other devices");
@@ -61,6 +62,16 @@ internal sealed class SyncDialog : AppearanceForm
         Controls.Add(Ui.Stack(body, body, Status, Ui.Row(Now, close)));
         syncing.Told += Told;
         Reload();
+        if (connect?.Count > 0) Shown += (_, _) => BeginInvoke(() => _ = Do(() => Connect(connect)));
+    }
+
+    private async Task Connect(IReadOnlyList<SyncWay> ways)
+    {
+        if (ways.Contains(SyncWay.Google) && !syncing.Google.Connected) await ChangeGoogle();
+        if (ways.Contains(SyncWay.Dropbox) && !syncing.Dropbox.Connected) await ChangeDropbox();
+        if (IsDisposed || !ways.Contains(SyncWay.Wifi)) return;
+        ShowHere.Focus();
+        Say((Status.Text + " " + Words.Of("For the same Wi-Fi, open this window on both devices. Choose Show a number here on one, and Type a number from another device on the other.")).Trim());
     }
 
     private void Told() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(Reload); } catch (InvalidOperationException) { } }

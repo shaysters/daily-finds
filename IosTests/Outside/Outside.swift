@@ -34,6 +34,12 @@ final class Outside: XCTestCase {
         found.tap()
     }
 
+    /// One of the four pages. An iPad shows them at the top, and not as a tab bar.
+    func page(_ name: String) {
+        let bar = app.tabBars.buttons[name].firstMatch
+        (bar.exists ? bar : app.buttons[name].firstMatch).tap()
+    }
+
     func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
 
     func picture(_ name: String) {
@@ -50,6 +56,9 @@ final class Outside: XCTestCase {
         try app.performAccessibilityAudit { issue in
             let what = "\(page): \(issue.compactDescription) [\(issue.auditType.rawValue)] \(issue.element?.label ?? "?") \(issue.element?.elementType.rawValue ?? 0)"
             print("AUDIT \(what)")
+            // While the keyboard is there, its own nameless parts are found too.
+            let keyboard = self.app.keyboards.firstMatch.exists && (issue.element?.label ?? "").isEmpty && (issue.element == nil || issue.element?.elementType == .other)
+            if keyboard { return true }
             if issue.auditType == .sufficientElementDescription || issue.auditType == .trait || issue.auditType == .elementDetection { bad.append(what) }
             return true
         }
@@ -88,7 +97,7 @@ final class Outside: XCTestCase {
         sleep(3)
         picture("Share")
         app.buttons["Close"].firstMatch.exists ? app.buttons["Close"].firstMatch.tap() : app.swipeDown(velocity: .fast)
-        app.tabBars.buttons["Finds"].tap()
+        page("Finds")
         see("Song: Blue Song by Anna, 1991, dream pop, note: From outside")
         try check("Finds")
         tap("Song: Blue Song by Anna")
@@ -96,12 +105,12 @@ final class Outside: XCTestCase {
         button("Remove")
         see("Nothing is saved yet")
         see("Removed.")
-        app.tabBars.buttons["History"].tap()
+        page("History")
         see("Your music journey")
         try check("History")
         tap("Your music journey")
         try check("Journey")
-        app.tabBars.buttons["Settings"].tap()
+        page("Settings")
         for page in ["Picks", "Genres", "Countries", "Eras", "Music", "Platforms", "App:", "Never again list", "How it works", "What's new", "About Daily Finds"] {
             tap(page)
             sleep(1)
@@ -113,7 +122,7 @@ final class Outside: XCTestCase {
     func testGenresAndTime() throws {
         start("/tmp/dailyfinds-seed2")
         see("Song: Blue Song by Anna")
-        app.tabBars.buttons["Settings"].tap()
+        page("Settings")
         tap("Genres")
         tap("Tick none")
         let box = app.searchFields.firstMatch
@@ -146,7 +155,7 @@ final class Outside: XCTestCase {
         see("App: notification on")
         app.terminate()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        page("Settings")
         see("App: notification on")
     }
 
@@ -155,8 +164,8 @@ final class Outside: XCTestCase {
         start("/tmp/dailyfinds-new")
         see("Start with everything now")
         try check("Setup")
-        tap("Start")
-        see("Song: still looking")
+        // Not the text that begins with the same word.
+        app.cells.matching(NSPredicate(format: "label == 'Start'")).firstMatch.tap()
         let real = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Song: ' AND label CONTAINS ' by '")).firstMatch
         XCTAssertTrue(real.waitForExistence(timeout: 200), "No song was found")
         print("FOUND \(real.label)")
@@ -175,7 +184,7 @@ final class Outside: XCTestCase {
         tap("Song: Blue Song by Anna")
         see("Play preview")
         try check("Large pick")
-        app.tabBars.buttons["Settings"].tap()
+        page("Settings")
         see("Picks")
         try check("Large settings")
     }

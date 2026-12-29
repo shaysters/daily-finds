@@ -83,6 +83,8 @@ internal sealed class MainForm : AppearanceForm
         AskNote = (name, note) => { using var dialog = new NoteDialog(name, note); return dialog.ShowDialog(Front) == DialogResult.OK ? dialog.Note.Text.Trim() : null; };
         AskSend = (name, note, from) => { using var dialog = new SendDialog(name, note, from); return dialog.ShowDialog(this) == DialogResult.OK ? (dialog.Note.Text.Trim(), dialog.From.Text.Trim()) : null; };
         ShowStart = dialog => dialog.ShowDialog(this);
+        OpenSyncing = ShowSyncing;
+        Wake = () => _ = app.Syncing?.Wake();
 
         FindKind.Items.AddRange([Words.Of("Everything"), Words.Of("Songs"), Words.Of("Artists"), Words.Of("Albums")]);
         FindKind.SelectedIndex = 0;
@@ -116,7 +118,7 @@ internal sealed class MainForm : AppearanceForm
     {
         var file = new ToolStripMenuItem(Words.Of("&File"));
         file.DropDownItems.AddRange([
-            MenuCommand.Create(Words.Of("&Add a find from a friend..."), AddFromFriend, Keys.Control | Keys.Shift | Keys.V, "Ctrl+Shift+V"), MenuCommand.Create(Words.Of("&Export finds..."), Export), MenuCommand.Create(Words.Of("&Settings..."), ShowSettings, Keys.Control | Keys.Oemcomma, Words.Of("Ctrl+Comma")), MenuCommand.Create(Words.Of("S&ync with other devices..."), ShowSyncing),
+            MenuCommand.Create(Words.Of("&Add a find from a friend..."), AddFromFriend, Keys.Control | Keys.Shift | Keys.V, "Ctrl+Shift+V"), MenuCommand.Create(Words.Of("&Export finds..."), Export), MenuCommand.Create(Words.Of("&Settings..."), ShowSettings, Keys.Control | Keys.Oemcomma, Words.Of("Ctrl+Comma")), MenuCommand.Create(Words.Of("S&ync with other devices..."), () => OpenSyncing([])),
             new ToolStripSeparator(), MenuCommand.Create(Words.Of("E&xit"), Exit)]);
         var pick = new ToolStripMenuItem(Words.Of("&Pick"));
         pick.DropDownItems.AddRange(PickCommands(true));
@@ -197,6 +199,13 @@ internal sealed class MainForm : AppearanceForm
 
     /// <summary>What an update changed. It waits until the window is there, and is told once.</summary>
     internal string? News;
+
+    /// <summary>What was ticked in setup, to be connected before the first picks are looked for.</summary>
+    internal IReadOnlyList<SyncWay> FirstSync = [];
+
+    // Tests answer these.
+    internal Action<IReadOnlyList<SyncWay>> OpenSyncing;
+    internal Action Wake;
 
     internal void ShowNews()
     {
@@ -302,7 +311,15 @@ internal sealed class MainForm : AppearanceForm
         if (app.Syncing is { } syncing)
         {
             var first = syncing.Start();
-            if (syncing.Any && app.Library.Day(app.Days.Today) == null)
+            if (FirstSync.Count > 0)
+            {
+                askingOthers = true;
+                // The window has to be there first.
+                await Task.Yield();
+                try { if (!IsDisposed) OpenSyncing(FirstSync); }
+                finally { askingOthers = false; }
+            }
+            else if (syncing.Any && app.Library.Day(app.Days.Today) == null)
             {
                 askingOthers = true;
                 await Task.WhenAny(first, Task.Delay(TimeSpan.FromSeconds(8)));
@@ -349,10 +366,16 @@ internal sealed class MainForm : AppearanceForm
         WorkIfStarted();
     }
 
-    private void ShowSyncing()
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        Wake();
+    }
+
+    private void ShowSyncing(IReadOnlyList<SyncWay> connect)
     {
         if (app.Syncing == null) return;
-        using var dialog = new SyncDialog(app.Syncing, app.Open, app.Time);
+        using var dialog = new SyncDialog(app.Syncing, app.Open, app.Time, connect);
         harmless = true;
         try { dialog.ShowDialog(this); }
         finally { harmless = false; }
@@ -861,7 +884,7 @@ internal sealed class MainForm : AppearanceForm
         WorkIfStarted();
     }
 
-    private void WorkIfStarted() { if (clock.Enabled && !askingOthers) _ = Work(); }
+    internal void WorkIfStarted() { if (clock.Enabled && !askingOthers) _ = Work(); }
 
     private void Notice()
     {

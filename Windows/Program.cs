@@ -31,6 +31,8 @@ internal static class Program
         var genres = GenreCatalogue.Load();
         var countries = CountryCatalogue.Load();
         var startup = Startup.ForThisUser();
+        IReadOnlyList<SyncWay> firstSync = [];
+        string? google = GoogleSync.BuiltIn();
         if (!library.HasChoices)
         {
             if (languages.Count > 1 && Languages.Chosen(user, languages) == null)
@@ -39,9 +41,10 @@ internal static class Program
                 if (question.ShowDialog() != DialogResult.OK || !Saving.Try(null, () => Languages.Choose(user, question.Chosen))) return;
                 Words.Use(question.Chosen);
             }
-            using var setup = new SettingsDialog(library.Choices, genres, countries, firstRun: true) { ShowInTaskbar = true, StartPosition = FormStartPosition.CenterScreen };
+            using var setup = new SettingsDialog(library.Choices, genres, countries, firstRun: true, googleWorks: google != null) { ShowInTaskbar = true, StartPosition = FormStartPosition.CenterScreen };
             if (setup.ShowDialog() != DialogResult.OK || !Saving.Try(null, () => DailyNotice.Save(library, setup.Result, TimeProvider.System.GetLocalNow()))) return;
             startup.Set(setup.Result.StartWithWindows);
+            firstSync = setup.SyncResult;
         }
         else startup.Repair(library.Choices.StartWithWindows);
         var http = new Http();
@@ -52,10 +55,10 @@ internal static class Program
         var vault = new SyncVault(user, bytes => ProtectedData.Protect(bytes, null, DataProtectionScope.CurrentUser), bytes => ProtectedData.Unprotect(bytes, null, DataProtectionScope.CurrentUser));
         MainForm? main = null;
         using var syncing = new Syncing(library, days, vault, (work, whenFree) => main!.OnWindow(work, whenFree), Environment.MachineName, TimeProvider.System,
-            Environment.GetEnvironmentVariable("DAILYFINDS_ONLY_HERE") == "1" ? WifiPlaces.Here : null, google: GoogleSync.BuiltIn());
+            Environment.GetEnvironmentVariable("DAILYFINDS_ONLY_HERE") == "1" ? WifiPlaces.Here : null, google: google);
         using var window = main = new MainForm(new(library, genres, countries, days, new PreviewFinder(http, guide).Find, new PreviewPlayer(), startup, TimeProvider.System, updates,
             address => Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose(), Clipboard.SetText, () => Clipboard.GetText(), guide.About, guide.WhereToStart, guide.More, syncing),
-            startHidden: args.Contains("--tray") && MainForm.StaysInTray(library.Choices));
+            startHidden: args.Contains("--tray") && MainForm.StaysInTray(library.Choices)) { FirstSync = firstSync };
         instance.Listen(window);
         window.Start();
         window.Languages = languages;

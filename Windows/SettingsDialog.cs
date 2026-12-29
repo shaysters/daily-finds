@@ -20,6 +20,9 @@ internal sealed class SettingsDialog : ChoiceDialog
     internal Dictionary<AiChoice, RadioButton> AiButtons { get; } = [];
     internal Dictionary<FreeChoice, RadioButton> FreeButtons { get; } = [];
     internal Dictionary<OnClose, RadioButton> ClosingButtons { get; } = [];
+    internal Dictionary<SyncWay, CheckBox> SyncBoxes { get; } = [];
+    /// <summary>What to connect once setup is done.</summary>
+    internal IReadOnlyList<SyncWay> SyncResult => [.. SyncBoxes.Where(pair => pair.Value.Checked).Select(pair => pair.Key)];
     internal TickTree Genres { get; }
     internal TickTree Countries { get; }
     internal Dictionary<DayOfWeek, CheckBox> Surprise { get; } = [];
@@ -44,7 +47,7 @@ internal sealed class SettingsDialog : ChoiceDialog
     internal Func<bool> OfferStartup;
     internal Choices Result { get; private set; }
 
-    internal SettingsDialog(Choices choices, GenreCatalogue catalogue, CountryCatalogue countries, bool firstRun, Action? showBlocked = null, IReadOnlyList<Language>? languages = null, Language? language = null)
+    internal SettingsDialog(Choices choices, GenreCatalogue catalogue, CountryCatalogue countries, bool firstRun, Action? showBlocked = null, IReadOnlyList<Language>? languages = null, Language? language = null, bool googleWorks = false)
         : base(firstRun ? Words.Of("Set up Daily Finds") : Words.Of("Settings"), new(720, 520))
     {
         before = Result = choices;
@@ -116,6 +119,18 @@ internal sealed class SettingsDialog : ChoiceDialog
         if (!firstRun && this.languages.Count > 1) app.AddRange([Ui.Label(Words.Of("Lan&guage, from the next start:")), LanguageBox]);
         if (showBlocked != null) app.Add(Ui.Button(Words.Of("Never a&gain list..."), showBlocked));
         Page(Words.Of("App"), Ui.Column([.. app]));
+        if (firstRun)
+        {
+            if (googleWorks) SyncBoxes[SyncWay.Google] = Ui.Check(Words.Of("My &Google account"));
+            SyncBoxes[SyncWay.Dropbox] = Ui.Check(Words.Of("My &Dropbox"));
+            SyncBoxes[SyncWay.Wifi] = Ui.Check(Words.Of("The same &Wi-Fi, without an account"));
+            string why = Words.Of("Do you use Daily Finds on more than one device? It can keep your finds, picks and music choices the same on all of them. Tick one way or more, or leave this empty.");
+            var ways = Ui.Group(Words.Of("Sync my devices with"), [.. SyncBoxes.Values]);
+            // Read when someone comes to the first box with Tab.
+            ways.AccessibleDescription = why;
+            Page(Words.Of("Sync"), Ui.Column(Ui.Label(why), ways,
+                Ui.Label(Words.Of("After you choose Start, Daily Finds helps you connect. From then on it syncs by itself. If another device is connected already, your music choices come from there. You can change this later with Sync with other devices, in the File menu."))));
+        }
 
         string intro = firstRun ? Words.Of("Choose what you want each day, or press Enter to start with everything. You can change this later in Settings.") : StartsNext;
         var note = new TextBox { Text = intro, ReadOnly = true, BorderStyle = BorderStyle.None, AccessibleName = firstRun ? Words.Of("Welcome") : Words.Of("Note"), TabStop = true };

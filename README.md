@@ -160,7 +160,9 @@ The message is plain text, so it can work the same way on other devices. How it 
 
 ## Syncing your devices
 
-This is only in the Windows version so far. It is off until you turn it on. Choose "Sync with other devices" in the File menu. You can use one way, or more than one at the same time.
+This is only in the Windows version so far. It is off until you turn it on. Tick what you want to use on the Sync page when you set up Daily Finds, or choose "Sync with other devices" in the File menu later. You can use one way, or more than one at the same time.
+
+Once a device is connected, it syncs by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every five minutes. If you set up a new device and connect it to one you already use, your music choices come from there.
 
 What becomes the same everywhere: your finds with their notes, your Never again list, your picks, your listening streak and your music choices. Notifications, appearance, language and updates stay as they are on each device. Picks that a device has already shown never change.
 

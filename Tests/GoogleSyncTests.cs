@@ -20,6 +20,24 @@ public class GoogleSyncTests : SyncDevices
     }
 
     [Fact]
+    public async Task ComingBackToTheAppFetchesWhatIsNewButNotAllTheTime()
+    {
+        var (a, b) = (Make("A"), Make("B"));
+        await ConnectGoogle(a); await ConnectGoogle(b);
+        a.Save("new"); await a.Syncing.Now(false);
+        await b.Syncing.Wake();
+        Assert.Equal("", b.Finds);
+        await b.Syncing.Start();
+        Assert.Equal("new", b.Finds);
+        a.Save("newer"); await a.Syncing.Now(false);
+        await b.Syncing.Wake();
+        Assert.Equal("new", b.Finds);
+        clock.By += TimeSpan.FromSeconds(31);
+        await b.Syncing.Wake();
+        Assert.Equal("new newer", b.Finds);
+    }
+
+    [Fact]
     public async Task WhenNothingChangedNothingIsSentOrFetched()
     {
         var (a, b) = (Make("A"), Make("B"));

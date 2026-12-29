@@ -135,18 +135,18 @@ public class PageTabsTests
         var tabs = dialog.Tabs;
         _ = tabs.Handle;
         tabs.SelectedIndex = tabs.TabCount - 1;
-        Assert.Equal("App", tabs.SelectedTab!.Text);
+        Assert.Equal(setup ? "Sync" : "App", tabs.SelectedTab!.Text);
         Assert.True(tabs.GoRound(Keys.Right));
         Assert.Equal(0, tabs.SelectedIndex);
         Assert.False(tabs.GoRound(Keys.Right));
         Assert.True(tabs.GoRound(Keys.Left));
-        Assert.Equal("App", tabs.SelectedTab!.Text);
+        Assert.Equal(setup ? "Sync" : "App", tabs.SelectedTab!.Text);
         Assert.False(tabs.GoRound(Keys.Left));
         var down = typeof(TabControl).GetMethod("OnKeyDown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         down.Invoke(tabs, [new KeyEventArgs(Keys.Control | Keys.Tab)]);
         Assert.Equal(0, tabs.SelectedIndex);
         down.Invoke(tabs, [new KeyEventArgs(Keys.Control | Keys.Shift | Keys.Tab)]);
-        Assert.Equal("App", tabs.SelectedTab!.Text);
+        Assert.Equal(setup ? "Sync" : "App", tabs.SelectedTab!.Text);
     });
 }
 
