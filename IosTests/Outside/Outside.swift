@@ -142,8 +142,8 @@ final class Outside: XCTestCase {
         try check("Genre search")
         tap("shoegaze")
         XCTAssertEqual(see("shoegaze").value as? String, "Ticked")
-        // Newer systems call it Close.
-        button(app.buttons["Close"].exists ? "Close" : "Cancel")
+        // Newer systems call it Close, and an iPad has neither, because its search box is always there.
+        if app.buttons["Close"].exists { button("Close") } else if UIDevice.current.userInterfaceIdiom != .pad { button("Cancel") }
         back()
         // The genre under it is ticked along with it.
         see("Genres: 2 of")
