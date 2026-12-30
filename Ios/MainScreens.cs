@@ -36,6 +36,9 @@ internal sealed class Tabs : UITabBarController
     {
         this.app = app;
         today = new(app);
+        // An iPad's own tabs at the top never finish laying out when the text size changes on a page like Genres, and the app stops.
+        // So an iPad gets the same tabs at the bottom as an iPhone.
+        if (OperatingSystem.IsIOSVersionAtLeast(17)) TraitOverrides.HorizontalSizeClass = UIUserInterfaceSizeClass.Compact;
         (Screen, string)[] pages = [(today, "music.note"), (new FindsScreen(app), "heart"), (new HistoryScreen(app), "clock"), (new SettingsScreen(app, this), "gearshape")];
         ViewControllers = [.. pages.Select(page => new UINavigationController(page.Item1) { TabBarItem = new(page.Item1.Title, UIImage.GetSystemImage(page.Item2), null) })];
         app.Keeper.Trouble += text => { if (Awake) Say(text); };

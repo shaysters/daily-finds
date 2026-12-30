@@ -34,10 +34,11 @@ final class Outside: XCTestCase {
         found.tap()
     }
 
-    /// One of the four pages. An iPad shows them at the top, and not as a tab bar.
+    /// One of the four pages.
     func page(_ name: String) {
-        let bar = app.tabBars.buttons[name].firstMatch
-        let there = bar.exists ? bar : app.buttons[name].firstMatch
+        // At the bottom, on an iPad too: its own tabs at the top can stop the app.
+        let there = app.tabBars.buttons[name].firstMatch
+        XCTAssertTrue(there.waitForExistence(timeout: 8), "No tab: \(name)")
         there.tap()
         sleep(1)
         // On an iPad the first tap beside an open window only closes that window.
