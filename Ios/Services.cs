@@ -26,8 +26,7 @@ internal sealed class Services
         Previews = new(new PreviewFinder(http, Guide));
         Keeper = new(this);
         turns = new(work => UIApplication.SharedApplication.BeginInvokeOnMainThread(work), () => Editing == 0 || Behind);
-        // What Google knows the app by on Apple's devices. While it is not there yet, Google is not offered.
-        Syncing = new(Library, Days, Vault(folder), turns.Run, UIDevice.CurrentDevice.Name, time, places, google: google ?? GoogleApp.Of(""));
+        Syncing = new(Library, Days, Vault(folder), turns.Run, UIDevice.CurrentDevice.Name, time, places, google: google ?? GoogleApp.Apple);
         // Nobody can find this device until the app is on the screen.
         Syncing.Sleep();
         // iOS ended the app before what was ticked in setup had been gone through.

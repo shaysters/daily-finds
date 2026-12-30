@@ -251,9 +251,11 @@ namespace DailyFinds
             Until(() => two.Main.Finds.Entries.Any(entry => entry.Text.Contains("From One", StringComparison.Ordinal)), "The list still shows the old finds");
             // While a box is open that saves what it showed, nothing comes in under it.
             one.Services.Library.SaveFinds([.. one.Services.Library.Finds, new(Sample.Pick(id: "y", title: "Later"), new(2026, 12, 2), "")]);
-            bool early = false;
-            After(0.3, () => { _ = one.Services.Syncing.Now(false); Wait(1.5); early = two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"); NSApplication.SharedApplication.AbortModal(); });
-            Ui.Show("A box", "It is open.");
+            bool early = false, over = false;
+            // Without an event, a box can go on waiting after it was closed.
+            void Leave() { if (over) return; NSApplication.SharedApplication.AbortModal(); After(0.5, Leave); }
+            After(0.3, () => { _ = one.Services.Syncing.Now(false); Wait(1.5); early = two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"); Leave(); });
+            try { Ui.Show("A box", "It is open."); } finally { over = true; }
             True(!early, "It was changed under an open box");
             Until(() => two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"), "It never came in after the box");
         }

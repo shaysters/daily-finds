@@ -219,6 +219,16 @@ public sealed class SyncPageTests : SyncDevices
         Assert.Equal("1.apps.googleusercontent.com", GoogleApp.Of("1.apps.googleusercontent.com")!.Id);
     }
 
+    [Fact]
+    public void AppleDevicesHaveAnIdOfTheirOwn()
+    {
+        var phone = Make("Phone", GoogleApp.Apple);
+        Assert.True(phone.Syncing.Google.Available);
+        Assert.Null(GoogleApp.Apple.Secret);
+        // The id that Google gave out for io.github.shaysters.dailyfinds, and the kind of address that belongs to it.
+        Assert.Equal("com.googleusercontent.apps.607984612134-orvnvnl7og47tebsvbqsdcjnpd6rosds", phone.Syncing.Google.Scheme);
+    }
+
     // ---- The keys ----
 
     [Fact]

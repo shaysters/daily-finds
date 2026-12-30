@@ -10,8 +10,8 @@ internal sealed partial class Services
     internal static void Post(Action run) => NSApplication.SharedApplication.BeginInvokeOnMainThread(run);
     /// <summary>True while a box is open that could save what it showed.</summary>
     private static bool Unanswered => NSApplication.SharedApplication.ModalWindow != null;
-    /// <summary>What Google knows the Mac app by. While this is empty, Google is not offered.</summary>
-    private static GoogleApp? GoogleHere => GoogleApp.Of("");
+    /// <summary>What Google knows the Mac app by.</summary>
+    private static GoogleApp? GoogleHere => GoogleApp.Apple;
 
     /// <summary>A number that belongs to this Mac.</summary>
     private static string Machine
