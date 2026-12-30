@@ -63,7 +63,7 @@ public abstract class Screen : Activity
         App = await MainApp.Ready;
         if (IsDestroyed) return;
         if (MainApp.OnScreen) _ = App.Syncing.Wake();
-        if (Saves) { Editing++; counted = true; }
+        if (Saves) { Editing++; counted = true; App.Syncing.Received += Outdated; }
         Body.RemoveAllViews();
         Shown = true;
         Build();
@@ -75,11 +75,16 @@ public abstract class Screen : Activity
     internal static int Editing { get; private set; }
     /// <summary>Whether this is such a screen.</summary>
     protected virtual bool Saves => false;
-    private bool counted;
+    private bool counted, outdated;
+
+    // Only comes while the app is not on the screen. What this page still shows must not be saved over it later.
+    private void Outdated(bool today) { outdated = true; Forget(); }
+    /// <summary>What was kept of the choices is not what is saved any more.</summary>
+    protected virtual void Forget() { }
 
     protected override void OnDestroy()
     {
-        if (counted) { Editing--; counted = false; }
+        if (counted) { Editing--; counted = false; App.Syncing.Received -= Outdated; }
         base.OnDestroy();
     }
 
@@ -108,18 +113,31 @@ public abstract class Screen : Activity
     private bool Resumed;
     protected override void OnResume() { base.OnResume(); Resumed = true; if (Shown) Came(); }
     protected override void OnPause() { Resumed = false; base.OnPause(); }
-    protected override void OnStart() { base.OnStart(); if (Shown) Listen(true); }
+    protected override void OnStart()
+    {
+        base.OnStart();
+        if (!Shown) return;
+        Listen(true);
+        if (outdated)
+        {
+            outdated = false;
+            Body.RemoveAllViews();
+            Build();
+        }
+        else if (!Saves) Reload();
+    }
     protected override void OnStop() { Listen(false); base.OnStop(); }
 
     private void Listen(bool on)
     {
         if (App == null || on == listening) return;
         listening = on;
-        if (on) { App.Learned += Learned; App.Previews.Changed += Playing; App.Previews.Failed += Broken; Playing(); }
-        else { App.Learned -= Learned; App.Previews.Changed -= Playing; App.Previews.Failed -= Broken; }
+        if (on) { App.Learned += Learned; App.Previews.Changed += Playing; App.Previews.Failed += Broken; App.Syncing.Received += CameIn; Playing(); }
+        else { App.Learned -= Learned; App.Previews.Changed -= Playing; App.Previews.Failed -= Broken; App.Syncing.Received -= CameIn; }
     }
 
     private void Learned(string? warning) { Refresh(); if (warning != null && Resumed) Say(warning); }
+    private void CameIn(bool today) { if (!Saves && !IsDestroyed) Reload(); }
     private void Broken() { if (Resumed) Say("This preview could not be played."); }
 
     private void Playing()

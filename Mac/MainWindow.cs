@@ -293,7 +293,11 @@ internal sealed partial class MainWindow
     }
 
     /// <summary>News that came while another app was in front is said now, if it is still true.</summary>
-    internal void SayMissed() { if (Ui.TakeMissed() is { } news && news == Status && Window.IsVisible) Speak(news); }
+    internal void SayMissed()
+    {
+        if (SyncWindow.IsOpen) SyncWindow.SayMissed();
+        else if (Ui.TakeMissed() is { } news && news == Status && Window.IsVisible) Speak(news);
+    }
 
     /// <summary>Puts a message in the status line and has VoiceOver say it.</summary>
     internal void Say(string text)

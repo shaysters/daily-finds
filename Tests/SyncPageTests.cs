@@ -100,6 +100,40 @@ public sealed class SyncPageTests : SyncDevices
     }
 
     [Fact]
+    public async Task APhoneThatIsLeftWhileItConnectsIsNotThereAfterwards()
+    {
+        Device phone = Make("Phone"), other = Make("Other");
+        await phone.Syncing.Start();
+        string number = Number();
+        var showing = other.Syncing.Wifi.Show(number, default);
+        phone.Syncing.Sleep();
+        await phone.Syncing.Wifi.Join(number, default);
+        await showing;
+        Assert.False(phone.Syncing.Wifi.Listening);
+        other.Save("a");
+        await other.Syncing.Now(false);
+        Assert.Equal("", phone.Finds);
+        await phone.Syncing.Wake();
+        await other.Syncing.Now(false);
+        await Until(() => phone.Finds == "a");
+    }
+
+    [Fact]
+    public void WhatWasTickedInSetupIsStillKnownAfterTheAppWasEnded()
+    {
+        Device phone = Make("Phone");
+        Assert.Empty(phone.Syncing.Planned);
+        phone.Syncing.Plan([SyncWay.Dropbox, SyncWay.Wifi]);
+        phone.Restart();
+        Assert.Equal([SyncWay.Dropbox, SyncWay.Wifi], phone.Syncing.Planned);
+        // Nothing is connected by that alone.
+        Assert.False(phone.Syncing.Any);
+        phone.Syncing.Plan([]);
+        phone.Restart();
+        Assert.Empty(phone.Syncing.Planned);
+    }
+
+    [Fact]
     public async Task ANumberStillWorksAfterSleeping()
     {
         Device phone = Make("Phone"), other = Make("Other");

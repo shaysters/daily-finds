@@ -44,6 +44,8 @@ namespace DailyFinds
                 (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered)
             })
             {
+                // A box that never closes must not stop everything without a word.
+                using var stuck = new Timer(_ => { Console.WriteLine($"FAIL {name}: still busy after a minute"); System.Environment.Exit(1); }, null, 60_000, Timeout.Infinite);
                 try { test(); Console.WriteLine($"ok   {name}"); }
                 catch (Exception error) { failed++; Console.WriteLine($"FAIL {name}: {error}"); }
             }
@@ -162,6 +164,8 @@ namespace DailyFinds
         {
             using var one = Open(library => library.SaveFinds([new(Sample.Pick(id: "x", title: "From One"), new(2026, 12, 1), "")]));
             using var two = Open();
+            // As the app does it while this window is open.
+            one.Services.Harmless = two.Services.Harmless = true;
             var window = new SyncWindow(one.Services.Syncing, _ => true, [SyncWay.Wifi]) { Speak = one.Said.Add };
             Same(SyncPage.NoDevice, window.Texts.Single());
             // One shows the number in the real box, and the other types it in the real box.
@@ -179,6 +183,14 @@ namespace DailyFinds
             Until(() => forgetting.IsCompleted, "It does not disconnect");
             Same(SyncPage.NoDevice, window.Texts.Single());
             True(one.Said[^1].EndsWith(" is disconnected.", StringComparison.Ordinal), one.Said[^1]);
+            // What happened behind the browser is said on the way back, and only while it is still true.
+            one.Said.Clear();
+            Ui.Missed = "Old news";
+            SyncWindow.SayMissed();
+            Same(0, one.Said.Count);
+            Ui.Missed = window.Status;
+            SyncWindow.SayMissed();
+            Same(window.Status, one.Said.Single());
             window.Closed();
         }
 
@@ -213,10 +225,13 @@ namespace DailyFinds
                     Picture(window.Window, "sync");
                 }
                 catch (Exception error) { trouble = error.Message; }
-                if (step == 2 || trouble != "") NSApplication.SharedApplication.AbortModal();
+                if (step == 2 || trouble != "") Leave();
             }
+            // A box can still be open in front of the window when something went wrong.
+            bool over = false;
+            void Leave() { if (over) return; NSApplication.SharedApplication.AbortModal(); After(0.5, Leave); }
             After(0.8, () => Step(0));
-            try { window.Run(); } finally { ConnectBox.Browser = null; }
+            try { window.Run(); } finally { over = true; ConnectBox.Browser = null; }
             Same("", trouble);
             Same("Connect Google, accounts.google.com, Connect Dropbox, www.dropbox.com", string.Join(", ", boxes));
             var typing = ConnectBox.TypeNumber(app.Services.Syncing, app.Said.Add);

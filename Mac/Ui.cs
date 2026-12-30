@@ -114,13 +114,13 @@ internal static class Ui
         NSTimer.CreateScheduledTimer(0.7, _ => { string all = held; held = ""; Post(all); });
     }
 
-    private static string? missed;
+    internal static string? Missed { get; set; }
 
     /// <summary>What could not be said because another app was in front. VoiceOver reads the window first, so what follows waits a little.</summary>
     internal static string? TakeMissed()
     {
-        string? text = missed;
-        missed = null;
+        string? text = Missed;
+        Missed = null;
         if (text != null) Closed();
         return text;
     }
@@ -128,7 +128,7 @@ internal static class Ui
     private static void Post(string text)
     {
         var application = NSApplication.SharedApplication;
-        if (!application.Active) { missed = text; return; }
+        if (!application.Active) { Missed = text; return; }
         using var words = NSDictionary.FromObjectsAndKeys([new NSString(text), NSNumber.FromInt32(90)], [NSAccessibilityNotificationUserInfoKeys.AnnouncementKey, NSAccessibilityNotificationUserInfoKeys.PriorityKey]);
         NSAccessibility.PostNotification(application.ModalWindow ?? application.MainWindow ?? (NSObject)application, new NSString("AXAnnouncementRequested"), words);
     }

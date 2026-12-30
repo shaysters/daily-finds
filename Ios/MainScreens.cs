@@ -20,11 +20,7 @@ internal sealed class SetupScreen(Services app) : Screen(app, "Welcome to " + Ap
     {
         if (App.Choices.Problem is { } problem) { Tell("Almost there", problem); return; }
         if (!Save(App.Begin)) return;
-        if (sync.Count > 0)
-        {
-            App.Connecting = true;
-            _ = App.Syncing.Start();
-        }
+        if (sync.Count > 0) App.Connect(sync);
         App.Begun([.. sync]);
     }
 }

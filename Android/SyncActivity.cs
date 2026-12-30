@@ -9,12 +9,12 @@ public sealed class SyncActivity : Screen
     private SyncPage page = null!;
     private LinearLayout devices = null!;
     private Button now = null!;
-    private string[] shown = [];
+    private Guid[] shown = [];
     private bool busy;
+    private SyncBox? open;
 
-    /// <param name="connect">What was ticked in setup, to be connected at once.</param>
-    internal static void Open(Screen from, IReadOnlyList<SyncWay> connect) =>
-        from.StartActivity(new Intent(from, typeof(SyncActivity)).PutExtra("connect", connect.Select(way => (int)way).ToArray()));
+    /// <summary>What was ticked in setup is connected at once.</summary>
+    internal static void Open(Screen from) => from.StartActivity(new Intent(from, typeof(SyncActivity)));
 
     protected override void Build()
     {
@@ -46,15 +46,17 @@ public sealed class SyncActivity : Screen
         })));
         App.Syncing.Told += Told;
         Fill();
-        // Only the first time, not when Android makes this screen again.
-        if (!Again && Intent!.GetIntArrayExtra("connect") is { Length: > 0 } ways) _ = Do(() => Connect([.. ways.Select(way => (SyncWay)way)]));
+        // Also when Android made this screen again, because the box that was open is gone then. TalkBack reads the screen first.
+        if (App.Connecting) main.PostDelayed(() => { if (!IsDestroyed) _ = Do(() => Connect(App.Syncing.Planned)); }, SyncBox.Moment);
     }
 
     protected override void OnDestroy()
     {
         if (Shown) App.Syncing.Told -= Told;
+        // Without the box, nobody could see the number that others may still type.
+        open?.Close();
         // New picks waited for this, because another device may have them.
-        if (IsFinishing && Shown && App.Connecting) { App.Connecting = false; _ = App.Keeper.Work(); }
+        if (IsFinishing && Shown && App.Connecting) App.Connected();
         base.OnDestroy();
     }
 
@@ -63,10 +65,13 @@ public sealed class SyncActivity : Screen
     private void Fill()
     {
         var rows = page.Devices;
-        string[] texts = [.. rows.Select(row => row.Text)];
-        if (devices.ChildCount == 0 || !texts.SequenceEqual(shown))
+        Guid[] ids = [.. rows.Select(row => row.Peer.Id)];
+        // Only the words change while the devices are the same, so TalkBack stays where it is.
+        if (devices.ChildCount > 0 && ids.SequenceEqual(shown))
+            for (int at = 0; at < rows.Count; at++) { if (devices.GetChildAt(at * 2) is TextView line && line.Text != rows[at].Text) line.Text = rows[at].Text; }
+        else
         {
-            shown = texts;
+            shown = ids;
             devices.RemoveAllViews();
             if (rows.Count == 0) devices.AddView(Text(SyncPage.NoDevice));
             foreach (var (peer, text) in rows)
@@ -114,7 +119,11 @@ public sealed class SyncActivity : Screen
     {
         if (!await Ask(SyncPage.AskForget(peer))) return;
         Say(SyncPage.Disconnecting);
-        Say(await page.Forget(peer));
+        string said = await page.Forget(peer);
+        if (IsDestroyed) return;
+        Fill();
+        Focus(devices.GetChildAt(0));
+        Say(said);
     }
 
     private async Task Change(SyncWay way)
@@ -129,7 +138,7 @@ public sealed class SyncActivity : Screen
 
     private async Task ShowNumber()
     {
-        var box = new SyncBox(this, SyncPage.ConnectTitle, SyncPage.NumberHow, SyncPage.NumberName, null);
+        var box = open = new SyncBox(this, SyncPage.ConnectTitle, SyncPage.NumberHow, SyncPage.NumberName, null);
         SyncPeer? peer = null;
         box.First = async c =>
         {
@@ -145,7 +154,7 @@ public sealed class SyncActivity : Screen
 
     private async Task TypeNumber()
     {
-        var box = new SyncBox(this, SyncPage.ConnectTitle, SyncPage.TypeHow, SyncPage.TypeName, SyncPage.Connect) { Digits = true };
+        var box = open = new SyncBox(this, SyncPage.ConnectTitle, SyncPage.TypeHow, SyncPage.TypeName, SyncPage.Connect) { Digits = true };
         SyncPeer? peer = null;
         box.Work = async c => peer = await SyncPage.TypeNumber(App.Syncing, box.Text, c);
         if (await box.Show()) Say(SyncPage.Joined(peer!));
@@ -153,7 +162,7 @@ public sealed class SyncActivity : Screen
 
     private Task<bool> Dropbox()
     {
-        var box = new SyncBox(this, SyncPage.DropboxTitle, SyncPage.DropboxHow, SyncPage.CodeName, SyncPage.Connect);
+        var box = open = new SyncBox(this, SyncPage.DropboxTitle, SyncPage.DropboxHow, SyncPage.CodeName, SyncPage.Connect);
         box.Page = (Plain(SyncPage.OpenDropbox), () => box.Say(Browse(App.Syncing.Dropbox.SignIn()) ? SyncPage.DropboxOpens : SyncPage.NoBrowser));
         box.Work = c => App.Syncing.ConnectDropbox(box.Text, c);
         return box.Show();
@@ -161,7 +170,7 @@ public sealed class SyncActivity : Screen
 
     private Task<bool> Google()
     {
-        var box = new SyncBox(this, SyncPage.GoogleTitle, SyncPage.GoogleHow, null, Plain(SyncPage.OpenGoogle)) { Starting = SyncPage.GoogleOpens };
+        var box = open = new SyncBox(this, SyncPage.GoogleTitle, SyncPage.GoogleHow, null, Plain(SyncPage.OpenGoogle)) { Starting = SyncPage.GoogleOpens };
         Uri? opened = null;
         void Show(Uri address) { if (!Browse(address)) throw new GoogleException(SyncPage.NoBrowser); }
         // The same page once more, when the first got lost.
@@ -178,6 +187,8 @@ public sealed class SyncActivity : Screen
 /// <summary>A box that stays open while it connects, and says what went wrong.</summary>
 internal sealed class SyncBox(Screen screen, string title, string how, string? field, string? go)
 {
+    /// <summary>What is said before TalkBack has read a new screen or box is lost.</summary>
+    internal const int Moment = 700;
     private readonly CancellationTokenSource stop = new();
     private TextView? status, number;
     private EditText? entry;
@@ -243,8 +254,15 @@ internal sealed class SyncBox(Screen screen, string title, string how, string? f
         dialog.Show();
         // Given after it is shown, so that the button does not close the box.
         dialog.GetButton((int)DialogButtonType.Positive)?.SetOnClickListener(new Tap(() => _ = Try()));
-        if (First != null) _ = Begin(First);
+        if (First is { } first) status.PostDelayed(() => _ = Begin(first), Moment);
         return answer.Task;
+    }
+
+    /// <summary>The screen under it is going. Android would then only take the box away, and not say so.</summary>
+    internal void Close()
+    {
+        stop.Cancel();
+        if (dialog?.IsShowing == true) dialog.Dismiss();
     }
 
     private async Task Begin(Func<CancellationToken, Task<bool>> first) { if (await first(stop.Token)) Finish(); }

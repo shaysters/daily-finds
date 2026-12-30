@@ -7,6 +7,18 @@ internal sealed partial class SyncWindow
     private readonly SyncPage page;
     private readonly IReadOnlyList<SyncWay> connect;
     private bool busy, closed;
+    private static SyncWindow? last;
+
+    /// <summary>Whether this window or one of its boxes is open.</summary>
+    internal static bool IsOpen => last is { closed: false };
+
+    /// <summary>What happened while the browser was in front is said when someone comes back, if it is still true.</summary>
+    internal static void SayMissed()
+    {
+        if (Ui.TakeMissed() is not { } news) return;
+        if (ConnectBox.Last is { IsOpen: true } box) box.Repeat(news);
+        else if (IsOpen && last!.Status == news) last.Speak(news);
+    }
 
     // Tests answer these.
     internal Func<string, bool> Ask;
@@ -28,6 +40,7 @@ internal sealed partial class SyncWindow
         TypeNumber = () => { var box = ConnectBox.TypeNumber(syncing, Speak); return box.Run() ? box.Peer : null; };
         ConnectDropbox = () => ConnectBox.Dropbox(syncing, open, Speak).Run();
         ConnectGoogle = () => ConnectBox.Google(syncing, open, Speak).Run();
+        last = this;
         Build();
         syncing.Told += Told;
         Reload();
@@ -128,7 +141,10 @@ internal sealed partial class ConnectBox
 
     /// <summary>The one that was opened last, for tests.</summary>
     internal static ConnectBox? Last { get; private set; }
+    internal bool IsOpen => !closed;
     internal SyncPeer? Peer { get; private set; }
+
+    internal void Repeat(string news) { if (Status == news) speak(news); }
     internal Action OpenPage { get; private set; } = () => { };
 
     private void Say(string text)

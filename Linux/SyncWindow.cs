@@ -42,6 +42,7 @@ internal sealed partial class SyncWindow
         Window.SetDefaultSize(680, 640);
         ((Box)Window.ContentArea).PackStart(all, true, true, 0);
         start = text;
+        Window.FocusInEvent += (_, _) => SayMissed();
     }
 
     private TextView start = null!;
@@ -114,6 +115,7 @@ internal sealed partial class ConnectBox
         Window.ContentArea.BorderWidth = 12;
         var cancel = Window.AddButton(Ui.Keyed("&Cancel"), ResponseType.Cancel);
         main = go == null ? cancel : Window.AddButton(Ui.Keyed(go), ResponseType.Accept);
+        Window.FocusInEvent += (_, _) => SyncWindow.SayMissed();
         Window.DefaultResponse = go == null ? ResponseType.Cancel : ResponseType.Accept;
     }
 

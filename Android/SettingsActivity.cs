@@ -213,6 +213,7 @@ public sealed class TickActivity : Screen
     private TextView count = null!;
     private bool changed, warned;
     protected override bool Saves => true;
+    protected override void Forget() => shared = null;
 
     internal static Intent For(Context from, string what, string? group)
     {
@@ -231,6 +232,7 @@ public sealed class TickActivity : Screen
         if (shared is not { } kept || kept.What != what)
             shared = kept = (what, Genres ? TickModel.Of(App.Genres, choices.AllGenres, choices.GenreIds) : TickModel.Of(App.Countries, choices.AllCountries, choices.CountryCodes));
         model = kept.Model;
+        (words, changed) = ("", false);
         Title = group ?? what;
         var column = Column();
         Body.AddView(column);
@@ -368,6 +370,7 @@ public sealed class BlockedActivity : Screen
     protected override void Build()
     {
         Title = "Never again list";
+        rows.Clear();
         column = Scroll(Body);
         column.AddView(top = Text(""));
         foreach (var block in App.Library.Blocks)

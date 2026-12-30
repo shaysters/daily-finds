@@ -25,11 +25,13 @@ internal sealed class Services
         Lists = new(Library);
         Previews = new(new PreviewFinder(http, Guide));
         Keeper = new(this);
-        turns = new(work => UIApplication.SharedApplication.BeginInvokeOnMainThread(work), () => Editing == 0);
+        turns = new(work => UIApplication.SharedApplication.BeginInvokeOnMainThread(work), () => Editing == 0 || Behind);
         // What Google knows the app by on Apple's devices. While it is not there yet, Google is not offered.
         Syncing = new(Library, Days, Vault(folder), turns.Run, UIDevice.CurrentDevice.Name, time, places, google: google ?? GoogleApp.Of(""));
         // Nobody can find this device until the app is on the screen.
         Syncing.Sleep();
+        // iOS ended the app before what was ticked in setup had been gone through.
+        Connecting = Library.HasChoices && Syncing.Planned.Count > 0;
     }
 
     /// <summary>Where the keys for syncing are kept: in the app's own place, and never in a backup.</summary>
@@ -53,8 +55,26 @@ internal sealed class Services
     private readonly WindowTurns turns;
     /// <summary>How many pages are open that save what they showed. What other devices send waits for them.</summary>
     internal int Editing { get; set; }
+    /// <summary>The app was left and its pages have saved, so what comes in may be taken then. They show it when someone comes back.</summary>
+    internal bool Behind { get; set; }
     /// <summary>True while devices are connected for the first time. New picks wait for that, because another device may have them.</summary>
-    internal bool Connecting { get; set; }
+    internal bool Connecting { get; private set; }
+
+    internal void Connect(IReadOnlyCollection<SyncWay> ways)
+    {
+        Connecting = true;
+        // When this cannot be saved, it is only forgotten if iOS ends the app.
+        Try(() => Syncing.Plan(ways));
+        _ = Syncing.Start();
+    }
+
+    /// <summary>All of it was gone through, or left.</summary>
+    internal void Connected()
+    {
+        Connecting = false;
+        Try(() => Syncing.Plan([]));
+        _ = Keeper.Work();
+    }
 
     /// <summary>What was learned about an artist, or a warning, may change what is on screen. The text is only set when it should also be said.</summary>
     internal event Action<string?>? Learned;
