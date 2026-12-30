@@ -19,7 +19,8 @@ public sealed class DropboxSync(SyncVault vault, ISyncData data, HttpMessageHand
     // This only says which app is asking. It is not a secret.
     private const string App = "sdx8na9tr48g0w3", Place = "/Daily Finds.sync", Api = "https://api.dropboxapi.com/", Content = "https://content.dropboxapi.com/";
     private const int MostTries = 4, MostBytes = 100_000_000;
-    private readonly HttpClient client = new(web ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(2), MaxResponseContentBufferSize = MostBytes };
+    // The same on every system. The one of Android would add a kind of content where Dropbox accepts none.
+    private readonly HttpClient client = new(web ?? new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(2), MaxResponseContentBufferSize = MostBytes };
     private string? verifier, access;
     private DateTime accessEnds;
     private (string Rev, byte[] Copy)? last;

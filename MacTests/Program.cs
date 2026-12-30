@@ -183,6 +183,14 @@ namespace DailyFinds
             Until(() => forgetting.IsCompleted, "It does not disconnect");
             Same(SyncPage.NoDevice, window.Texts.Single());
             True(one.Said[^1].EndsWith(" is disconnected.", StringComparison.Ordinal), one.Said[^1]);
+            // What happened behind the browser is said on the way back, and only while it is still true.
+            one.Said.Clear();
+            Ui.Missed = "Old news";
+            SyncWindow.SayMissed();
+            Same(0, one.Said.Count);
+            Ui.Missed = window.Status;
+            SyncWindow.SayMissed();
+            Same(window.Status, one.Said.Single());
             window.Closed();
         }
 
@@ -217,10 +225,13 @@ namespace DailyFinds
                     Picture(window.Window, "sync");
                 }
                 catch (Exception error) { trouble = error.Message; }
-                if (step == 2 || trouble != "") NSApplication.SharedApplication.AbortModal();
+                if (step == 2 || trouble != "") Leave();
             }
+            // A box can still be open in front of the window when something went wrong.
+            bool over = false;
+            void Leave() { if (over) return; NSApplication.SharedApplication.AbortModal(); After(0.5, Leave); }
             After(0.8, () => Step(0));
-            try { window.Run(); } finally { ConnectBox.Browser = null; }
+            try { window.Run(); } finally { over = true; ConnectBox.Browser = null; }
             Same("", trouble);
             Same("Connect Google, accounts.google.com, Connect Dropbox, www.dropbox.com", string.Join(", ", boxes));
             var typing = ConnectBox.TypeNumber(app.Services.Syncing, app.Said.Add);

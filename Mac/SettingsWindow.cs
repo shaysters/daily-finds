@@ -21,13 +21,17 @@ internal sealed class AnswerWindow(CGRect size) : NSWindow(size, NSWindowStyle.T
     {
         ReleaseWhenClosed(false);
         bool done = false;
-        WillClose += (_, _) => { if (!done) { done = true; NSApplication.SharedApplication.StopModalWithCode(0); } };
-        Finish = () =>
+        // When this does not come from a key or a click, as with VoiceOver, the wait only ends at the next event.
+        void End(int code)
         {
             done = true;
-            NSApplication.SharedApplication.StopModalWithCode(1);
-            // When this did not come from a key or a button, the wait only ends at the next event.
+            NSApplication.SharedApplication.StopModalWithCode(code);
             NSApplication.SharedApplication.PostEvent(NSEvent.OtherEvent(NSEventType.ApplicationDefined, CGPoint.Empty, 0, 0, 0, null, 0, 0, 0)!, false);
+        }
+        WillClose += (_, _) => { if (!done) End(0); };
+        Finish = () =>
+        {
+            End(1);
             OrderOut(null);
         };
         PreventsApplicationTerminationWhenModal = false;

@@ -170,6 +170,14 @@ namespace DailyFinds
             Until(() => forgetting.IsCompleted, "It does not disconnect");
             Same(SyncPage.NoDevice, window.Texts.Single());
             True(one.Said[^1].EndsWith(" is disconnected.", StringComparison.Ordinal), one.Said[^1]);
+            // What happened behind the browser is said on the way back, and only while it is still true.
+            one.Said.Clear();
+            Ui.Missed = "Old news";
+            SyncWindow.SayMissed();
+            Same(0, one.Said.Count);
+            Ui.Missed = window.Status;
+            SyncWindow.SayMissed();
+            Same(window.Status, one.Said.Single());
             window.Closed();
         }
 

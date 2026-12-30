@@ -56,7 +56,7 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
     private const string Scope = "https://www.googleapis.com/auth/drive.appdata";
     private const string Files = "https://www.googleapis.com/drive/v3/files", Sending = "https://www.googleapis.com/upload/drive/v3/files";
     private const int MostBytes = 100_000_000, DaysToKeep = 180;
-    private readonly HttpClient client = new(web ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(2), MaxResponseContentBufferSize = MostBytes };
+    private readonly HttpClient client = new(web ?? new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(2), MaxResponseContentBufferSize = MostBytes };
     // The files as they were when they were last taken in.
     private readonly Dictionary<string, string> seen = [];
     private string? access;

@@ -57,8 +57,7 @@ internal sealed class SyncScreen : Screen
 
     internal void Leave()
     {
-        App.Connecting = false;
-        _ = App.Keeper.Work();
+        App.Connected();
         PresentingViewController?.DismissViewController(true, null);
     }
 

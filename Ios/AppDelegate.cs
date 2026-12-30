@@ -78,7 +78,7 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
         app.Begun = connect => Window!.RootViewController = new Tabs(app) { Connect = connect };
         string? news = null;
         Services.Try(() => news = WhatsNew.Take(app.Library, Services.System, app.Version));
-        Window!.RootViewController = app.Library.HasChoices ? new Tabs(app) { News = news } : new UINavigationController(new SetupScreen(app));
+        Window!.RootViewController = app.Library.HasChoices ? new Tabs(app) { News = news, Connect = app.Syncing.Planned } : new UINavigationController(new SetupScreen(app));
         if (wantsToday) ShowToday();
         // iOS can also start the app without anyone there.
         if (UIApplication.SharedApplication.ApplicationState != UIApplicationState.Background) _ = app.Syncing.Wake();
@@ -99,7 +99,7 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
     [Export("sceneDidBecomeActive:")]
     public void DidBecomeActive(UIScene scene)
     {
-        if (app != null) _ = app.Syncing.Wake();
+        if (app != null) { app.Behind = false; _ = app.Syncing.Wake(); }
         (Window?.RootViewController as Tabs)?.Came();
     }
 
@@ -112,6 +112,7 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
         if (app == null) return;
         app.Previews.Stop();
         app.Leaving();
+        app.Behind = true;
         app.Keeper.Plan();
         // After a change to the settings, the next day has to be made again for its notification.
         _ = app.Keeper.Work();

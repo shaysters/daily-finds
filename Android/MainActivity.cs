@@ -55,6 +55,8 @@ public sealed class MainActivity : Screen
         Services.Try(() => news = WhatsNew.Take(App.Library, "Android", App.Version));
         if (App.Library.HasChoices) Open(); else Setup();
         if (news != null) Tell(WhatsNew.Title, news);
+        // The app was ended while devices were being connected in setup.
+        if (App.Connecting) SyncActivity.Open(this);
         if (Saved is { } was && App.Library.HasChoices)
         {
             (search, kind) = (was.GetString("search") ?? "", was.GetInt("kind"));
@@ -108,9 +110,8 @@ public sealed class MainActivity : Screen
             Open();
             if (sync.Count > 0)
             {
-                App.Connecting = true;
-                _ = App.Syncing.Start();
-                SyncActivity.Open(this, [.. sync]);
+                App.Connect(sync);
+                SyncActivity.Open(this);
                 sync.Clear();
             }
             Came();
@@ -428,7 +429,7 @@ public sealed class MainActivity : Screen
         column.AddView(Text(SettingsText.StartsNext));
         foreach (string page in SettingsActivity.Pages) column.AddView(SettingsRow(page));
         column.AddView(Live(() => App.Library.Blocks.Count == 0 ? "Never again list: empty" : $"Never again list: {App.Library.Blocks.Count}", () => StartActivity(new Intent(this, typeof(BlockedActivity)))));
-        column.AddView(Live(() => SyncPage.Summary(App.Syncing), () => SyncActivity.Open(this, [])));
+        column.AddView(Live(() => SyncPage.Summary(App.Syncing), () => SyncActivity.Open(this)));
         column.AddView(Heading("About the app"));
         column.AddView(Button("How it works", () => TextActivity.Open(this, "How it works", Help)));
         column.AddView(Button("Check for updates", () => _ = LookForUpdate(true)));

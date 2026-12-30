@@ -23,7 +23,7 @@ internal sealed class Services
         Previews = new(context, new PreviewFinder(http, Guide));
         Keeper = new(context, this);
         var main = new Handler(Looper.MainLooper!);
-        turns = new(work => main.Post(work), () => Screen.Editing == 0);
+        turns = new(work => main.Post(work), () => Screen.Editing == 0 || !MainApp.OnScreen);
         // Only this app can read this place, and Android never copies it anywhere else.
         var vault = new SyncVault(context.NoBackupFilesDir!.AbsolutePath, keys => keys, keys => keys);
         string name = Android.Provider.Settings.Global.GetString(context.ContentResolver, "device_name") is { Length: > 0 } own ? own : Build.Model ?? "Android";
@@ -31,6 +31,8 @@ internal sealed class Services
         // Nobody can find this phone until the app is on the screen.
         Syncing.Sleep();
         Syncing.Received += _ => Keeper.Plan();
+        // Android ended the app before what was ticked in setup had been gone through.
+        Connecting = Library.HasChoices && Syncing.Planned.Count > 0;
     }
 
     internal Library Library { get; }
@@ -44,7 +46,23 @@ internal sealed class Services
     internal Syncing Syncing { get; }
     private readonly WindowTurns turns;
     /// <summary>True while devices are connected for the first time. New picks wait for that, because another device may have them.</summary>
-    internal bool Connecting { get; set; }
+    internal bool Connecting { get; private set; }
+
+    internal void Connect(IReadOnlyCollection<SyncWay> ways)
+    {
+        Connecting = true;
+        // When this cannot be saved, it is only forgotten if Android ends the app.
+        Try(() => Syncing.Plan(ways));
+        _ = Syncing.Start();
+    }
+
+    /// <summary>All of it was gone through, or left.</summary>
+    internal void Connected()
+    {
+        Connecting = false;
+        Try(() => Syncing.Plan([]));
+        _ = Keeper.Work();
+    }
 
     /// <summary>What was learned about an artist, or a warning, may change what is on screen. The text is only set when it should also be said.</summary>
     internal event Action<string?>? Learned;
