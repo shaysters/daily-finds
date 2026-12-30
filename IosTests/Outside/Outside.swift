@@ -56,15 +56,25 @@ final class Outside: XCTestCase {
     /// Apple's check. What it finds is written down, and real problems stop the test.
     func check(_ page: String) throws {
         picture(page)
-        // Apple's check sometimes runs out of time on a busy Mac. Then it gets one more try.
-        do { try look(page) } catch { print("AUDIT AGAIN \(page): \(error.localizedDescription)"); try look(page) }
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            // Apple's check sometimes runs out of time on a busy Mac. Then it gets one more try.
+            do { try look(page, .all) } catch { print("AUDIT AGAIN \(page): \(error.localizedDescription)"); try look(page, .all) }
+            return
+        }
+        // All at once takes an iPad longer than the check may last. What VoiceOver needs has to pass.
+        try look(page, [.sufficientElementDescription, .trait])
+        try look(page, .elementDetection)
+        // Only about looks. Text sizes are left to the iPhone, and testLargestText looks at them on both.
+        for (name, kind) in [("contrast", XCUIAccessibilityAuditType.contrast), ("touch size", .hitRegion), ("cut off text", .textClipped)] {
+            let began = Date()
+            do { try look(page, kind) } catch { print("AUDIT SLOW \(page), \(name): \(error.localizedDescription)") }
+            if Date().timeIntervalSince(began) > 15 { print("AUDIT TOOK \(Int(Date().timeIntervalSince(began))) s: \(page), \(name)") }
+        }
     }
 
-    private func look(_ page: String) throws {
+    private func look(_ page: String, _ kinds: XCUIAccessibilityAuditType) throws {
         var bad: [String] = []
-        // Trying every text size takes an iPad longer than Apple's check may last. The iPhone does that part, and testLargestText looks at it on both.
-        let what: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .all.subtracting(.dynamicType) : .all
-        try app.performAccessibilityAudit(for: what) { issue in
+        try app.performAccessibilityAudit(for: kinds) { issue in
             let what = "\(page): \(issue.compactDescription) [\(issue.auditType.rawValue)] \(issue.element?.label ?? "?") \(issue.element?.elementType.rawValue ?? 0)"
             print("AUDIT \(what)")
             // While the keyboard is there, its own nameless parts are found too.

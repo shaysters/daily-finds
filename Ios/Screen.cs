@@ -50,10 +50,18 @@ internal sealed class RowCell : UITableViewCell
         else AccessoryView = null;
 
         AccessibilityLabel = next.Text;
-        AccessibilityValue = (next.Kind switch { RowKind.Switch => next.On ? "On" : "Off", RowKind.Tick => next.On ? "Ticked" : "Not ticked", _ => null })!;
         AccessibilityTraits = (next.Kind == RowKind.Text || !real ? UIAccessibilityTrait.StaticText : UIAccessibilityTrait.Button)
             | (next.Kind == RowKind.Choice && next.On ? UIAccessibilityTrait.Selected : UIAccessibilityTrait.None);
         AccessibilityHint = (next.Kind switch { RowKind.Pick when real => "Opens its page", RowKind.Switch or RowKind.Tick => "Double tap to change", _ => null })!;
+    }
+
+    // Answered here, because iOS would give the switch's own value for the whole line, and that is 1 or 0.
+    [Export("accessibilityValue")]
+    public string? Said
+    {
+        get => row?.Kind switch { RowKind.Switch => row.On ? "On" : "Off", RowKind.Tick => row.On ? "Ticked" : "Not ticked", _ => null };
+        [Export("setAccessibilityValue:")]
+        set { }
     }
 
     // Asked for when VoiceOver comes here, so they always fit what is true now.
