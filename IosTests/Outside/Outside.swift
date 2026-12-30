@@ -37,7 +37,11 @@ final class Outside: XCTestCase {
     /// One of the four pages. An iPad shows them at the top, and not as a tab bar.
     func page(_ name: String) {
         let bar = app.tabBars.buttons[name].firstMatch
-        (bar.exists ? bar : app.buttons[name].firstMatch).tap()
+        let there = bar.exists ? bar : app.buttons[name].firstMatch
+        there.tap()
+        sleep(1)
+        // On an iPad the first tap beside an open window only closes that window.
+        if !there.isSelected { there.tap() }
     }
 
     func back() { app.navigationBars.buttons.element(boundBy: 0).tap() }
@@ -52,6 +56,11 @@ final class Outside: XCTestCase {
     /// Apple's check. What it finds is written down, and real problems stop the test.
     func check(_ page: String) throws {
         picture(page)
+        // Apple's check sometimes runs out of time on a busy Mac. Then it gets one more try.
+        do { try look(page) } catch { print("AUDIT AGAIN \(page): \(error.localizedDescription)"); try look(page) }
+    }
+
+    private func look(_ page: String) throws {
         var bad: [String] = []
         try app.performAccessibilityAudit { issue in
             let what = "\(page): \(issue.compactDescription) [\(issue.auditType.rawValue)] \(issue.element?.label ?? "?") \(issue.element?.elementType.rawValue ?? 0)"
@@ -136,7 +145,8 @@ final class Outside: XCTestCase {
         // Newer systems call it Close.
         button(app.buttons["Close"].exists ? "Close" : "Cancel")
         back()
-        see("Genres: 1 of")
+        // The genre under it is ticked along with it.
+        see("Genres: 2 of")
         tap("Picks")
         tap("At a time I choose")
         tap("Time: ")
