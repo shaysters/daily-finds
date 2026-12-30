@@ -166,13 +166,17 @@ internal sealed partial class ConnectBox
         session = null;
         before?.Cancel();
         ASWebAuthenticationSession? mine = null;
-        mine = new(new NSUrl(address.AbsoluteUri), scheme, (back, error) => Services.Post(() =>
+        void Back(NSUrl? back, NSError? error) => Services.Post(() =>
         {
             // One that was closed to open a new one says nothing about the new one.
             if (session != mine) return;
             session = null;
             syncing.Google.Returned(back == null ? null : new Uri(back.AbsoluteString!));
-        })) { PresentationContextProvider = anchor };
+        });
+        var page = new NSUrl(address.AbsoluteUri);
+        if (OperatingSystem.IsMacOSVersionAtLeast(14, 4)) mine = new(page, ASWebAuthenticationSessionCallback.Create(scheme), Back);
+        else mine = new(page, scheme, Back);
+        mine.PresentationContextProvider = anchor;
         session = mine;
         return mine.Start();
     }

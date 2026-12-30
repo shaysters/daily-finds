@@ -20,7 +20,7 @@ internal sealed class Keeper(Context context, Services app)
     /// <summary>Fills what is missing. While it is busy, it looks once more afterwards.</summary>
     internal Task Work()
     {
-        if (!app.Library.HasChoices) return Task.CompletedTask;
+        if (!app.Library.HasChoices || app.Connecting) return Task.CompletedTask;
         if (work != null) { again = true; return work; }
         if (stop.IsCancellationRequested) stop = new();
         return work = Run(stop.Token);
@@ -37,6 +37,7 @@ internal sealed class Keeper(Context context, Services app)
             do
             {
                 again = false;
+                await app.Syncing.Before(missing: app.Library.Day(app.Days.Today) == null);
                 Report(await Task.Run(async () =>
                 {
                     var today = await app.Days.GetToday(c);

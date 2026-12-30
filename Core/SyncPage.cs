@@ -65,6 +65,9 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
 
     private string At(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, time.LocalTimeZone).ToString("t");
 
+    /// <summary>For the row in the settings of a phone.</summary>
+    public static string Summary(Syncing syncing) => syncing.Any ? Words.Of("Sync with other devices: on") : Words.Of("Sync with other devices: off");
+
     // ---- What can be done. Each gives what to say afterwards ----
 
     public static string Busy => Words.Of("Still busy. One moment.");

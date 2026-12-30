@@ -19,13 +19,25 @@ public sealed class MainApp(nint handle, JniHandleOwnership transfer) : Applicat
         Ready = Task.Run(() => new Services(this, folder));
     }
 
-    public void OnActivityStarted(Activity activity) { started++; OnScreen = true; }
+    public void OnActivityStarted(Activity activity) 
+    {
+        started++;
+        if (OnScreen) return;
+        OnScreen = true;
+        // While the saved files are still being read, the first screen does this.
+        if (Ready.IsCompletedSuccessfully) _ = Ready.Result.Syncing.Wake();
+    }
 
     public void OnActivityStopped(Activity activity)
     {
         if (--started > 0) return;
         OnScreen = false;
-        if (Ready.IsCompletedSuccessfully) Ready.Result.Previews.Stop();
+        if (!Ready.IsCompletedSuccessfully) return;
+        var app = Ready.Result;
+        app.Previews.Stop();
+        app.Syncing.Sleep();
+        // What was changed last still goes out, in the moment that Android leaves for it.
+        if (app.Syncing.Any && app.Syncing.Waiting) _ = app.Syncing.Now(false);
     }
 
     public void OnActivityCreated(Activity activity, Bundle? saved) { }
