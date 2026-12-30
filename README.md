@@ -185,7 +185,7 @@ After that, they sync whenever both have Daily Finds running on that Wi-Fi. The 
 3. Paste the code in Daily Finds, and choose Connect.
 4. Do the same on your other devices, with the same Dropbox account.
 
-**Your Google account.** This is only in the Windows version so far. The devices do not have to be on at the same time. Daily Finds only sees its own hidden folder in your Google Drive, and none of your files.
+**Your Google account.** This is not in the Android version yet. The devices do not have to be on at the same time. Daily Finds only sees its own hidden folder in your Google Drive, and none of your files.
 
 1. Choose "Connect Google", then "Open Google".
 2. In your browser, choose your account, and let Daily Finds use its own folder.

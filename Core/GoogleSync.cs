@@ -16,6 +16,9 @@ public sealed record GoogleApp(string Id, string? Secret = null)
 {
     private const string Computer = "607984612134-2v8ka0rc0b20qnjobhd48lodv3l69bsj.apps.googleusercontent.com", End = ".apps.googleusercontent.com";
 
+    /// <summary>On a Mac, an iPhone and an iPad. Apple's own page for signing in gives the answer only to the app that asked, so there is no secret.</summary>
+    public static GoogleApp Apple { get; } = new("607984612134-orvnvnl7og47tebsvbqsdcjnpd6rosds" + End);
+
     internal static GoogleApp Desktop(string secret) => new(Computer, secret);
     /// <returns>Null while there is no id, and then Google is not offered.</returns>
     public static GoogleApp? Of(string id) => id.EndsWith(End, StringComparison.Ordinal) ? new(id) : null;

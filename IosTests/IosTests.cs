@@ -612,7 +612,7 @@ internal sealed class IosTests(UIWindow window)
         window.RootViewController = way;
         await Wait();
         var setup = (Screen)way.TopViewController!;
-        True(!Lines(setup).Any(row => row.Text.Contains("Google")), "Google is offered, but it cannot be used yet");
+        True(Lines(setup).Any(row => row.Text.Contains("Google")), "Google is not offered");
         Line(setup, "My Dropbox").Run!();
         Line(setup, "The same Wi-Fi").Run!();
         Lines(setup).Single(row => row.Text == "Start").Run!();
