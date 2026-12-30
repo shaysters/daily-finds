@@ -1,0 +1,13 @@
+name: Outside
+options: { bundleIdPrefix: io.github.shaysters }
+targets:
+  Outside:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Outside.swift]
+    settings: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0", TARGETED_DEVICE_FAMILY: "1,2" }
+schemes:
+  Outside:
+    build: { targets: { Outside: [test] } }
+    test: { targets: [Outside] }

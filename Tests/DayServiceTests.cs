@@ -54,6 +54,54 @@ public class DayServiceTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("2026-12-29")]
+    [InlineData("2027-01-01")]
+    public async Task ADayThatWasPreparedButNotOpenedKeepsItsPicks(string opened)
+    {
+        // An iPhone may already have named them in a notification.
+        await Get(Service());
+        await Service().PrepareTomorrow(CancellationToken.None);
+        var promised = library.Prepared!.Day;
+        Go(opened);
+        library = new Library(folder.Path);
+        var service = Service();
+        await Get(service);
+        await service.PrepareTomorrow(CancellationToken.None);
+        await service.FillMissedDays(CancellationToken.None);
+        Assert.Equal(Ids(promised), Ids(library.Day(promised.Date)));
+        Assert.True(library.Day(promised.Date)!.OnThisDayDone);
+        Assert.Equal(DateOnly.Parse(opened).DayNumber - DateOnly.Parse("2026-12-27").DayNumber + 1, library.Days.Count);
+    }
+
+    [Fact]
+    public async Task ADayPreparedForOtherChoicesIsNotKept()
+    {
+        await Get(Service());
+        await Service().PrepareTomorrow(CancellationToken.None);
+        var date = library.Prepared!.Day.Date;
+        library.SaveChoices(Choices.Default with { Kinds = [PickKind.Album] });
+        Go("2026-12-29");
+        await Get(Service());
+        Assert.Null(library.Day(date));
+    }
+
+    [Fact]
+    public async Task AMissedDayNeverTakesWhatTomorrowPromised()
+    {
+        await Get(Service());
+        Go("2026-12-30");
+        var service = Service();
+        await Get(service);
+        await service.PrepareTomorrow(CancellationToken.None);
+        var promised = library.Prepared!.Day;
+        // From here on, the services only know what was promised.
+        music.Genre = (_, _, _) => [.. promised.Picks.Where(pick => pick.Kind == PickKind.Song).Select(pick => FakeMusic.Item(pick.Id))];
+        await service.FillMissedDays(CancellationToken.None);
+        var artists = promised.Picks.SelectMany(pick => pick.ArtistIds).ToHashSet();
+        Assert.DoesNotContain(library.Days, day => day.Picks.Any(pick => pick.ArtistIds.Any(artists.Contains)));
+    }
+
     [Fact]
     public async Task MovingTheClockChangesNothing()
     {

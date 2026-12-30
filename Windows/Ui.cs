@@ -48,6 +48,14 @@ internal static class Ui
         return button;
     }
 
+    /// <summary>Puts a message in a status line and has a screen reader say it.</summary>
+    internal static void Say(TextBox line, string text)
+    {
+        line.Text = text;
+        if (line.Visible) line.AccessibilityObject.RaiseAutomationNotification(System.Windows.Forms.Automation.AutomationNotificationKind.ActionCompleted,
+            System.Windows.Forms.Automation.AutomationNotificationProcessing.MostRecent, text);
+    }
+
     private static void Number(Panel panel, Control[] controls)
     {
         for (int index = 0; index < controls.Length; index++) controls[index].TabIndex = index;
@@ -58,8 +66,8 @@ internal static class Ui
 /// <summary>A window with OK and Cancel along the bottom.</summary>
 internal class ChoiceDialog : AppearanceForm
 {
-    protected readonly Button Ok = new() { Text = "OK", AutoSize = true };
-    protected readonly Button Cancel = new() { Text = "Cancel", AutoSize = true, DialogResult = DialogResult.Cancel };
+    protected readonly Button Ok = new() { Text = Words.Of("OK"), AutoSize = true };
+    protected readonly Button Cancel = new() { Text = Words.Of("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
 
     protected ChoiceDialog(string title, Size size)
     {

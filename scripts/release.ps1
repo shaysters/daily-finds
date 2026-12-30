@@ -5,6 +5,7 @@ param([string]$Key = "$PSScriptRoot\..\..\DailyFinds-signing-key\private-key.xml
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path "$PSScriptRoot\.."
 if (-not (Test-Path $Key)) { throw "The signing key is not at $Key. Without it, nobody can be sent an update." }
+if (-not (Test-Path "$root\..\DailyFinds-google-key\google.json")) { throw 'The file from Google is missing. Without it, nobody could sync with Google.' }
 $version = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.Version
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 & "$PSScriptRoot\publish.ps1" -Out "$Out\app"

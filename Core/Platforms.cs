@@ -45,7 +45,8 @@ public static partial class Platforms
 }
 
 /// <param name="Exact">False when the address is only a search for the pick.</param>
-public sealed record PlatformLink(Uri Address, bool Exact, string Label);
+/// <param name="Opened">What to say once it is open.</param>
+public sealed record PlatformLink(Uri Address, bool Exact, string Label, string Opened);
 
 public static partial class Platforms
 {
@@ -98,7 +99,7 @@ public static partial class Platforms
         // A song or album that is known elsewhere, then where else the artist is.
         var here = Names.Where(name => !choices.Platforms.Contains(name)).Select(name => For(name, pick)).Where(link => link.Exact);
         var artist = (more?.Sites ?? []).Where(site => site.Kind == SiteKind.Listen && !(pick.Kind == PickKind.Artist && Names.Contains(site.Name) && For(site.Name, pick).Exact))
-            .Select(site => Sites.Page(site.Address) is { } page ? new PlatformLink(page, true, "Artist's page on " + site.Name) : null).OfType<PlatformLink>();
+            .Select(site => Sites.Page(site.Address) is { } page ? new PlatformLink(page, true, Words.Of("Artist's page on {place}", site.Name), Words.Of("Opened the artist's page on {place}.", site.Name)) : null).OfType<PlatformLink>();
         return [.. here, .. pick.Free == null ? [] : MoreFree(pick.GenreName), .. artist.Take(MostArtistPages)];
     }
 
@@ -107,17 +108,17 @@ public static partial class Platforms
     /// <summary>Pixabay does not let apps ask for its music, so this only goes to its pages.</summary>
     private static PlatformLink[] MoreFree(string genre) => genre == "" ? [] :
     [
-        new(new($"https://pixabay.com/music/search/{Uri.EscapeDataString(genre)}/"), true, $"Open free {genre} music on Pixabay"),
-        new(new($"https://freemusicarchive.org/search?quicksearch={Uri.EscapeDataString(genre)}"), true, $"Open free {genre} music on Free Music Archive")
+        new(new($"https://pixabay.com/music/search/{Uri.EscapeDataString(genre)}/"), true, Words.Of("Open free {genre} music on {place}", genre, "Pixabay"), Words.Of("Opened free {genre} music on {place}.", genre, "Pixabay")),
+        new(new($"https://freemusicarchive.org/search?quicksearch={Uri.EscapeDataString(genre)}"), true, Words.Of("Open free {genre} music on {place}", genre, "Free Music Archive"), Words.Of("Opened free {genre} music on {place}.", genre, "Free Music Archive"))
     ];
 
     public static PlatformLink For(string platform, Pick pick)
     {
-        if (pick.Links.TryGetValue(platform, out string? exact) && Of(exact) == platform) return new(new(exact), true, "Open in " + platform);
+        if (pick.Links.TryGetValue(platform, out string? exact) && Of(exact) == platform) return new(new(exact), true, Words.Of("Open in {place}", platform), Words.Of("Opened in {place}.", platform));
         string words = pick.Kind == PickKind.Artist ? pick.ArtistName : $"{pick.ArtistName} {pick.Title}";
         // A newer version can have saved a platform this one does not have.
         var (name, search) = Searches.FirstOrDefault(row => row.Name == platform) is { Name: not null } known ? known : Searches.First(row => row.Name == "YouTube");
-        return new(new(search + Uri.EscapeDataString(words)), false, "Search " + name);
+        return new(new(search + Uri.EscapeDataString(words)), false, Words.Of("Search {place}", name), Words.Of("Searching {place}.", name));
     }
 
     /// <summary>What to give someone else. Free music may be nowhere but on its own page.</summary>

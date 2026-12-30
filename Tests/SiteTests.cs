@@ -46,7 +46,7 @@ public sealed class SiteTests : IDisposable
     public void TheArtistsOwnPagesComeFirst()
     {
         var links = Shops.For(Sample.Pick(PickKind.Artist), Pages);
-        Assert.Equal(new PlatformLink(new("http://kotra.example/"), true, "Artist's own site, kotra.example"), links[0]);
+        Assert.Equal(new PlatformLink(new("http://kotra.example/"), true, "Artist's own site, kotra.example", "Opened the artist's own site."), links[0]);
         Assert.Equal("https://a.bandcamp.com/", Assert.Single(links, link => link.Label.Contains("Bandcamp")).Address.AbsoluteUri);
         Assert.Equal("https://www.discogs.com/artist/3", Assert.Single(links, link => link.Label.Contains("Discogs")).Address.AbsoluteUri);
         Assert.Contains(links, link => link.Label == "Artist's page on Melon");

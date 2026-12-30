@@ -73,13 +73,13 @@ public static partial class AiMusic
         : pick.ArtistIds.Select(id => library.Pages(id)?.Ai ?? AiLevel.None).Append(pick.Ai).Max();
 
     /// <summary>A few words, heard before the name.</summary>
-    public static string? Label(AiLevel level) => level switch { AiLevel.Artist => "AI artist", AiLevel.Uses => "artist uses AI", AiLevel.Possibly => "possibly AI", _ => null };
+    public static string? Label(AiLevel level) => level switch { AiLevel.Artist => Words.Of("AI artist"), AiLevel.Uses => Words.Of("artist uses AI"), AiLevel.Possibly => Words.Of("possibly AI"), _ => null };
 
     public static string? Sentence(AiLevel level) => level switch
     {
-        AiLevel.Artist => "AI artist: community music lists say this artist's music is made with AI.",
-        AiLevel.Uses => "This artist uses AI: a community music list says they have told so themselves. How much is AI is not always known.",
-        AiLevel.Possibly => "Possibly AI: people on community music lists think so, but it is not certain and can be wrong.",
+        AiLevel.Artist => Words.Of("AI artist: community music lists say this artist's music is made with AI."),
+        AiLevel.Uses => Words.Of("This artist uses AI: a community music list says they have told so themselves. How much is AI is not always known."),
+        AiLevel.Possibly => Words.Of("Possibly AI: people on community music lists think so, but it is not certain and can be wrong."),
         _ => null
     };
 }

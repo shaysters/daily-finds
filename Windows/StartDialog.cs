@@ -6,23 +6,23 @@ internal sealed class StartDialog : AppearanceForm
     private readonly MainForm owner;
     internal PickList List { get; }
     internal Button Play { get; }
-    internal TextBox Status { get; } = new() { AccessibleName = "Status", ReadOnly = true, BorderStyle = BorderStyle.FixedSingle };
+    internal TextBox Status { get; } = new() { AccessibleName = Words.Of("Status"), ReadOnly = true, BorderStyle = BorderStyle.FixedSingle };
 
     internal StartDialog(string artist, MainForm owner)
     {
         this.owner = owner;
-        Text = "Where to start with " + artist;
+        Text = Words.Of("Where to start with {name}", artist);
         ClientSize = new(640, 360);
         MinimumSize = new(460, 300);
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = MinimizeBox = MaximizeBox = false;
-        List = new("Best-known music");
+        List = new(Words.Of("Best-known music"));
         Play = Ui.Button(MainForm.PlayText, owner.TogglePreview);
-        var close = new Button { Text = "Close", AutoSize = true, DialogResult = DialogResult.Cancel };
+        var close = new Button { Text = Words.Of("Close"), AutoSize = true, DialogResult = DialogResult.Cancel };
         CancelButton = close;
         List.Play += owner.TogglePreview;
-        List.ShowRows([new("Looking for their best-known music...", default, null)]);
-        Controls.Add(Ui.Stack(List, List, Status, Ui.Row(Play, Ui.Button("&Open", owner.OpenDefault), Ui.Button(MainForm.FullText, owner.OpenFull), Ui.Button("Suppor&t the artist...", owner.Buy), Ui.Button("&Save to Finds...", owner.SaveFind), close)));
+        List.ShowRows([new(Words.Of("Looking for their best-known music..."), default, null)]);
+        Controls.Add(Ui.Stack(List, List, Status, Ui.Row(Play, Ui.Button(Words.Of("&Open"), owner.OpenDefault), Ui.Button(MainForm.FullText, owner.OpenFull), Ui.Button(Words.Of("Suppor&t the artist..."), owner.Buy), Ui.Button(Words.Of("&Save to Finds..."), owner.SaveFind), close)));
         Shown += (_, _) => List.Focus();
     }
 

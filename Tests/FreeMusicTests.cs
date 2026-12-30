@@ -120,13 +120,13 @@ public sealed class FreeMusicTests
     [Fact]
     public void ALimitedLicenceSaysEveryLimit()
     {
-        string text = FreeMusic.Words("by-nc-nd/3.0");
+        string text = FreeMusic.Allows("by-nc-nd/3.0");
         Assert.Contains("credit the artist", text);
         Assert.Contains("make money", text);
         Assert.Contains("do not change it or put it in a video", text);
-        Assert.Contains("a video with it", FreeMusic.Words("by-sa/4.0"));
-        Assert.DoesNotContain("video", FreeMusic.Words("by-nc/4.0"));
-        Assert.Equal("", FreeMusic.Words("old"));
+        Assert.Contains("a video with it", FreeMusic.Allows("by-sa/4.0"));
+        Assert.DoesNotContain("video", FreeMusic.Allows("by-nc/4.0"));
+        Assert.Equal("", FreeMusic.Allows("old"));
     }
 
     // The years of old records on the Archive are often wrong, so age alone never makes one free.

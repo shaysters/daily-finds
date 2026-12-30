@@ -22,9 +22,9 @@ public sealed class JourneyTests : IDisposable
         library.AddDay(Sample.Day("2026-12-28", Sample.Pick(id: "5", year: 2020)));
         library.SaveFinds([new(Sample.Pick(), Today, ""), new(Sample.Pick(id: "9"), Today, "", "Sam")]);
         string[] lines = Journey.Text(library, Genres, Today).Split("\r\n");
-        Assert.StartsWith("4 discoveries in 2 days, since ", lines[0]);
+        Assert.StartsWith("Discoveries: 4. Days: 2. The first was on ", lines[0]);
         foreach (string line in new[] { "Songs: 2. Artists: 1. Albums: 1, with 1 from On this day.", "Different artists: 3.", "Countries: 2, counting only picks that were found through their country.",
-            "Genres: 3, from 2 families.", "Decades: 2.", "Saved to Finds: 2, with 1 from friends.", "Ghana: 2", "Syria: 1", "Before 1950: 1", "1990s: 2", "Rock: 2", "dream pop: 1" }) Assert.Contains(line, lines);
+            "Genres: 3. Genre families: 2.", "Decades: 2.", "Saved to Finds: 2, with 1 from friends.", "Ghana: 2", "Syria: 1", "Before 1950: 1", "1990s: 2", "Rock: 2", "dream pop: 1" }) Assert.Contains(line, lines);
         Assert.DoesNotContain(lines, line => line.StartsWith("2020s"));
         Assert.Single(lines, line => line.StartsWith("Ghana, on ") && line.EndsWith("with B"));
         Assert.Single(lines, line => line.StartsWith("Syria, on ") && line.EndsWith("with One by A"));

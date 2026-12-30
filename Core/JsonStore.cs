@@ -60,7 +60,7 @@ internal sealed class JsonStore<T> where T : class
 
     internal void Save(T next)
     {
-        if (Damaged) throw new InvalidDataException($"{Name} could not be read, so it was left as it is and nothing new was saved to it.");
+        if (Damaged) throw new InvalidDataException(Words.Of("{file} could not be read, so it was left as it is and nothing new was saved to it.", Name));
         string folder = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(folder);
         string stage = Path.Combine(folder, ".saving-" + Guid.NewGuid().ToString("N"));

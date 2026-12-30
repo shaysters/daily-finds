@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Opens the real pages on a pretend iPhone, and reads what VoiceOver would find. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-ios</TargetFramework>
+    <SupportedOSPlatformVersion>15.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DailyFinds</RootNamespace>
+    <ApplicationId>io.github.shaysters.dailyfinds.tests</ApplicationId>
+    <ApplicationTitle>Tests</ApplicationTitle>
+    <!-- One plain window is enough here. The app itself uses the newer way. -->
+    <NoWarn>$(NoWarn);CA1422</NoWarn>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <TrimmerRootAssembly Include="System.Collections.Immutable" RootMode="library" />
+    <TrimmerRootAssembly Include="DailyFinds.Core" RootMode="all" />
+    <Compile Include="../Ios/*.cs" Exclude="../Ios/Program.cs" LinkBase="Ios" />
+    <Compile Include="../Tests/Sample.cs" />
+    <Using Include="CoreGraphics" />
+    <Using Include="Foundation" />
+    <Using Include="UIKit" />
+  </ItemGroup>
+</Project>
