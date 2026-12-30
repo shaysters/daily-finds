@@ -55,7 +55,9 @@ internal sealed class IosTests(UIWindow window)
             (nameof(ALineIsRewrittenWhereItIs), ALineIsRewrittenWhereItIs), (nameof(AFindIsKeptAndRemoved), AFindIsKeptAndRemoved), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
             (nameof(SettingsAreSavedWhenLeft), SettingsAreSavedWhenLeft), (nameof(NothingChosenIsNotSaved), NothingChosenIsNotSaved), (nameof(GenresCanBeSearchedAndTicked), GenresCanBeSearchedAndTicked),
             (nameof(ANewDayIsOffered), ANewDayIsOffered), (nameof(TheNeverAgainListIsShown), TheNeverAgainListIsShown), (nameof(SetupKeepsWhatIsChosenFirst), SetupKeepsWhatIsChosenFirst),
-            (nameof(AMissingPickFillsInWhereItIs), AMissingPickFillsInWhereItIs), (nameof(WhatWasWrittenIsNotLost), WhatWasWrittenIsNotLost), (nameof(EveryLineOfALongListIsRight), EveryLineOfALongListIsRight), (nameof(LeavingTicksThroughTheTabIsTold), LeavingTicksThroughTheTabIsTold)
+            (nameof(AMissingPickFillsInWhereItIs), AMissingPickFillsInWhereItIs), (nameof(WhatWasWrittenIsNotLost), WhatWasWrittenIsNotLost), (nameof(EveryLineOfALongListIsRight), EveryLineOfALongListIsRight), (nameof(LeavingTicksThroughTheTabIsTold), LeavingTicksThroughTheTabIsTold),
+            (nameof(TheSyncPageConnectsTwoCopies), TheSyncPageConnectsTwoCopies), (nameof(WhatComesInIsShown), WhatComesInIsShown), (nameof(SetupConnectsWhatWasTicked), SetupConnectsWhatWasTicked),
+            (nameof(KeysAreNotInTheBackup), KeysAreNotInTheBackup)
         })
         {
             using var folder = new TempFolder();
@@ -93,7 +95,7 @@ internal sealed class IosTests(UIWindow window)
     private async Task Open(TempFolder folder)
     {
         clock = new();
-        app = new(folder.Path, new NoWeb(), clock)
+        app = new(folder.Path, new NoWeb(), clock, WifiPlaces.Here)
         {
             Speak = said.Add, Copied = () => copied, OpenAddress = address => { opened.Add(address.AbsoluteUri); return Task.FromResult(true); }
         };
@@ -470,9 +472,9 @@ internal sealed class IosTests(UIWindow window)
     private async Task SetupKeepsWhatIsChosenFirst()
     {
         using var folder = new TempFolder();
-        app = new(folder.Path, new NoWeb()) { Speak = said.Add };
+        app = new(folder.Path, new NoWeb(), null, WifiPlaces.Here) { Speak = said.Add };
         bool begun = false;
-        app.Begun = () => begun = true;
+        app.Begun = _ => begun = true;
         var way = new UINavigationController(new SetupScreen(app));
         window.RootViewController = way;
         await Wait();
@@ -487,5 +489,149 @@ internal sealed class IosTests(UIWindow window)
         // Not the text that begins with the same word.
         Lines(setup).Single(row => row.Text == "Start").Run!();
         True(begun && app.Library.HasChoices && !app.Library.Choices.Eras.Contains(0), "The choice from setup was lost");
+    }
+
+    // ---- Syncing ----
+
+    private static async Task Until(Func<bool> done, string why)
+    {
+        for (int turn = 0; turn < 200 && !done(); turn++) await Task.Delay(50);
+        True(done(), why);
+    }
+
+    /// <summary>A second copy of the app, without pages. It never leaves this pretend phone.</summary>
+    private static Services Other(TempFolder folder)
+    {
+        Services other = new(folder.Path, new NoWeb(), null, WifiPlaces.Here);
+        Fill(other.Library, other.Days.Today);
+        other.Library.SaveFinds([new(Sample.Pick(PickKind.Song, "x", "From Two", "Tom"), other.Days.Today, "")]);
+        return other;
+    }
+
+    private static IEnumerable<UIView> Inside(UIView view) => view.Subviews.SelectMany(Inside).Prepend(view);
+
+    /// <summary>Everything that can be used or read has a name.</summary>
+    private static void Named(ConnectScreen page)
+    {
+        foreach (var view in Inside(page.View!))
+        {
+            if (view is UIButton button) True(button.CurrentTitle is { Length: > 0 }, page.Title + ": a button without a name");
+            if (view is UITextField field) True(field.AccessibilityLabel is { Length: > 0 }, page.Title + ": a box without a name");
+        }
+    }
+
+    private async Task TheSyncPageConnectsTwoCopies()
+    {
+        using var folder = new TempFolder();
+        var two = Other(folder);
+        _ = app.Syncing.Wake();
+        _ = two.Syncing.Wake();
+        await Tab(3);
+        await Press("Sync with other devices: off");
+        Line(Now, SyncPage.NoDevice);
+        True(Line(Now, "Sync now").Run == null, "It can sync with nothing");
+        // A number that is not right first, then the right one, typed on the real page.
+        await Press("Type a number from another device...");
+        var typing = Top<ConnectScreen>();
+        Named(typing);
+        typing.Text = "12";
+        await typing.Try();
+        Same("The number has 6 digits.", typing.Status);
+        Same("The number has 6 digits.", said.Last());
+        string number = SyncLink.NewNumber();
+        var showing = two.Syncing.Wifi.Show(number, default);
+        typing.Text = number;
+        await typing.Try();
+        await Until(() => showing.IsCompleted && Front == null, "It did not connect: " + typing.Status);
+        await Wait();
+        True(said.Last().StartsWith("Connected with "), said.Last());
+        True(Lines(Now).Any(row => row.Text.Contains(", synced at ")), "The device is not listed");
+        await Until(() => app.Library.Finds.Any(find => find.Pick.Title == "From Two"), "The find did not come over");
+        // The other way round, with a third one.
+        using var place = new TempFolder();
+        var three = Other(place);
+        _ = three.Syncing.Wake();
+        await Press("Show a number here...");
+        var shown = Top<ConnectScreen>();
+        Named(shown);
+        Same(11, shown.Text.Length);
+        True(said.Last().Contains(shown.Text), "The number was not said: " + said.Last());
+        await three.Syncing.Wifi.Join(shown.Text.Replace(" ", ""), default);
+        await Until(() => Front == null, "It did not close by itself");
+        await Wait();
+        Same(2, Lines(Now).Count(row => row.Text.StartsWith("Disconnect ")));
+        await Press("Disconnect ");
+        True(Front is UIAlertController { Title: "Sync with other devices" }, "It does not ask first");
+        await tabs.DismissViewControllerAsync(false);
+        two.Syncing.Dispose();
+        three.Syncing.Dispose();
+    }
+
+    private async Task WhatComesInIsShown()
+    {
+        using var folder = new TempFolder();
+        var two = Other(folder);
+        _ = app.Syncing.Wake();
+        _ = two.Syncing.Wake();
+        await Tab(1);
+        string number = SyncLink.NewNumber();
+        var showing = two.Syncing.Wifi.Show(number, default);
+        await app.Syncing.Wifi.Join(number, default);
+        await showing;
+        await Until(() => Lines(Now).Any(row => row.Text.Contains("From Two")), "The list still shows the old finds");
+        // While a page is open that saves what it showed, nothing comes in under it.
+        await Tab(3);
+        await Press("Eras");
+        Same(1, app.Editing);
+        two.Library.SaveFinds([.. two.Library.Finds, new(Sample.Pick(PickKind.Song, "y", "Later", "Lea"), two.Days.Today, "")]);
+        _ = two.Syncing.Now(false);
+        await Wait(1500);
+        True(app.Library.Finds.All(find => find.Pick.Title != "Later"), "It was changed under an open page");
+        await Back();
+        Same(0, app.Editing);
+        await Until(() => app.Library.Finds.Any(find => find.Pick.Title == "Later"), "It never came in after the page");
+        two.Syncing.Dispose();
+    }
+
+    private async Task SetupConnectsWhatWasTicked()
+    {
+        using var folder = new TempFolder();
+        app = new(folder.Path, new NoWeb(), null, WifiPlaces.Here) { Speak = said.Add, OpenAddress = address => { opened.Add(address.Host); return Task.FromResult(true); } };
+        app.Begun = connect => window.RootViewController = tabs = new Tabs(app) { Connect = connect };
+        var way = new UINavigationController(new SetupScreen(app));
+        window.RootViewController = way;
+        await Wait();
+        var setup = (Screen)way.TopViewController!;
+        True(!Lines(setup).Any(row => row.Text.Contains("Google")), "Google is offered, but it cannot be used yet");
+        Line(setup, "My Dropbox").Run!();
+        Line(setup, "The same Wi-Fi").Run!();
+        Lines(setup).Single(row => row.Text == "Start").Run!();
+        await Wait(2500);
+        True(app.Connecting, "Picks are looked for before the devices are connected");
+        var page = (Front as UINavigationController)?.TopViewController as SyncScreen;
+        True(page != null, $"The page for syncing did not come up, but {Front}");
+        var box = (Front!.PresentedViewController as UINavigationController)?.TopViewController as ConnectScreen;
+        True(box != null, "Dropbox was not asked for");
+        Same("Connect Dropbox", box!.Title);
+        Named(box);
+        box.Page!.Value.Run();
+        await Wait();
+        Same("www.dropbox.com", opened.LastOrDefault());
+        box.Close(false);
+        await Wait(1200);
+        True(page!.Line.EndsWith(SyncPage.WifiNext), "The next step was not said: " + page.Line);
+        page.Leave();
+        await Wait();
+        True(!app.Connecting && Front == null, "Setup does not go on");
+    }
+
+    private static Task KeysAreNotInTheBackup()
+    {
+        using var folder = new TempFolder();
+        string place = Path.Combine(folder.Path, "User");
+        Services.Vault(place).Change(ways => ways with { Dropbox = "kept" });
+        Same("kept", Services.Vault(place).Ways.Dropbox);
+        True(NSUrl.FromFilename(place + "-keys").TryGetResource(NSUrl.IsExcludedFromBackupKey, out var left) && left is NSNumber { BoolValue: true }, "The keys would be in the backup");
+        return Task.CompletedTask;
     }
 }

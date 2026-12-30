@@ -10,6 +10,7 @@
   <array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
   <key>XSAppIconAssets</key><string>Assets.xcassets/AppIcon.appiconset</string>
   <key>ITSAppUsesNonExemptEncryption</key><false/>
+  <key>NSLocalNetworkUsageDescription</key><string>Daily Finds uses it to keep your finds and choices the same on your own devices, if you connect them.</string>
   <key>UIBackgroundModes</key><array><string>fetch</string></array>
   <key>BGTaskSchedulerPermittedIdentifiers</key><array><string>io.github.shaysters.dailyfinds.next</string></array>
   <key>UIApplicationSceneManifest</key>

@@ -19,6 +19,8 @@ public sealed class MainActivity : Screen
     private readonly List<PickRow> today = [];
     private LinearLayout? todayRows;
     private Button? fresh;
+    // Kept when Android makes this screen again.
+    private static readonly HashSet<SyncWay> sync = [];
     private PickAdapter? list;
     private TextView? count;
     private string search = "";
@@ -48,6 +50,7 @@ public sealed class MainActivity : Screen
         App.Keeper.Trouble += Trouble;
         App.Keeper.Done += Done;
         App.Days.DayFilled += Filled;
+        App.Syncing.Received += Synced;
         string? news = null;
         Services.Try(() => news = WhatsNew.Take(App.Library, "Android", App.Version));
         if (App.Library.HasChoices) Open(); else Setup();
@@ -71,7 +74,7 @@ public sealed class MainActivity : Screen
 
     protected override void OnDestroy()
     {
-        if (Shown) { App.Keeper.Trouble -= Trouble; App.Keeper.Done -= Done; App.Days.DayFilled -= Filled; }
+        if (Shown) { App.Keeper.Trouble -= Trouble; App.Keeper.Done -= Done; App.Days.DayFilled -= Filled; App.Syncing.Received -= Synced; }
         base.OnDestroy();
     }
 
@@ -103,10 +106,21 @@ public sealed class MainActivity : Screen
             if (App.Choices.Problem is { } problem) { Tell("Almost there", problem); return; }
             if (!Save(App.Begin)) return;
             Open();
+            if (sync.Count > 0)
+            {
+                App.Connecting = true;
+                _ = App.Syncing.Start();
+                SyncActivity.Open(this, [.. sync]);
+                sync.Clear();
+            }
             Came();
         }));
         column.AddView(Heading("Choose first, if you like"));
         foreach (string page in SettingsActivity.Pages) column.AddView(SettingsRow(page));
+        column.AddView(Heading(SyncPage.SetupTitle));
+        column.AddView(Text(SyncPage.SetupWhy));
+        foreach (var (way, text) in SyncPage.SetupWays(App.Syncing.Google.Available)) column.AddView(Check(Plain(text), sync.Contains(way), on => { if (on) sync.Add(way); else sync.Remove(way); }));
+        column.AddView(Text(SyncPage.SetupAfterOnPhone));
     }
 
     private void Open()
@@ -165,8 +179,7 @@ public sealed class MainActivity : Screen
 
     protected override void Came()
     {
-        // What was changed on another page is only written on its button, so TalkBack stays where it was.
-        foreach (var (button, text) in settings) if (text() is var now && button.Text != now) button.Text = now;
+        Rows();
         if (Leaving is { } word) { Leaving = null; clock.PostDelayed(() => Say(word), 700); }
         if (tab < 0) return;
         App.Keeper.ClearNotice();
@@ -181,6 +194,19 @@ public sealed class MainActivity : Screen
             Tell("Some saved files could not be read", $"These could not be read: {string.Join(", ", App.Library.DamagedFiles)}. They were left as they are, and nothing new will be saved to them. To start fresh, clear this app's storage in Android's settings. That also removes your finds and history.");
         }
         _ = LookForUpdate(false);
+    }
+
+    /// <summary>What was changed on another page is only written on its button, so TalkBack stays where it was.</summary>
+    private void Rows() { foreach (var (button, text) in settings) if (text() is var now && button.Text != now) button.Text = now; }
+
+    /// <summary>Another device sent something new.</summary>
+    private void Synced(bool today)
+    {
+        if (IsDestroyed || tab < 0) return;
+        Rows();
+        Refresh();
+        App.Keeper.Forget();
+        Work();
     }
 
     protected override void OnPause()
@@ -402,6 +428,7 @@ public sealed class MainActivity : Screen
         column.AddView(Text(SettingsText.StartsNext));
         foreach (string page in SettingsActivity.Pages) column.AddView(SettingsRow(page));
         column.AddView(Live(() => App.Library.Blocks.Count == 0 ? "Never again list: empty" : $"Never again list: {App.Library.Blocks.Count}", () => StartActivity(new Intent(this, typeof(BlockedActivity)))));
+        column.AddView(Live(() => SyncPage.Summary(App.Syncing), () => SyncActivity.Open(this, [])));
         column.AddView(Heading("About the app"));
         column.AddView(Button("How it works", () => TextActivity.Open(this, "How it works", Help)));
         column.AddView(Button("Check for updates", () => _ = LookForUpdate(true)));
@@ -424,7 +451,9 @@ public sealed class MainActivity : Screen
         When you get such a message, share it to this app. Or copy it, and choose Add from a friend on the Finds tab.
         While the app is closed:
         A notification can tell you about new picks. Turn it on in Settings, under App. Android sometimes holds it back for a while to save battery.
-        Your finds, history and settings stay on this phone. Removing the app removes them.
+        More than one device:
+        Sync with other devices, in Settings, keeps your finds, picks and choices the same on all of them.
+        Without syncing, your finds, history and settings stay on this phone, and removing the app removes them.
         """;
 
     // ---- New versions ----

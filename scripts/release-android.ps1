@@ -9,7 +9,7 @@ $env:DOTNET_ROOT = "$Tools\dotnet"; $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DAILYFINDS_KEY = [IO.File]::ReadAllText("$Key\password.txt").Trim()
 # Java cannot work in a temporary folder with a very long path.
 $env:TEMP = $env:TMP = "$Tools\tmp"
-& "$Tools\dotnet\dotnet.exe" build $project -c Release --no-incremental -p:DebugType=none --nologo -v q "-p:AndroidSdkDirectory=$Tools\sdk" "-p:JavaSdkDirectory=$env:JAVA_HOME" `
+& "$Tools\dotnet\dotnet.exe" build $project -c Release --no-incremental -p:DebugType=none -p:GoogleFile=none --nologo -v q "-p:AndroidSdkDirectory=$Tools\sdk" "-p:JavaSdkDirectory=$env:JAVA_HOME" `
     -p:AndroidKeyStore=true "-p:AndroidSigningKeyStore=$Key\daily-finds.keystore" -p:AndroidSigningKeyAlias=dailyfinds -p:AndroidSigningStorePass=env:DAILYFINDS_KEY -p:AndroidSigningKeyPass=env:DAILYFINDS_KEY
 $env:DAILYFINDS_KEY = $null
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }

@@ -22,7 +22,14 @@ internal sealed class AnswerWindow(CGRect size) : NSWindow(size, NSWindowStyle.T
         ReleaseWhenClosed(false);
         bool done = false;
         WillClose += (_, _) => { if (!done) { done = true; NSApplication.SharedApplication.StopModalWithCode(0); } };
-        Finish = () => { done = true; NSApplication.SharedApplication.StopModalWithCode(1); OrderOut(null); };
+        Finish = () =>
+        {
+            done = true;
+            NSApplication.SharedApplication.StopModalWithCode(1);
+            // When this did not come from a key or a button, the wait only ends at the next event.
+            NSApplication.SharedApplication.PostEvent(NSEvent.OtherEvent(NSEventType.ApplicationDefined, CGPoint.Empty, 0, 0, 0, null, 0, 0, 0)!, false);
+            OrderOut(null);
+        };
         PreventsApplicationTerminationWhenModal = false;
         Ui.TabOrder(this);
         Center();

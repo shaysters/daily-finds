@@ -35,6 +35,8 @@ namespace DailyFinds
             int failed = 0;
             foreach (var (name, test) in new (string, Action)[]
             {
+                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(WhatComesInIsShown), WhatComesInIsShown),
+                (nameof(SetupAsksAboutSyncing), SetupAsksAboutSyncing), (nameof(KeysStayOnThisComputer), KeysStayOnThisComputer),
                 (nameof(TodayIsListed), TodayIsListed), (nameof(EverythingHasAName), EverythingHasAName), (nameof(KeysWork), KeysWork), (nameof(FindsCanBeSavedAndRemoved), FindsCanBeSavedAndRemoved),
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
                 (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
@@ -42,6 +44,8 @@ namespace DailyFinds
                 (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered)
             })
             {
+                // A box that never closes must not stop everything without a word.
+                using var stuck = new Timer(_ => { Console.WriteLine($"FAIL {name}: still busy after a minute"); System.Environment.Exit(1); }, null, 60_000, Timeout.Infinite);
                 try { test(); Console.WriteLine($"ok   {name}"); }
                 catch (Exception error) { failed++; Console.WriteLine($"FAIL {name}: {error}"); }
             }
@@ -87,7 +91,7 @@ namespace DailyFinds
         private static App Open(Action<Library>? before = null, TimeProvider? clock = null, HttpMessageHandler? web = null)
         {
             var folder = new TempFolder();
-            var services = new Services(folder.Path, web ?? new NoWeb(), clock);
+            var services = new Services(folder.Path, web ?? new NoWeb(), clock, WifiPlaces.Here, GoogleApp.Of("1-a.apps.googleusercontent.com"));
             services.Library.SaveChoices(Choices.Default with { Platforms = ["YouTube", "Spotify"] });
             services.Library.AddDay(Sample.Day(services.Days.Today.ToString("yyyy-MM-dd"), Sample.Pick(PickKind.Song, "s", "Blue Song", "Anna"), Sample.Pick(PickKind.Artist, "a", "Bill", "Bill"), Sample.Pick(PickKind.Album, "l", "Long Album", "Carla")));
             before?.Invoke(services.Library);
@@ -134,6 +138,139 @@ namespace DailyFinds
             True(parts.Count > 5, title + " has nothing to find");
             True(parts.All(part => part.Role != "AXPopUpButton" || part.Part is not INSAccessibility { AccessibilityLabel: null or "" }), title + " has a choice list that only says its value");
             True(bare.Count == 0, $"{title} has parts without a name: {string.Join(", ", bare)}");
+        }
+
+        // ---- Syncing ----
+
+        /// <summary>Runs something later, also while a box is open.</summary>
+        private static void After(double seconds, Action run) => NSRunLoop.Main.AddTimer(NSTimer.CreateTimer(seconds, _ => run()), NSRunLoopMode.Common);
+
+        private static void Until(Func<bool> done, string why)
+        {
+            for (int turn = 0; turn < 200 && !done(); turn++) Wait(0.05);
+            True(done(), why);
+        }
+
+        private static void Pair(App one, App two)
+        {
+            string number = SyncLink.NewNumber();
+            var showing = one.Services.Syncing.Wifi.Show(number, default);
+            var typing = two.Services.Syncing.Wifi.Join(number, default);
+            Until(() => showing.IsCompleted && typing.IsCompleted, "They did not connect");
+            True(showing.IsCompletedSuccessfully && typing.IsCompletedSuccessfully, "" + showing.Exception + typing.Exception);
+        }
+
+        private static void TheSyncWindowConnectsTwoCopies()
+        {
+            using var one = Open(library => library.SaveFinds([new(Sample.Pick(id: "x", title: "From One"), new(2026, 12, 1), "")]));
+            using var two = Open();
+            // As the app does it while this window is open.
+            one.Services.Harmless = two.Services.Harmless = true;
+            var window = new SyncWindow(one.Services.Syncing, _ => true, [SyncWay.Wifi]) { Speak = one.Said.Add };
+            Same(SyncPage.NoDevice, window.Texts.Single());
+            // One shows the number in the real box, and the other types it in the real box.
+            string number = "";
+            SyncPeer? typed = null;
+            After(0.3, () => { number = ConnectBox.Last!.Text; typed = null; var typing = two.Services.Syncing.Wifi.Join(number.Replace(" ", ""), default); typing.ContinueWith(done => typed = done.Result, TaskScheduler.FromCurrentSynchronizationContext()); });
+            var shown = window.ShowNumber();
+            True(shown != null && number.Length == 11, "It was not connected: " + number);
+            Until(() => typed != null, "The other one did not hear about it");
+            window.Joined(shown);
+            True(window.Texts.Single().Contains(", synced at ", StringComparison.Ordinal), window.Texts.Single());
+            Until(() => two.Services.Library.Finds.Any(find => find.Pick.Title == "From One"), "The find did not come over");
+            window.Ask = _ => true;
+            var forgetting = window.Forget();
+            Until(() => forgetting.IsCompleted, "It does not disconnect");
+            Same(SyncPage.NoDevice, window.Texts.Single());
+            True(one.Said[^1].EndsWith(" is disconnected.", StringComparison.Ordinal), one.Said[^1]);
+            window.Closed();
+        }
+
+        private static void TheSyncWindowIsReadWell()
+        {
+            using var app = Open();
+            string? opened = null;
+            var window = new SyncWindow(app.Services.Syncing, page => { opened = page.Host; return true; }, [SyncWay.Google, SyncWay.Dropbox, SyncWay.Wifi]) { Speak = app.Said.Add };
+            ConnectBox.Browser = (_, page) => { opened = page.Host; return true; };
+            List<string> boxes = [];
+            string trouble = "";
+            void Step(int step)
+            {
+                try
+                {
+                    if (step < 2)
+                    {
+                        var box = ConnectBox.Last!;
+                        boxes.Add(box.Window.Title);
+                        Named(box.Window, box.Window.Title);
+                        Picture(box.Window, "sync-connect-" + step);
+                        if (step == 0) _ = box.Try(); else box.OpenPage();
+                        Until(() => opened != null, "The browser was not opened");
+                        boxes.Add(opened!);
+                        opened = null;
+                        After(0.8, () => Step(step + 1));
+                        box.Window.PerformClose(null);
+                        return;
+                    }
+                    True(window.Status == SyncPage.WifiNext, "The next step was not said: " + window.Status);
+                    Named(window.Window, "Sync");
+                    Picture(window.Window, "sync");
+                }
+                catch (Exception error) { trouble = error.Message; }
+                if (step == 2 || trouble != "") NSApplication.SharedApplication.AbortModal();
+            }
+            After(0.8, () => Step(0));
+            try { window.Run(); } finally { ConnectBox.Browser = null; }
+            Same("", trouble);
+            Same("Connect Google, accounts.google.com, Connect Dropbox, www.dropbox.com", string.Join(", ", boxes));
+            var typing = ConnectBox.TypeNumber(app.Services.Syncing, app.Said.Add);
+            string said = "";
+            After(0.3, () => { typing.Text = "12"; _ = typing.Try(); said = typing.Status; typing.Window.PerformClose(null); });
+            True(!typing.Run(), "It says it is connected");
+            Same("The number has 6 digits.", said);
+        }
+
+        private static void WhatComesInIsShown()
+        {
+            using var one = Open(library => library.SaveFinds([new(Sample.Pick(id: "x", title: "From One"), new(2026, 12, 1), "")]));
+            using var two = Open();
+            Command(two.Main.Window, "2");
+            True(two.Main.Current == two.Main.Finds, "Not on Finds");
+            Pair(one, two);
+            Until(() => two.Main.Finds.Entries.Any(entry => entry.Text.Contains("From One", StringComparison.Ordinal)), "The list still shows the old finds");
+            // While a box is open that saves what it showed, nothing comes in under it.
+            one.Services.Library.SaveFinds([.. one.Services.Library.Finds, new(Sample.Pick(id: "y", title: "Later"), new(2026, 12, 2), "")]);
+            bool early = false;
+            After(0.3, () => { _ = one.Services.Syncing.Now(false); Wait(1.5); early = two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"); NSApplication.SharedApplication.AbortModal(); });
+            Ui.Show("A box", "It is open.");
+            True(!early, "It was changed under an open box");
+            Until(() => two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"), "It never came in after the box");
+        }
+
+        private static void SetupAsksAboutSyncing()
+        {
+            using var app = Open();
+            using var setup = new SettingsWindow(app.Services, Choices.Default, true);
+            setup.Tabs.SelectAt(7);
+            Same("Sync", setup.Tabs.Selected.Label);
+            Named(setup.Window, "Setup, Sync");
+            Picture(setup.Window, "setup-sync");
+            Same(0, setup.SyncResult.Count);
+            Click(setup.Window.ContentView!, "My Dropbox");
+            Click(setup.Window.ContentView!, "The same Wi-Fi, without an account");
+            Same("Dropbox,Wifi", string.Join(",", setup.SyncResult));
+            using var later = new SettingsWindow(app.Services, app.Services.Library.Choices, false);
+            Same((nint)7, later.Tabs.Count);
+        }
+
+        private static void KeysStayOnThisComputer()
+        {
+            using var folder = new TempFolder();
+            var vault = Services.Vault(folder.Path);
+            vault.Change(ways => ways with { Dropbox = "very secret" });
+            Same("very secret", Services.Vault(folder.Path).Ways.Dropbox);
+            True(!File.ReadAllText(folder.File("SyncKeys.json")).Contains("secret", StringComparison.Ordinal), "The key can be read");
+            Same(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute, OperatingSystem.IsWindows() ? 0 : File.GetUnixFileMode(folder.Path));
         }
 
         // ---- The main window ----

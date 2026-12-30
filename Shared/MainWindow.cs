@@ -232,7 +232,7 @@ internal sealed partial class MainWindow
     // ---- Syncing ----
 
     /// <summary>The ways of syncing that were ticked in the first setup.</summary>
-    internal IReadOnlyList<SyncWay> FirstSync { get; init; } = [];
+    internal IReadOnlyList<SyncWay> FirstSync { get; set; } = [];
 
     /// <summary>Connects what was ticked in setup, and then looks for music.</summary>
     private void SyncThenWork()

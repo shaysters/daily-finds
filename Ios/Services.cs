@@ -12,7 +12,7 @@ internal sealed class Services
     // iOS can end the app before the first start, so what was chosen until then is kept apart.
     private readonly Library setup;
 
-    internal Services(string folder, HttpMessageHandler? web = null, TimeProvider? time = null)
+    internal Services(string folder, HttpMessageHandler? web = null, TimeProvider? time = null, WifiPlaces? places = null, GoogleApp? google = null)
     {
         time ??= TimeProvider.System;
         http = new(web);
@@ -25,6 +25,20 @@ internal sealed class Services
         Lists = new(Library);
         Previews = new(new PreviewFinder(http, Guide));
         Keeper = new(this);
+        turns = new(work => UIApplication.SharedApplication.BeginInvokeOnMainThread(work), () => Editing == 0);
+        // What Google knows the app by on Apple's devices. While it is not there yet, Google is not offered.
+        Syncing = new(Library, Days, Vault(folder), turns.Run, UIDevice.CurrentDevice.Name, time, places, google: google ?? GoogleApp.Of(""));
+        // Nobody can find this device until the app is on the screen.
+        Syncing.Sleep();
+    }
+
+    /// <summary>Where the keys for syncing are kept: in the app's own place, and never in a backup.</summary>
+    internal static SyncVault Vault(string folder)
+    {
+        string place = folder + "-keys";
+        Directory.CreateDirectory(place);
+        NSUrl.FromFilename(place).SetResource(NSUrl.IsExcludedFromBackupKey, NSNumber.FromBoolean(true), out _);
+        return new(place, keys => keys, keys => keys);
     }
 
     internal Library Library { get; }
@@ -35,6 +49,12 @@ internal sealed class Services
     internal PickLists Lists { get; }
     internal Previews Previews { get; }
     internal Keeper Keeper { get; }
+    internal Syncing Syncing { get; }
+    private readonly WindowTurns turns;
+    /// <summary>How many pages are open that save what they showed. What other devices send waits for them.</summary>
+    internal int Editing { get; set; }
+    /// <summary>True while devices are connected for the first time. New picks wait for that, because another device may have them.</summary>
+    internal bool Connecting { get; set; }
 
     /// <summary>What was learned about an artist, or a warning, may change what is on screen. The text is only set when it should also be said.</summary>
     internal event Action<string?>? Learned;
@@ -45,7 +65,7 @@ internal sealed class Services
     /// <summary>Light or dark was chosen.</summary>
     internal Action<AppearanceMode> Lookout { get; set; } = _ => { };
     /// <summary>The first start is over.</summary>
-    internal Action Begun { get; set; } = () => { };
+    internal Action<IReadOnlyList<SyncWay>> Begun { get; set; } = _ => { };
     /// <summary>What the outside world does. Tests put their own here.</summary>
     internal Func<Uri, Task<bool>> OpenAddress { get; set; } = address => UIApplication.SharedApplication.OpenUrlAsync(new NSUrl(address.AbsoluteUri), new UIApplicationOpenUrlOptions());
     internal Func<string?> Copied { get; set; } = () => UIPasteboard.General.String;

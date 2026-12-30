@@ -31,7 +31,7 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
         clock = NSTimer.CreateRepeatingScheduledTimer(30, _ => { Main.Tick(); Notice(); });
         // It also runs while a box is open.
         NSRunLoop.Main.AddTimer(clock, NSRunLoopMode.Common);
-        NSWorkspace.SharedWorkspace.NotificationCenter.AddObserver(NSWorkspace.DidWakeNotification, _ => { Main.Tick(); Notice(); });
+        NSWorkspace.SharedWorkspace.NotificationCenter.AddObserver(NSWorkspace.DidWakeNotification, woken => { Main.Tick(); Notice(); _ = App.Syncing.Wake(); });
     }
 
     /// <summary>macOS says so when it opened the app because the user logged in.</summary>
@@ -44,6 +44,7 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
         while (Services.Try(() => DayNotice.Save(App.Library, chosen, DateTimeOffset.Now)) is { } trouble)
             if (!Ui.Ask(Ui.Box("Not saved", trouble, "Try again", "Quit"))) return false;
         Applied(chosen, Choices.Default);
+        Main.FirstSync = window.SyncResult;
         return true;
     }
 
@@ -107,6 +108,22 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
     public override bool ApplicationShouldTerminateAfterLastWindowClosed(NSApplication sender) => false;
     public override bool ApplicationShouldHandleReopen(NSApplication sender, bool hasVisibleWindows) { if (!hasVisibleWindows) Main?.Open(); return true; }
     public override bool SupportsSecureRestorableState(NSApplication application) => true;
-    public override void DidBecomeActive(NSNotification notification) { ClearNotice(); Main?.Tick(); Main?.SayMissed(); }
+    public override void DidBecomeActive(NSNotification notification) { ClearNotice(); Main?.Tick(); Main?.SayMissed(); _ = App?.Syncing.Wake(); }
+
+    /// <summary>Sends the last changes to the other devices before the app closes, for a few seconds at most.</summary>
+    public override NSApplicationTerminateReply ApplicationShouldTerminate(NSApplication sender)
+    {
+        if (App?.Syncing is not { Any: true, Waiting: true } syncing) return NSApplicationTerminateReply.Now;
+        Main?.Window.OrderOut(null);
+        _ = Send();
+        return NSApplicationTerminateReply.Later;
+
+        async Task Send()
+        {
+            await Task.WhenAny(syncing.Now(false), Task.Delay(6000));
+            sender.ReplyToApplicationShouldTerminate(true);
+        }
+    }
+
     public override void WillTerminate(NSNotification notification) { clock?.Invalidate(); Main?.Previews.Stop(); App?.Close(); }
 }

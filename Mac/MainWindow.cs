@@ -87,6 +87,7 @@ internal sealed partial class MainWindow
         App.Trouble += Say;
         App.Learned += Learned;
         App.Done += AnnounceNewDay;
+        App.Syncing.Received += Received;
         lastToday = App.Days.Today;
         ShowToday();
     }
@@ -124,7 +125,7 @@ internal sealed partial class MainWindow
             NSMenuItem.SeparatorItem, Menus.Own("Quit " + AppInfo.Name, "terminate:", "q"));
         var file = Menus.Sub("File",
             Menus.Item("Add a Find from a Friend...", () => { Open(); AddFromFriend(); }, "v", true, () => starting == null), Menus.Item("Export Finds as Text...", () => { Open(); Export(false); }), Menus.Item("Export Finds as a Spreadsheet...", () => { Open(); Export(true); }),
-            NSMenuItem.SeparatorItem, Menus.Own("Close Window", "performClose:", "w"));
+            Menus.Item("Sync with Other Devices...", () => { Open(); ShowSyncing([]); }, can: () => starting == null), NSMenuItem.SeparatorItem, Menus.Own("Close Window", "performClose:", "w"));
         // The Mac's own commands. Without them, copy and paste would not work in the text fields.
         var edit = Menus.Sub("Edit",
             Menus.Own("Undo", "undo:", "z"), Menus.Own("Redo", "redo:", "Z"), NSMenuItem.SeparatorItem,
@@ -235,7 +236,7 @@ internal sealed partial class MainWindow
     internal void Start()
     {
         started = true;
-        _ = App.Work();
+        SyncThenWork();
         LearnToday();
         _ = CheckForUpdates(false);
         if (App.Library.DamagedFiles.Count > 0) Tell("Some saved files could not be read", $"These files could not be read: {string.Join(", ", App.Library.DamagedFiles)}.\n\nThey were left exactly as they are, and nothing new will be saved to them. They are in this folder:\n{App.Library.Folder}\n\nIf you have a backup, quit {AppInfo.Name} and put it there. To start fresh, move the damaged file somewhere else.");

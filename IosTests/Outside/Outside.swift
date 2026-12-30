@@ -135,7 +135,7 @@ final class Outside: XCTestCase {
         tap("Your music journey")
         try check("Journey")
         page("Settings")
-        for page in ["Picks", "Genres", "Countries", "Eras", "Music", "Platforms", "App:", "Never again list", "How it works", "What's new", "About Daily Finds"] {
+        for page in ["Picks", "Genres", "Countries", "Eras", "Music", "Platforms", "App:", "Never again list", "Sync with other devices", "How it works", "What's new", "About Daily Finds"] {
             tap(page)
             sleep(1)
             try check("Settings " + page)

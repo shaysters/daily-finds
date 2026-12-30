@@ -22,6 +22,15 @@ internal sealed class Services
         Lists = new(Library);
         Previews = new(context, new PreviewFinder(http, Guide));
         Keeper = new(context, this);
+        var main = new Handler(Looper.MainLooper!);
+        turns = new(work => main.Post(work), () => Screen.Editing == 0);
+        // Only this app can read this place, and Android never copies it anywhere else.
+        var vault = new SyncVault(context.NoBackupFilesDir!.AbsolutePath, keys => keys, keys => keys);
+        string name = Android.Provider.Settings.Global.GetString(context.ContentResolver, "device_name") is { Length: > 0 } own ? own : Build.Model ?? "Android";
+        Syncing = new(Library, Days, vault, turns.Run, name, TimeProvider.System, google: GoogleActivity.App);
+        // Nobody can find this phone until the app is on the screen.
+        Syncing.Sleep();
+        Syncing.Received += _ => Keeper.Plan();
     }
 
     internal Library Library { get; }
@@ -32,6 +41,10 @@ internal sealed class Services
     internal PickLists Lists { get; }
     internal Previews Previews { get; }
     internal Keeper Keeper { get; }
+    internal Syncing Syncing { get; }
+    private readonly WindowTurns turns;
+    /// <summary>True while devices are connected for the first time. New picks wait for that, because another device may have them.</summary>
+    internal bool Connecting { get; set; }
 
     /// <summary>What was learned about an artist, or a warning, may change what is on screen. The text is only set when it should also be said.</summary>
     internal event Action<string?>? Learned;

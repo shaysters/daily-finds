@@ -6,6 +6,7 @@
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHumanReadableCopyright</key><string>Built on StreamSift by Andre Louis. MIT License.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Daily Finds looks for your other devices on the same Wi-Fi, to keep your finds the same on all of them.</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>
 </plist>

@@ -17,7 +17,7 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public static string NoDevice => Words.Of("No device is connected yet.");
     public static string ForgetDevice => Words.Of("Disconnect de&vice...");
     public static string SyncAtOnce => Words.Of("&Sync now");
-    public static string WifiNext => Words.Of("For the same Wi-Fi, open this window on both devices. Choose Show a number here on one, and Type a number from another device on the other.");
+    public static string WifiNext => Words.Of("For the same Wi-Fi, open Sync with other devices on both of them. Choose Show a number here on one, and Type a number from another device on the other.");
 
     public static string CloudTitle(SyncWay way) => way == SyncWay.Google ? Words.Of("Your Google account") : Words.Of("Your Dropbox");
     public static string CloudNote(SyncWay way) => way == SyncWay.Google
@@ -65,6 +65,9 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
 
     private string At(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, time.LocalTimeZone).ToString("t");
 
+    /// <summary>For the row in the settings of a phone.</summary>
+    public static string Summary(Syncing syncing) => syncing.Any ? Words.Of("Sync with other devices: on") : Words.Of("Sync with other devices: off");
+
     // ---- What can be done. Each gives what to say afterwards ----
 
     public static string Busy => Words.Of("Still busy. One moment.");
@@ -110,7 +113,7 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public static string NoBrowser => Words.Of("Your browser could not be opened.");
 
     public static string NumberName => Words.Of("Number to type on the other device");
-    public static string NumberHow => Words.Of("On the other device, open Sync with other devices, choose Type a number from another device, and type this number. This window closes by itself when it worked.");
+    public static string NumberHow => Words.Of("On the other device, open Sync with other devices, choose Type a number from another device, and type this number. This closes by itself when it worked.");
     public static string TypeHow => Words.Of("On the other device, open Sync with other devices and choose Show a number here. Then type that number. Your music choices become those of the devices that already sync, or of the one that shows the number.");
     public static string TypeName => Words.Of("Number from the other device");
 
@@ -130,7 +133,7 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
                 if (c.IsCancellationRequested) return null;
                 // Not a wrong number, or someone who keeps on trying.
                 if (error is SyncRefusedException or EndOfStreamException or TimeoutException && wrong < MostWrong) continue;
-                show("", (error is SyncRefusedException ? Words.Of("Too many wrong numbers.") : Syncing.Explain(error)) + " " + Words.Of("Close this window and try again."));
+                show("", (error is SyncRefusedException ? Words.Of("Too many wrong numbers.") : Syncing.Explain(error)) + " " + Words.Of("Close this and try again."));
                 return null;
             }
         }
@@ -146,7 +149,7 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public static string CodeName => Words.Of("Code from Dropbox");
 
     public static string GoogleTitle => Words.Of("Connect Google");
-    public static string GoogleHow => string.Join("\n", Words.Of("1. Choose Open Google. Your browser opens, and you may have to sign in."), Words.Of("2. Choose your account there, and let Daily Finds use its own folder."), Words.Of("3. Come back here. This window closes by itself when it worked."));
+    public static string GoogleHow => string.Join("\n", Words.Of("1. Choose Open Google. Your browser opens, and you may have to sign in."), Words.Of("2. Choose your account there, and let Daily Finds use its own folder."), Words.Of("3. Come back here. This closes by itself when it worked."));
     public static string OpenGoogle => Words.Of("&Open Google");
     public static string GoogleOpens => Words.Of("Google opens in your browser. Come back here when you are done there. To open the page again, choose Open Google.");
 }
