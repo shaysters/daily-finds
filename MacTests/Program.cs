@@ -252,8 +252,8 @@ namespace DailyFinds
             Named(setup.Window, "Setup, Sync");
             Picture(setup.Window, "setup-sync");
             Same(0, setup.SyncResult.Count);
-            Click(setup, "My Dropbox");
-            Click(setup, "The same Wi-Fi, without an account");
+            Click(setup.Window.ContentView!, "My Dropbox");
+            Click(setup.Window.ContentView!, "The same Wi-Fi, without an account");
             Same("Dropbox,Wifi", string.Join(",", setup.SyncResult));
             using var later = new SettingsWindow(app.Services, app.Services.Library.Choices, false);
             Same((nint)7, later.Tabs.Count);

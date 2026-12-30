@@ -31,7 +31,7 @@ internal sealed class AppDelegate : NSApplicationDelegate, IUNUserNotificationCe
         clock = NSTimer.CreateRepeatingScheduledTimer(30, _ => { Main.Tick(); Notice(); });
         // It also runs while a box is open.
         NSRunLoop.Main.AddTimer(clock, NSRunLoopMode.Common);
-        NSWorkspace.SharedWorkspace.NotificationCenter.AddObserver(NSWorkspace.DidWakeNotification, _ => { Main.Tick(); Notice(); _ = App.Syncing.Wake(); });
+        NSWorkspace.SharedWorkspace.NotificationCenter.AddObserver(NSWorkspace.DidWakeNotification, woken => { Main.Tick(); Notice(); _ = App.Syncing.Wake(); });
     }
 
     /// <summary>macOS says so when it opened the app because the user logged in.</summary>
