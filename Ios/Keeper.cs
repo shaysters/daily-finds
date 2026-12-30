@@ -22,7 +22,7 @@ internal sealed class Keeper(Services app)
     /// <summary>Fills what is missing. While it is busy, it looks once more afterwards.</summary>
     internal Task Work()
     {
-        if (!app.Library.HasChoices) return Task.CompletedTask;
+        if (!app.Library.HasChoices || app.Connecting) return Task.CompletedTask;
         if (work != null) { again = true; return work; }
         if (stop.IsCancellationRequested) stop = new();
         return work = Run(stop.Token);
@@ -39,6 +39,7 @@ internal sealed class Keeper(Services app)
             do
             {
                 again = false;
+                await app.Syncing.Before(missing: app.Library.Day(app.Days.Today) == null);
                 Report(await Task.Run(async () =>
                 {
                     var today = await app.Days.GetToday(c);
@@ -75,11 +76,12 @@ internal sealed class Keeper(Services app)
     internal void Forget() => problem = null;
 
     /// <summary>The app was just left. iOS gives a little time to finish.</summary>
-    internal void FinishBehind()
+    /// <param name="sending">What still goes to other devices.</param>
+    internal void FinishBehind(Task? sending = null)
     {
-        if (work == null || behind != UIApplication.BackgroundTaskInvalid) return;
+        if (work == null && sending == null || behind != UIApplication.BackgroundTaskInvalid) return;
         behind = UIApplication.SharedApplication.BeginBackgroundTask(() => { Pause(); Ended(); });
-        _ = work.ContinueWith(_ => UIApplication.SharedApplication.InvokeOnMainThread(Ended));
+        _ = Task.WhenAll(work ?? Task.CompletedTask, sending ?? Task.CompletedTask).ContinueWith(_ => UIApplication.SharedApplication.InvokeOnMainThread(Ended));
     }
 
     private void Ended()

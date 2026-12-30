@@ -229,6 +229,43 @@ internal sealed partial class MainWindow
         if (trouble != null) Say(trouble);
     }
 
+    // ---- Syncing ----
+
+    /// <summary>The ways of syncing that were ticked in the first setup.</summary>
+    internal IReadOnlyList<SyncWay> FirstSync { get; set; } = [];
+
+    /// <summary>Connects what was ticked in setup, and then looks for music.</summary>
+    private void SyncThenWork()
+    {
+        if (FirstSync.Count == 0) { _ = App.Work(); return; }
+        App.Connecting = true;
+        _ = App.Syncing.Start();
+        Services.Post(() =>
+        {
+            try { ShowSyncing(FirstSync); }
+            finally { App.Connecting = false; }
+            _ = App.Work();
+        });
+    }
+
+    internal void ShowSyncing(IReadOnlyList<SyncWay> connect)
+    {
+        var window = new SyncWindow(App.Syncing, OpenAddress, connect);
+        App.Harmless = true;
+        try { window.Run(); }
+        finally { App.Harmless = false; }
+    }
+
+    /// <summary>Another device sent something new.</summary>
+    private void Received(bool today)
+    {
+        if (today && App.Library.Day(shown) is { } day) { Today.Show(App.Lists.Today(day, shown)); LearnToday(); }
+        else if (today) ShowToday();
+        if (Current == Finds) ShowFinds(); else if (Current == History) ShowHistory();
+        App.Forget();
+        if (started) _ = App.Work();
+    }
+
     // ---- New versions ----
 
     /// <summary>What an update changed. It waits until the window is there, and is told once.</summary>

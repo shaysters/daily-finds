@@ -22,7 +22,14 @@ internal sealed class AnswerWindow(CGRect size) : NSWindow(size, NSWindowStyle.T
         ReleaseWhenClosed(false);
         bool done = false;
         WillClose += (_, _) => { if (!done) { done = true; NSApplication.SharedApplication.StopModalWithCode(0); } };
-        Finish = () => { done = true; NSApplication.SharedApplication.StopModalWithCode(1); OrderOut(null); };
+        Finish = () =>
+        {
+            done = true;
+            NSApplication.SharedApplication.StopModalWithCode(1);
+            // When this did not come from a key or a button, the wait only ends at the next event.
+            NSApplication.SharedApplication.PostEvent(NSEvent.OtherEvent(NSEventType.ApplicationDefined, CGPoint.Empty, 0, 0, 0, null, 0, 0, 0)!, false);
+            OrderOut(null);
+        };
         PreventsApplicationTerminationWhenModal = false;
         Ui.TabOrder(this);
         Center();
@@ -44,6 +51,7 @@ internal sealed class SettingsWindow : IDisposable
     private NSPopUpButton opening = null!;
     private NSButton atLogin = null!;
     private readonly Dictionary<int, NSView> firsts = [];
+    private readonly Dictionary<SyncWay, NSButton> syncs = [];
 
     internal Choices Next { get; private set; }
     internal NSWindow Window => window;
@@ -93,6 +101,11 @@ internal sealed class SettingsWindow : IDisposable
             Ui.Choice("Appearance", [(AppearanceMode.System, "Same as the Mac"), (AppearanceMode.Light, "Light"), (AppearanceMode.Dark, "Dark")], choices.Appearance, value => Next = Next with { Appearance = value }, out _)];
         if (!first) last.Add(Ui.Button("Never Again List...", () => new BlockedWindow(app.Library).Run()));
         Page("App", [.. last]);
+        if (first)
+        {
+            foreach (var (way, text) in SyncPage.SetupWays(app.Syncing.Google.Available)) syncs[way] = Ui.Check(text, false);
+            Page("Sync", [Ui.Note(SyncPage.SetupWhy), Ui.Heading(SyncPage.SetupTitle), .. syncs.Values, Ui.Note(SyncPage.SetupAfter)]);
+        }
 
         var ok = Ui.Button(first ? "Start" : "Save", Accept);
         ok.KeyEquivalent = "\r";
@@ -150,6 +163,9 @@ internal sealed class SettingsWindow : IDisposable
         if (wide != null) Ui.Wide(column, wide);
         tabs.Add(new NSTabViewItem { Label = title, View = body });
     }
+
+    /// <summary>The ways of syncing to connect after the setup.</summary>
+    internal IReadOnlyList<SyncWay> SyncResult => [.. syncs.Where(row => row.Value.State == NSCellStateValue.On).Select(row => row.Key)];
 
     /// <summary>The choices with what is ticked in the two long lists.</summary>
     internal Choices Result => Next with

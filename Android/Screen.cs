@@ -62,11 +62,25 @@ public abstract class Screen : Activity
         if (!MainApp.Ready.IsCompleted) Body.AddView(Text("Opening..."));
         App = await MainApp.Ready;
         if (IsDestroyed) return;
+        if (MainApp.OnScreen) _ = App.Syncing.Wake();
+        if (Saves) { Editing++; counted = true; }
         Body.RemoveAllViews();
         Shown = true;
         Build();
         Listen(true);
         if (Resumed) Came();
+    }
+
+    /// <summary>How many screens are open that save what they showed. What other devices send waits for them.</summary>
+    internal static int Editing { get; private set; }
+    /// <summary>Whether this is such a screen.</summary>
+    protected virtual bool Saves => false;
+    private bool counted;
+
+    protected override void OnDestroy()
+    {
+        if (counted) { Editing--; counted = false; }
+        base.OnDestroy();
     }
 
     internal ISharedPreferences Preferences => GetSharedPreferences("app", FileCreationMode.Private)!;

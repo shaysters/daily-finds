@@ -131,6 +131,9 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
         }
     }
 
+    /// <summary>Is not there for others until it listens again. A number that is showing stays good.</summary>
+    internal void Sleep() { lock (gate) Shut(); }
+
     // Both are closed right here, or the next time would find its own port taken.
     private void Shut()
     {

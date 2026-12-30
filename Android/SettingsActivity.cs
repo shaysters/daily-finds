@@ -11,6 +11,7 @@ public sealed class SettingsActivity : Screen
 {
     internal static readonly string[] Pages = ["Picks", "Genres", "Countries", "Eras", "Music", "Platforms", "App"];
     private const int AskNotify = 1;
+    protected override bool Saves => true;
     private Choices choices = null!;
     private string page = "";
     private CheckBox? notify;
@@ -211,6 +212,7 @@ public sealed class TickActivity : Screen
     private Ticks rows = null!;
     private TextView count = null!;
     private bool changed, warned;
+    protected override bool Saves => true;
 
     internal static Intent For(Context from, string what, string? group)
     {
@@ -359,6 +361,7 @@ public sealed class BlockedActivity : Screen
     private sealed class Row(Block block, Button button) { internal Block Block = block; internal readonly Button Button = button; }
 
     private readonly List<Row> rows = [];
+    protected override bool Saves => true;
     private LinearLayout column = null!;
     private TextView top = null!;
 

@@ -10,6 +10,7 @@ internal sealed class SettingsWindow : IDisposable
     private readonly CheckButton atLogin;
     private readonly Dictionary<int, Widget> firsts = [];
     private bool listing;
+    private readonly Dictionary<SyncWay, CheckButton> syncs = [];
 
     internal Choices Next { get; private set; }
     internal Dialog Window => window;
@@ -63,6 +64,11 @@ internal sealed class SettingsWindow : IDisposable
             Ui.Choice("&Appearance", [(AppearanceMode.System, "Same as the desktop"), (AppearanceMode.Light, "Light"), (AppearanceMode.Dark, "Dark")], choices.Appearance, value => Next = Next with { Appearance = value }, out _)];
         if (!first) last.Add(Ui.Button("Never Again L&ist...", () => new BlockedWindow(app.Library).Run()));
         Page("App", [.. last]);
+        if (first)
+        {
+            foreach (var (way, text) in SyncPage.SetupWays(app.Syncing.Google.Available)) syncs[way] = Ui.Check(text, false);
+            Page("Sync", [Ui.Note(SyncPage.SetupWhy), Ui.Heading(SyncPage.SetupTitle), .. syncs.Values, Ui.Note(SyncPage.SetupAfter)]);
+        }
 
         var all = Ui.Column(Ui.Note(first ? "Choose what you want each day, or press Enter to start with everything. There are more pages: Control Tab goes to the next one. You can change this later in Settings." : SettingsText.StartsNext), Tabs);
         Ui.Grow(all, Tabs);
@@ -122,6 +128,9 @@ internal sealed class SettingsWindow : IDisposable
         column.BorderWidth = 12;
         Tabs.AppendPage(column, new Label(title));
     }
+
+    /// <summary>The ways of syncing to connect after the setup.</summary>
+    internal IReadOnlyList<SyncWay> SyncResult => [.. syncs.Where(row => row.Value.Active).Select(row => row.Key)];
 
     /// <summary>The choices with what is ticked in the two long lists.</summary>
     internal Choices Result => Next with

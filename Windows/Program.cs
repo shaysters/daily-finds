@@ -32,7 +32,7 @@ internal static class Program
         var countries = CountryCatalogue.Load();
         var startup = Startup.ForThisUser();
         IReadOnlyList<SyncWay> firstSync = [];
-        string? google = GoogleSync.BuiltIn();
+        var google = GoogleApp.BuiltIn();
         if (!library.HasChoices)
         {
             if (languages.Count > 1 && Languages.Chosen(user, languages) == null)

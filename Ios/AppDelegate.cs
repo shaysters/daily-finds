@@ -75,11 +75,13 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
         ((MagicWindow)Window!).App = app;
         Look(app.Choices.Appearance);
         app.Lookout = Look;
-        app.Begun = () => Window!.RootViewController = new Tabs(app);
+        app.Begun = connect => Window!.RootViewController = new Tabs(app) { Connect = connect };
         string? news = null;
         Services.Try(() => news = WhatsNew.Take(app.Library, Services.System, app.Version));
         Window!.RootViewController = app.Library.HasChoices ? new Tabs(app) { News = news } : new UINavigationController(new SetupScreen(app));
         if (wantsToday) ShowToday();
+        // iOS can also start the app without anyone there.
+        if (UIApplication.SharedApplication.ApplicationState != UIApplicationState.Background) _ = app.Syncing.Wake();
     }
 
     private void Look(AppearanceMode mode)
@@ -95,7 +97,11 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
     }
 
     [Export("sceneDidBecomeActive:")]
-    public void DidBecomeActive(UIScene scene) => (Window?.RootViewController as Tabs)?.Came();
+    public void DidBecomeActive(UIScene scene)
+    {
+        if (app != null) _ = app.Syncing.Wake();
+        (Window?.RootViewController as Tabs)?.Came();
+    }
 
     [Export("sceneWillResignActive:")]
     public void WillResignActive(UIScene scene) => (Window?.RootViewController as Tabs)?.Went();
@@ -109,7 +115,9 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
         app.Keeper.Plan();
         // After a change to the settings, the next day has to be made again for its notification.
         _ = app.Keeper.Work();
-        app.Keeper.FinishBehind();
+        app.Syncing.Sleep();
+        // What was changed last still goes out, in the time that iOS gives.
+        app.Keeper.FinishBehind(app.Syncing.Any && app.Syncing.Waiting ? app.Syncing.Now(false) : null);
     }
 }
 

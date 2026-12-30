@@ -44,6 +44,7 @@ SECTIONS = [
     ("Core/Journey.cs", "Your music journey", "A page with totals of everything that was discovered."),
     ("Core/Closing.cs", "Closing the app", ""),
     ("Core/WhatsNew.cs", "What's new", "The notes themselves stay in English."),
+    ("Core/SyncPage.cs", "Syncing: what the windows say", "Syncing keeps finds and picks the same on all devices of one person."),
     ("Windows/SyncDialogs.cs", "Syncing: the windows", "Syncing keeps finds and picks the same on all devices of one person."),
     ("Core/Syncing.cs", "Syncing: problems", ""),
     ("Core/Sync.cs", "Syncing: problems with a copy", ""),

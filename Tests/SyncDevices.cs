@@ -31,6 +31,7 @@ public abstract class SyncDevices : IDisposable
         private readonly PretendDropbox cloud;
         private readonly PretendGoogle google;
         private readonly Clock clock;
+        private readonly GoogleApp app;
         // Stands in for the thread of the window: one thing at a time.
         private readonly SemaphoreSlim window = new(1);
         internal Library Library;
@@ -39,9 +40,9 @@ public abstract class SyncDevices : IDisposable
         internal Syncing Syncing;
         internal bool Busy;
 
-        internal Device(string name, WifiPlaces places, PretendDropbox cloud, PretendGoogle google, Clock clock)
+        internal Device(string name, WifiPlaces places, PretendDropbox cloud, PretendGoogle google, Clock clock, GoogleApp app)
         {
-            (Name, this.places, this.cloud, this.google, this.clock) = (name, places, cloud, google, clock);
+            (Name, this.places, this.cloud, this.google, this.clock, this.app) = (name, places, cloud, google, clock, app);
             Restart();
         }
 
@@ -52,7 +53,7 @@ public abstract class SyncDevices : IDisposable
             Library = new(Folder.Path);
             Days = new(Library, null!, Genres, clock);
             Vault = new(Folder.Path, Turn, Turn);
-            Syncing = new(Library, Days, Vault, Window, Name, clock, places, new Pass(cloud, google), PretendGoogle.Secret);
+            Syncing = new(Library, Days, Vault, Window, Name, clock, places, new Pass(cloud, google), app);
         }
 
         private static byte[] Turn(byte[] bytes) => [.. bytes.Select(one => (byte)(one ^ 0x5A))];
@@ -150,10 +151,10 @@ public abstract class SyncDevices : IDisposable
             {
                 string form = Encoding.UTF8.GetString(body);
                 if (path != "/token") return new(HttpStatusCode.NotFound);
-                if (!form.Contains("client_secret=" + Secret)) return Say(HttpStatusCode.BadRequest, """{"error":"invalid_request","error_description":"client_secret is missing."}""");
+                if (form.Contains("client_id=123-abc") ? form.Contains("client_secret") : !form.Contains("client_secret=" + Secret)) return Say(HttpStatusCode.BadRequest, """{"error":"invalid_request","error_description":"client_secret is missing."}""");
                 if (Ended) return Say(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}""");
                 if (form.Contains("grant_type=refresh_token")) return Say(HttpStatusCode.OK, """{"access_token":"a","expires_in":3599}""");
-                if (!form.Contains("code=good") || !form.Contains("code_verifier=") || !form.Contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A")) return Say(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}""");
+                if (!form.Contains("code=good") || !form.Contains("code_verifier=") || !form.Contains(form.Contains("client_id=123-abc") ? "redirect_uri=com.googleusercontent.apps.123-abc%3A%2Fsigned-in" : "redirect_uri=http%3A%2F%2F127.0.0.1%3A")) return Say(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}""");
                 string scope = Unticked ? "openid" : "https://www.googleapis.com/auth/drive.appdata";
                 return Say(HttpStatusCode.OK, $$"""{"access_token":"a","expires_in":3599,"refresh_token":"g","scope":"{{scope}}"}""");
             }
@@ -215,11 +216,13 @@ public abstract class SyncDevices : IDisposable
         private static HttpResponseMessage Say(HttpStatusCode code, string text) => new(code) { Content = new StringContent(text) };
     }
 
+    private protected static Dictionary<string, string> Asked(Uri page) => page.Query[1..].Split('&').Select(part => part.Split('=')).ToDictionary(part => part[0], part => Uri.UnescapeDataString(part[1]));
+
     /// <summary>Stands in for the browser: the user allows it, and Google sends the browser back to the app.</summary>
     private protected static async Task<string> Allow(Uri page, string answer = "code=good")
     {
         Assert.StartsWith("https://accounts.google.com/o/oauth2/v2/auth?", page.AbsoluteUri);
-        var asked = page.Query[1..].Split('&').Select(part => part.Split('=')).ToDictionary(part => part[0], part => Uri.UnescapeDataString(part[1]));
+        var asked = Asked(page);
         Assert.Equal(("S256", "https://www.googleapis.com/auth/drive.appdata", "offline"), (asked["code_challenge_method"], asked["scope"], asked["access_type"]));
         Assert.DoesNotContain(PretendGoogle.Secret, page.Query);
         using var browser = new HttpClient();
@@ -233,10 +236,10 @@ public abstract class SyncDevices : IDisposable
         Assert.Contains("Daily Finds", await browser!);
     }
 
-    private protected Device Make(string name)
+    private protected Device Make(string name, GoogleApp? app = null)
     {
         List<IPEndPoint> here = [.. ports.Select(port => new IPEndPoint(IPAddress.Loopback, port))];
-        var device = new Device(name, new(IPAddress.Loopback, ports, () => here, () => here), cloud, google, clock);
+        var device = new Device(name, new(IPAddress.Loopback, ports, () => here, () => here), cloud, google, clock, app ?? GoogleApp.Desktop(PretendGoogle.Secret));
         made.Add(device);
         return device;
     }

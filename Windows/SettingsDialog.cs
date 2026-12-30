@@ -121,15 +121,13 @@ internal sealed class SettingsDialog : ChoiceDialog
         Page(Words.Of("App"), Ui.Column([.. app]));
         if (firstRun)
         {
-            if (googleWorks) SyncBoxes[SyncWay.Google] = Ui.Check(Words.Of("My &Google account"));
-            SyncBoxes[SyncWay.Dropbox] = Ui.Check(Words.Of("My &Dropbox"));
-            SyncBoxes[SyncWay.Wifi] = Ui.Check(Words.Of("The same &Wi-Fi, without an account"));
-            string why = Words.Of("Do you use Daily Finds on more than one device? It can keep your finds, picks and music choices the same on all of them. Tick one way or more, or leave this empty.");
-            var ways = Ui.Group(Words.Of("Sync my devices with"), [.. SyncBoxes.Values]);
+            foreach (var (way, text) in SyncPage.SetupWays(googleWorks)) SyncBoxes[way] = Ui.Check(text);
+            string why = SyncPage.SetupWhy;
+            var ways = Ui.Group(SyncPage.SetupTitle, [.. SyncBoxes.Values]);
             // Read when someone comes to the first box with Tab.
             ways.AccessibleDescription = why;
             Page(Words.Of("Sync"), Ui.Column(Ui.Label(why), ways,
-                Ui.Label(Words.Of("After you choose Start, Daily Finds helps you connect. From then on it syncs by itself. If another device is connected already, your music choices come from there. You can change this later with Sync with other devices, in the File menu."))));
+                Ui.Label(SyncPage.SetupAfter)));
         }
 
         string intro = firstRun ? Words.Of("Choose what you want each day, or press Enter to start with everything. You can change this later in Settings.") : StartsNext;

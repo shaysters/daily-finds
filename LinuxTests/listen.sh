@@ -33,6 +33,9 @@ say "Alt P" alt+p 1.5; say "Escape" "Escape Escape"
 say "Control 1" ctrl+1; say "Enter, a preview" Return 9; say "Escape" Escape
 say "Control 4" ctrl+4 2; say "Enter closes" Return 2
 say "Control Comma" ctrl+comma 2; say "Escape" Escape 2
+say "File menu" alt+f 1.5; say "Y, syncing" y 3; import -window root "$pictures/sync-window.png"; say "Tab" Tab; say "Tab" Tab; say "Tab" Tab; say "Tab" Tab; say "Tab" Tab
+say "Alt W, a number" alt+w 4; import -window root "$pictures/sync-number.png"; say "Tab" Tab; say "Escape" Escape 2
+say "Alt X, Dropbox" alt+x 3; say "Tab" Tab; say "Escape" Escape 2; say "Escape" Escape 2
 say "Control T" ctrl+t 9; import -window root "$pictures/where-to-start.png"; say "Escape" Escape 2
 timeout 20 daily-finds; say "opened a second time" "" 2; echo "copies running: $(pgrep -fc /usr/lib/daily-finds/daily-finds)"
 say "Control Q" ctrl+q 2

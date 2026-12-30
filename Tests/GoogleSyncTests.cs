@@ -303,5 +303,5 @@ public class GoogleSyncTests : SyncDevices
     [InlineData("""{"web":{}}""", null)]
     [InlineData("nothing", null)]
     [InlineData(null, null)]
-    public void OnlyTheFileForThisAppIsUsed(string? file, string? secret) => Assert.Equal(secret, GoogleSync.ReadSecret(file));
+    public void OnlyTheFileForThisAppIsUsed(string? file, string? secret) => Assert.Equal(secret, GoogleApp.ReadSecret(file));
 }

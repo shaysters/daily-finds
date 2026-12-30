@@ -10,11 +10,50 @@ namespace DailyFinds;
 /// <summary>Google said no, with words for the user.</summary>
 public sealed class GoogleException(string message, Exception? inner = null) : Exception(message, inner);
 
-/// <summary>Keeps one file for each device in the app's hidden folder in the user's Google Drive. Each device writes only its own, so none can write over another.</summary>
-/// <param name="secret">Says which app is asking, together with the id. It is only in finished apps, and without it Google is not offered.</param>
-public sealed class GoogleSync(SyncVault vault, ISyncData data, string? secret, HttpMessageHandler? web = null) : IDisposable
+/// <summary>Says to Google which app is asking.</summary>
+/// <param name="Secret">Only for apps on a computer. It is only in finished apps, and never in the code. The others are known by where the browser goes back to.</param>
+public sealed record GoogleApp(string Id, string? Secret = null)
 {
-    private const string App = "607984612134-2v8ka0rc0b20qnjobhd48lodv3l69bsj.apps.googleusercontent.com", Scope = "https://www.googleapis.com/auth/drive.appdata";
+    private const string Computer = "607984612134-2v8ka0rc0b20qnjobhd48lodv3l69bsj.apps.googleusercontent.com", End = ".apps.googleusercontent.com";
+
+    internal static GoogleApp Desktop(string secret) => new(Computer, secret);
+    /// <returns>Null while there is no id, and then Google is not offered.</returns>
+    public static GoogleApp? Of(string id) => id.EndsWith(End, StringComparison.Ordinal) ? new(id) : null;
+    /// <summary>The kind of address that brings the browser back to the app, or null when it goes through this computer.</summary>
+    public string? Scheme => Secret == null ? "com.googleusercontent.apps." + Id[..^End.Length] : null;
+
+    /// <summary>The secret from the file that Google gives out for this app, or null when it is missing or for another app.</summary>
+    public static string? ReadSecret(string? file)
+    {
+        if (file == null) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(file);
+            return doc.RootElement.TryGetProperty("installed", out var app) && app.GetProperty("client_id").GetString() == Computer ? app.GetProperty("client_secret").GetString() : null;
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+    }
+
+    /// <summary>What was put in this copy when it was made, or next to it.</summary>
+    public static GoogleApp? BuiltIn()
+    {
+        using var stream = typeof(GoogleSync).Assembly.GetManifestResourceStream("DailyFinds.Google.json");
+        string? file = null;
+        if (stream != null) { using var reader = new StreamReader(stream); file = reader.ReadToEnd(); }
+        else
+        {
+            try { file = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Google.json")); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
+        return ReadSecret(file) is { } secret ? Desktop(secret) : null;
+    }
+}
+
+/// <summary>Keeps one file for each device in the app's hidden folder in the user's Google Drive. Each device writes only its own, so none can write over another.</summary>
+/// <param name="app">Without it, Google is not offered.</param>
+public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, HttpMessageHandler? web = null) : IDisposable
+{
+    private const string Scope = "https://www.googleapis.com/auth/drive.appdata";
     private const string Files = "https://www.googleapis.com/drive/v3/files", Sending = "https://www.googleapis.com/upload/drive/v3/files";
     private const int MostBytes = 100_000_000, DaysToKeep = 180;
     private readonly HttpClient client = new(web ?? new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(2), MaxResponseContentBufferSize = MostBytes };
@@ -25,48 +64,48 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, string? secret, 
     private byte[]? own;
     // The clock of this device can be wrong.
     private DateTimeOffset googleNow;
+    // Someone is at Google in the browser now.
+    private volatile Asked? asked;
+
+    private sealed record Asked(string State, TaskCompletionSource<string?> Code);
 
     /// <param name="Sum">Changes whenever what is in the file does.</param>
     private sealed record Row(string Id, string Name, string Sum, DateTimeOffset At);
 
-    public bool Available => secret != null;
+    public bool Available => app != null;
+    public string? Scheme => app?.Scheme;
     public bool Connected => vault.Ways.Google != null;
     private string OwnName => $"device-{vault.Ways.Id:N}.sync";
-
-    /// <summary>The secret from the file that Google gives out for this app, or null when it is missing or for another app.</summary>
-    public static string? ReadSecret(string? file)
-    {
-        if (file == null) return null;
-        try
-        {
-            using var doc = JsonDocument.Parse(file);
-            return doc.RootElement.TryGetProperty("installed", out var app) && app.GetProperty("client_id").GetString() == App ? app.GetProperty("client_secret").GetString() : null;
-        }
-        catch (Exception error) when (error is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
-    }
-
-    internal static string? BuiltIn()
-    {
-        using var stream = typeof(GoogleSync).Assembly.GetManifestResourceStream("DailyFinds.Google.json");
-        if (stream == null) return null;
-        using var reader = new StreamReader(stream);
-        return ReadSecret(reader.ReadToEnd());
-    }
 
     /// <summary>Opens Google in the browser, and waits until the user has chosen there.</summary>
     /// <returns>What lets this device in from now on.</returns>
     public async Task<string> SignIn(Action<Uri> open, CancellationToken c)
     {
-        if (secret == null) throw new InvalidOperationException("This copy cannot use Google.");
+        if (app == null) throw new InvalidOperationException("This copy cannot use Google.");
         string verifier = Url(RandomNumberGenerator.GetBytes(48)), state = Url(RandomNumberGenerator.GetBytes(24));
-        using var door = new BrowserDoor(state);
-        open(new($"https://accounts.google.com/o/oauth2/v2/auth?client_id={App}&redirect_uri={Uri.EscapeDataString(door.Address)}&response_type=code&scope={Uri.EscapeDataString(Scope)}&state={state}&access_type=offline&prompt=consent&code_challenge_method=S256&code_challenge={Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))}"));
-        string code = await door.Answer(c).ConfigureAwait(false) ?? throw new GoogleException(Words.Of("Daily Finds was not allowed to use your Google account, so nothing was connected."));
-        using var answer = await Token(new() { ["grant_type"] = "authorization_code", ["code"] = code, ["code_verifier"] = verifier, ["redirect_uri"] = door.Address }, c).ConfigureAwait(false)
+        using var door = app.Scheme == null ? new BrowserDoor(state) : null;
+        string back = door?.Address ?? app.Scheme + ":/signed-in";
+        var mine = new Asked(state, new(TaskCreationOptions.RunContinuationsAsynchronously));
+        if (door == null) asked = mine;
+        open(new($"https://accounts.google.com/o/oauth2/v2/auth?client_id={app.Id}&redirect_uri={Uri.EscapeDataString(back)}&response_type=code&scope={Uri.EscapeDataString(Scope)}&state={state}&access_type=offline&prompt=consent&code_challenge_method=S256&code_challenge={Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))}"));
+        string code = await (door?.Answer(c) ?? mine.Code.Task.WaitAsync(c)).ConfigureAwait(false) ?? throw new GoogleException(Words.Of("Daily Finds was not allowed to use your Google account, so nothing was connected."));
+        using var answer = await Token(new() { ["grant_type"] = "authorization_code", ["code"] = code, ["code_verifier"] = verifier, ["redirect_uri"] = back }, c).ConfigureAwait(false)
             ?? throw new GoogleException(Words.Of("Google did not finish the sign-in. Try again."));
         if (!answer.RootElement.TryGetProperty("scope", out var scope) || scope.GetString()?.Split(' ').Contains(Scope) != true)
             throw new GoogleException(Words.Of("Google did not let Daily Finds use its own folder. Try again, and tick the box about Google Drive if there is one."));
         return answer.RootElement.TryGetProperty("refresh_token", out var row) && row.GetString() is { } refresh ? refresh : throw Strange();
+    }
+
+    /// <summary>The browser went back to the app.</summary>
+    /// <param name="address">Null when the user closed the page.</param>
+    /// <returns>False when nobody was waiting for this.</returns>
+    public bool Returned(Uri? address)
+    {
+        if (asked is not { } waiting) return false;
+        var parts = address == null ? [] : BrowserDoor.Parts(address.Query.TrimStart('?'));
+        if (address != null && parts.GetValueOrDefault("state") != waiting.State) return false;
+        asked = null;
+        return waiting.Code.TrySetResult(parts.GetValueOrDefault("code"));
     }
 
     private static string Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -223,8 +262,8 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, string? secret, 
     private async Task<JsonDocument?> Token(Dictionary<string, string> form, CancellationToken c)
     {
         access = null;
-        form["client_id"] = App;
-        form["client_secret"] = secret ?? throw new GoogleException(Words.Of("This copy of Daily Finds cannot use Google."));
+        form["client_id"] = app?.Id ?? throw new GoogleException(Words.Of("This copy of Daily Finds cannot use Google."));
+        if (app.Secret != null) form["client_secret"] = app.Secret;
         using var body = new FormUrlEncodedContent(form);
         using var answer = await Guard(() => client.PostAsync(new Uri("https://oauth2.googleapis.com/token"), body, c), c).ConfigureAwait(false);
         if (answer.StatusCode == HttpStatusCode.BadRequest) return null;
@@ -319,7 +358,7 @@ internal sealed class BrowserDoor : IDisposable
             catch (Exception error) when (error is IOException or OperationCanceledException or ObjectDisposedException or SocketException) { }
     }
 
-    private static Dictionary<string, string> Parts(string query)
+    internal static Dictionary<string, string> Parts(string query)
     {
         var parts = new Dictionary<string, string>();
         foreach (string part in query.Split('&'))

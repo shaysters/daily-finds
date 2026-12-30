@@ -11,7 +11,7 @@ public enum SyncWay { Google, Dropbox, Wifi }
 /// <summary>Every way of syncing that the user turned on, side by side. What comes in one way goes out the others.</summary>
 public sealed class Syncing : ISyncData, IDisposable
 {
-    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(2), Often = TimeSpan.FromMinutes(5), JustNow = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(2), Often = TimeSpan.FromMinutes(5), JustNow = TimeSpan.FromSeconds(30), MostWait = TimeSpan.FromSeconds(8);
     private readonly Library library;
     private readonly Sync sync;
     private readonly SyncVault vault;
@@ -22,6 +22,7 @@ public sealed class Syncing : ISyncData, IDisposable
     private readonly ITimer soon;
     private readonly Dictionary<Guid, DateTimeOffset> met = [];
     private bool started, linking;
+    private volatile bool asleep;
     private int changes, sent, taking = -1;
     private long lastAt;
 
@@ -43,7 +44,7 @@ public sealed class Syncing : ISyncData, IDisposable
     /// <summary>What the window for syncing shows is different now. Raised on any thread.</summary>
     public event Action? Told;
 
-    public Syncing(Library library, DayService days, SyncVault vault, OnWindow window, string name, TimeProvider time, WifiPlaces? places = null, HttpMessageHandler? web = null, string? google = null)
+    public Syncing(Library library, DayService days, SyncVault vault, OnWindow window, string name, TimeProvider time, WifiPlaces? places = null, HttpMessageHandler? web = null, GoogleApp? google = null)
     {
         (this.library, this.vault, this.window, this.time) = (library, vault, window, time);
         sync = new(library, days);
@@ -64,18 +65,20 @@ public sealed class Syncing : ISyncData, IDisposable
         library.Changed += () => { if (Volatile.Read(ref taking) != Environment.CurrentManagedThreadId) Soon(); };
     }
 
+    private TimeSpan Again => asleep ? Timeout.InfiniteTimeSpan : Often;
+
     private void Soon()
     {
         if (!started || !Any) return;
         Interlocked.Increment(ref changes);
-        try { soon.Change(Pause, Often); } catch (ObjectDisposedException) { }
+        try { soon.Change(Pause, Again); } catch (ObjectDisposedException) { }
     }
 
     /// <summary>The first time after the app opened, and from then on every few minutes and after each change.</summary>
     public async Task Start()
     {
         started = true;
-        soon.Change(Often, Often);
+        soon.Change(Again, Again);
         if (!Any) return;
         await Now(false).ConfigureAwait(false);
         // Looking everywhere takes longer, and nothing has to wait for it.
@@ -83,7 +86,32 @@ public sealed class Syncing : ISyncData, IDisposable
     }
 
     /// <summary>Someone comes back to the app, and may have changed something on another device meanwhile.</summary>
-    public Task Wake() => started && Any && time.GetUtcNow().UtcTicks - Volatile.Read(ref lastAt) > JustNow.Ticks ? Now(false) : Task.CompletedTask;
+    public Task Wake()
+    {
+        if (asleep)
+        {
+            asleep = false;
+            if (started) soon.Change(Often, Often);
+            // A problem with it is told when syncing is tried.
+            try { Wifi.Listen(); } catch (IOException) { }
+        }
+        return started && Any && time.GetUtcNow().UtcTicks - Volatile.Read(ref lastAt) > JustNow.Ticks ? Now(false) : Task.CompletedTask;
+    }
+
+    /// <summary>For a phone, which stops an app that is left. What still has to go out can, but nobody finds this device until it wakes.</summary>
+    public void Sleep()
+    {
+        asleep = true;
+        try { soon.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan); } catch (ObjectDisposedException) { }
+        Wifi.Sleep();
+    }
+
+    /// <summary>Another device may have today's picks already, so it is asked before new ones are looked for. That never takes long.</summary>
+    public async Task Before(bool missing)
+    {
+        var asking = !started ? Start() : missing ? Now(false) : Task.CompletedTask;
+        if (missing && Any) await Task.WhenAny(asking, Task.Delay(MostWait, time)).ConfigureAwait(false);
+    }
 
     public DateTimeOffset? Met(Guid id) { lock (met) return met.TryGetValue(id, out var at) ? at : null; }
 
@@ -105,7 +133,7 @@ public sealed class Syncing : ISyncData, IDisposable
                 // A copy that cannot use Google at all has nothing to wait for.
                 if (DropboxProblem == null && (GoogleProblem == null || !Google.Available)) Volatile.Write(ref sent, before);
             }
-            finally { turn.Release(); }
+            finally { turn.Release(); if (asleep) Wifi.Sleep(); }
             Told?.Invoke();
         }
         catch (Exception error) when (error is OperationCanceledException or ObjectDisposedException) { }

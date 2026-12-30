@@ -20,7 +20,7 @@ public class SyncWindowTests
         {
             List<IPEndPoint> here = [new(IPAddress.Loopback, port), new(IPAddress.Loopback, port + 1)];
             Syncing = new(Saved.Library, new DayService(Saved.Library, null!, Desk.Genres, TimeProvider.System), new SyncVault(Saved.Folder, bytes => bytes, bytes => bytes),
-                (work, _) => { lock (Saved) work(); return Task.CompletedTask; }, name, TimeProvider.System, new(IPAddress.Loopback, [port, port + 1], () => here, () => here), new NoWeb(), google);
+                (work, _) => { lock (Saved) work(); return Task.CompletedTask; }, name, TimeProvider.System, new(IPAddress.Loopback, [port, port + 1], () => here, () => here), new NoWeb(), google == null ? null : GoogleApp.Desktop(google));
         }
         public void Dispose() { Syncing.Dispose(); Saved.Dispose(); }
     }

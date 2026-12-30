@@ -69,6 +69,7 @@ internal sealed partial class MainWindow
         {
             Desktop.ClearNotice();
             Tick(false);
+            _ = App.Syncing.Wake();
             // News that came while another program was in front is said now, if it is still true.
             if (Ui.TakeMissed() is { } news && news == Status) Speak(news);
         };
@@ -78,6 +79,7 @@ internal sealed partial class MainWindow
         App.Trouble += Say;
         App.Learned += Learned;
         App.Done += AnnounceNewDay;
+        App.Syncing.Received += Received;
         lastToday = App.Days.Today;
         ShowToday();
 
@@ -140,7 +142,7 @@ internal sealed partial class MainWindow
         var bar = new MenuBar();
         bar.Append(Sub("&File", List(
             Item("&Add a Find from a Friend...", Main(AddFromFriend), Gdk.Key.v, true), Item("&Export Finds as Text...", Main(() => Export(false))), Item("Export Finds as a &Spreadsheet...", Main(() => Export(true))),
-            new SeparatorMenuItem(), Item("Se&ttings...", Main(ShowSettings), Gdk.Key.comma), new SeparatorMenuItem(), Item("&Close Window", () => { if (starting is { } open) open.Close(); else Close(); }, Gdk.Key.w), Item("&Quit", () => Quit(), Gdk.Key.q))));
+            new SeparatorMenuItem(), Item("Se&ttings...", Main(ShowSettings), Gdk.Key.comma), Item("S&ync with Other Devices...", Main(() => ShowSyncing([]))), new SeparatorMenuItem(), Item("&Close Window", () => { if (starting is { } open) open.Close(); else Close(); }, Gdk.Key.w), Item("&Quit", () => Quit(), Gdk.Key.q))));
         bar.Append(Sub("&Pick", PickMenu(true)));
         bar.Append(Sub("&View", List(
             Item("&Today", GoToday, Gdk.Key.Key_1), Item("&Finds", Main(() => Go(Finds)), Gdk.Key.Key_2), Item("&History", Main(() => Go(History)), Gdk.Key.Key_3),
@@ -258,10 +260,22 @@ internal sealed partial class MainWindow
         toldHidden = toldHidden || Notify(AppInfo.Name + " is still running", $"It stays open for your daily notification. To get the window back, open {AppInfo.Name} again. To close it fully, press Control Q in the window.");
     }
 
+    /// <summary>Sends the last changes to the other devices before the app closes, for a few seconds at most.</summary>
+    /// <returns>False when someone opened the app again in the meantime.</returns>
+    internal bool SendLast()
+    {
+        if (!App.Syncing.Any || !App.Syncing.Waiting) return true;
+        if (Window.Visible) { Window.Hide(); Ui.Gone(Window); }
+        var sending = App.Syncing.Now(false);
+        for (var until = System.Diagnostics.Stopwatch.StartNew(); !sending.IsCompleted && until.Elapsed.TotalSeconds < 6 && !Window.Visible; Thread.Sleep(10))
+            while (Application.EventsPending()) Application.RunIteration(false);
+        return !Window.Visible;
+    }
+
     internal void Start()
     {
         started = true;
-        _ = App.Work();
+        SyncThenWork();
         LearnToday();
         _ = CheckForUpdates(false);
         if (App.Library.DamagedFiles.Count > 0) Tell("Some saved files could not be read", $"These files could not be read: {string.Join(", ", App.Library.DamagedFiles)}.\n\nThey were left exactly as they are, and nothing new will be saved to them. They are in this folder:\n{App.Library.Folder}\n\nIf you have a backup, quit {AppInfo.Name} and put it there. To start fresh, move the damaged file somewhere else.");

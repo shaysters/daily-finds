@@ -4,10 +4,10 @@ namespace DailyFinds;
 internal sealed class SyncDialog : AppearanceForm
 {
     private readonly Syncing syncing;
-    private readonly TimeProvider time;
+    private readonly SyncPage page;
     private bool busy, loading;
 
-    internal TextBox About { get; } = new() { AccessibleName = Words.Of("About syncing"), ReadOnly = true, Multiline = true, BorderStyle = BorderStyle.None, Width = 600, Height = 124, Text = AboutText };
+    internal TextBox About { get; } = new() { AccessibleName = Words.Of("About syncing"), ReadOnly = true, Multiline = true, BorderStyle = BorderStyle.None, Width = 600, Height = 124, Text = SyncPage.About };
     internal ListBox Devices { get; } = new() { AccessibleName = Words.Of("Connected devices"), Width = 580, Height = 80, IntegralHeight = false };
     internal TextBox DropboxLine { get; } = new() { AccessibleName = Words.Of("Dropbox"), ReadOnly = true, BorderStyle = BorderStyle.None, Width = 580 };
     internal TextBox GoogleLine { get; } = new() { AccessibleName = Words.Of("Google"), ReadOnly = true, BorderStyle = BorderStyle.None, Width = 580 };
@@ -24,15 +24,13 @@ internal sealed class SyncDialog : AppearanceForm
     internal Func<SyncPeer?> ShowNumber, TypeNumber;
     internal Func<bool> ConnectDropbox, ConnectGoogle;
 
-    internal static string AboutText => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every five minutes. Picks that were already shown never change.");
-
     private sealed record Row(SyncPeer Peer, string Text) { public override string ToString() => Text; }
 
     /// <param name="connect">What was ticked in setup, to be connected at once.</param>
     internal SyncDialog(Syncing syncing, Action<Uri> open, TimeProvider time, IReadOnlyList<SyncWay>? connect = null)
     {
-        (this.syncing, this.time) = (syncing, time);
-        Text = Words.Of("Sync with other devices");
+        (this.syncing, page) = (syncing, new(syncing, time));
+        Text = SyncPage.Title;
         ClientSize = new(660, 520);
         MinimumSize = new(500, 400);
         StartPosition = FormStartPosition.CenterParent;
@@ -42,22 +40,21 @@ internal sealed class SyncDialog : AppearanceForm
         TypeNumber = () => { using var dialog = new TypeNumberDialog(syncing); return dialog.ShowDialog(this) == DialogResult.OK ? dialog.Connected : null; };
         ConnectDropbox = () => { using var dialog = new DropboxDialog(syncing, open); return dialog.ShowDialog(this) == DialogResult.OK; };
         ConnectGoogle = () => { using var dialog = new GoogleDialog(syncing, open); return dialog.ShowDialog(this) == DialogResult.OK; };
-        ShowHere = Ui.Button(Words.Of("Sho&w a number here..."), () => Connected(ShowNumber()));
-        TypeHere = Ui.Button(Words.Of("&Type a number from another device..."), () => Connected(TypeNumber()));
-        Forget = Ui.Button(Words.Of("Disconnect de&vice..."), () => _ = Do(ForgetSelected));
-        Cloud = Ui.Button("", () => _ = Do(ChangeDropbox));
-        Google = Ui.Button("", () => _ = Do(ChangeGoogle));
-        Now = Ui.Button(Words.Of("&Sync now"), () => _ = Do(SyncNow));
+        ShowHere = Ui.Button(SyncPage.ShowHere, () => Connected(ShowNumber()));
+        TypeHere = Ui.Button(SyncPage.TypeHere, () => Connected(TypeNumber()));
+        Forget = Ui.Button(SyncPage.ForgetDevice, () => _ = Do(ForgetSelected));
+        Cloud = Ui.Button("", () => _ = Do(() => Change(SyncWay.Dropbox)));
+        Google = Ui.Button("", () => _ = Do(() => Change(SyncWay.Google)));
+        Now = Ui.Button(SyncPage.SyncAtOnce, () => _ = Do(SyncNow));
         var close = new Button { Text = Words.Of("Close"), AutoSize = true, DialogResult = DialogResult.Cancel };
         CancelButton = close;
         Devices.SelectedIndexChanged += (_, _) => { if (!loading) Forget.Enabled = Devices.SelectedItem is Row; };
         List<Control> ways = [About,
-            Ui.Group(Words.Of("Same Wi-Fi"), Ui.Label(Words.Of("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. Windows may ask whether Daily Finds may use the network. Choose Allow, or the other device cannot find this one.")),
-                Ui.Row(ShowHere, TypeHere), Ui.Label(Words.Of("Connected &devices:")), Devices, Forget),
-            Ui.Group(Words.Of("Your Dropbox"), Ui.Label(Words.Of("The devices do not have to be on at the same time. Daily Finds only sees its own folder in your Dropbox.")), DropboxLine, Cloud)];
-        // Copies that others build themselves cannot sign in at Google, but what is connected can always be stopped.
-        if (syncing.Google.Available || syncing.Google.Connected)
-            ways.Add(Ui.Group(Words.Of("Your Google account"), Ui.Label(Words.Of("The devices do not have to be on at the same time. Daily Finds only sees its own hidden folder in your Google Drive, and none of your files.")), GoogleLine, Google));
+            Ui.Group(SyncPage.WifiTitle, Ui.Label(Words.Of("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. Windows may ask whether Daily Finds may use the network. Choose Allow, or the other device cannot find this one.")),
+                Ui.Row(ShowHere, TypeHere), Ui.Label(SyncPage.DevicesTitle), Devices, Forget),
+            Ui.Group(SyncPage.CloudTitle(SyncWay.Dropbox), Ui.Label(SyncPage.CloudNote(SyncWay.Dropbox)), DropboxLine, Cloud)];
+        if (page.HasGoogle)
+            ways.Add(Ui.Group(SyncPage.CloudTitle(SyncWay.Google), Ui.Label(SyncPage.CloudNote(SyncWay.Google)), GoogleLine, Google));
         var body = Ui.Column([.. ways]);
         Controls.Add(Ui.Stack(body, body, Status, Ui.Row(Now, close)));
         syncing.Told += Told;
@@ -67,11 +64,11 @@ internal sealed class SyncDialog : AppearanceForm
 
     private async Task Connect(IReadOnlyList<SyncWay> ways)
     {
-        if (ways.Contains(SyncWay.Google) && !syncing.Google.Connected) await ChangeGoogle();
-        if (ways.Contains(SyncWay.Dropbox) && !syncing.Dropbox.Connected) await ChangeDropbox();
+        if (ways.Contains(SyncWay.Google) && !syncing.Google.Connected) await Change(SyncWay.Google);
+        if (ways.Contains(SyncWay.Dropbox) && !syncing.Dropbox.Connected) await Change(SyncWay.Dropbox);
         if (IsDisposed || !ways.Contains(SyncWay.Wifi)) return;
         ShowHere.Focus();
-        Say((Status.Text + " " + Words.Of("For the same Wi-Fi, open this window on both devices. Choose Show a number here on one, and Type a number from another device on the other.")).Trim());
+        Say((Status.Text + " " + SyncPage.WifiNext).Trim());
     }
 
     private void Told() { if (IsHandleCreated && !IsDisposed) try { BeginInvoke(Reload); } catch (InvalidOperationException) { } }
@@ -79,8 +76,8 @@ internal sealed class SyncDialog : AppearanceForm
     internal void Reload()
     {
         if (IsDisposed) return;
-        object[] rows = [.. syncing.Peers.Select(peer => new Row(peer, syncing.Met(peer.Id) is { } at ? Words.Of("{name}, synced at {time}", peer.Name, At(at)) : Words.Of("{name}, not met since Daily Finds was opened", peer.Name)))];
-        if (rows.Length == 0) rows = [Words.Of("No device is connected yet.")];
+        object[] rows = [.. page.Devices.Select(row => new Row(row.Peer, row.Text))];
+        if (rows.Length == 0) rows = [SyncPage.NoDevice];
         // The same rows again would only make a screen reader repeat them.
         if (!rows.Select(row => row.ToString()).SequenceEqual(Devices.Items.Cast<object>().Select(row => row.ToString())))
         {
@@ -95,33 +92,29 @@ internal sealed class SyncDialog : AppearanceForm
         // A button that cannot be used any more would send the focus somewhere else.
         if (!any && Forget.Focused) Devices.Focus();
         Forget.Enabled = any;
-        Show(DropboxLine, Cloud, syncing.Dropbox.Connected, syncing.DropboxProblem, syncing.DropboxAt, Words.Of("Connect Dropbo&x..."), Words.Of("Disconnect Dropbo&x..."));
-        Show(GoogleLine, Google, syncing.Google.Connected, syncing.GoogleProblem, syncing.GoogleAt, Words.Of("Connect &Google..."), Words.Of("Disconnect &Google..."));
-        Now.Enabled = syncing.Any;
+        Show(DropboxLine, Cloud, SyncWay.Dropbox);
+        Show(GoogleLine, Google, SyncWay.Google);
+        Now.Enabled = page.CanSync;
     }
 
-    private void Show(TextBox line, Button button, bool on, string? problem, DateTimeOffset? synced, string connect, string disconnect)
+    private void Show(TextBox line, Button button, SyncWay way)
     {
-        string text = !on ? Words.Of("Not connected.") : problem ?? (synced is { } at ? Words.Of("Connected, synced at {time}.", At(at)) : Words.Of("Connected."));
-        if (line.Text != text) line.Text = text;
-        string name = on ? disconnect : connect;
-        if (button.Text != name) button.Text = name;
+        if (page.Line(way) is var text && line.Text != text) line.Text = text;
+        if (page.Button(way) is var name && button.Text != name) button.Text = name;
     }
-
-    private string At(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, time.LocalTimeZone).ToString("t");
 
     internal void Say(string text) => Ui.Say(Status, text);
 
     private void Connected(SyncPeer? peer)
     {
         Reload();
-        if (peer != null) Say(Words.Of("Connected with {name}, and synced.", peer.Name));
+        if (peer != null) Say(SyncPage.Joined(peer));
     }
 
     /// <summary>One thing at a time, and never an error box from something that ran in the background.</summary>
     private async Task Do(Func<Task> work)
     {
-        if (busy) { Say(Words.Of("Still busy. One moment.")); return; }
+        if (busy) { Say(SyncPage.Busy); return; }
         busy = true;
         try { await work(); }
         catch (Exception error) { if (!IsDisposed) Say(Syncing.Explain(error)); }
@@ -132,44 +125,28 @@ internal sealed class SyncDialog : AppearanceForm
     internal async Task ForgetSelected()
     {
         if (Devices.SelectedItem is not Row { Peer: var peer }) return;
-        if (!Ask(Words.Of("Stop syncing with {name}? Everything stays on both devices.", peer.Name))) return;
-        Say(Words.Of("Disconnecting."));
-        await syncing.Forget(peer.Id, default);
+        if (!Ask(SyncPage.AskForget(peer))) return;
+        Say(SyncPage.Disconnecting);
+        string said = await page.Forget(peer);
         if (IsDisposed) return;
         Reload();
-        Say(Words.Of("{name} is disconnected.", peer.Name));
+        Say(said);
     }
 
-    internal async Task ChangeDropbox()
+    internal async Task Change(SyncWay way)
     {
-        if (!syncing.Dropbox.Connected) { if (ConnectDropbox()) Say(Words.Of("Dropbox is connected, and synced.")); return; }
-        if (!Ask(Words.Of("Stop syncing with Dropbox on this device? Everything stays on this device, and the copy in your Dropbox stays there for your other devices."))) return;
-        Say(Words.Of("Disconnecting."));
-        await syncing.DisconnectDropbox(default);
-        if (!IsDisposed) Say(Words.Of("Dropbox is disconnected."));
-    }
-
-    internal async Task ChangeGoogle()
-    {
-        if (!syncing.Google.Connected) { if (ConnectGoogle()) Say(Words.Of("Google is connected, and synced.")); return; }
-        if (!Ask(Words.Of("Stop syncing with Google on this device? Everything stays on this device, and the copy in your Google Drive stays there for your other devices."))) return;
-        Say(Words.Of("Disconnecting."));
-        await syncing.DisconnectGoogle(default);
-        if (!IsDisposed) Say(Words.Of("Google is disconnected."));
+        if (!page.Connected(way)) { if (way == SyncWay.Google ? ConnectGoogle() : ConnectDropbox()) Say(SyncPage.Joined(way)); return; }
+        if (!Ask(SyncPage.AskStop(way))) return;
+        Say(SyncPage.Disconnecting);
+        string said = await page.Stop(way);
+        if (!IsDisposed) Say(said);
     }
 
     internal async Task SyncNow()
     {
-        Say(Words.Of("Syncing."));
-        var start = time.GetUtcNow();
-        await syncing.Now(true);
-        if (IsDisposed) return;
-        var said = new List<string>();
-        foreach (var peer in syncing.Peers)
-            said.Add(syncing.Met(peer.Id) >= start ? Words.Of("Synced with {name}.", peer.Name) : syncing.WifiProblem ?? Words.Of("{name} was not found. Open Daily Finds on it, on the same Wi-Fi.", peer.Name));
-        if (syncing.Dropbox.Connected) said.Add(syncing.DropboxProblem ?? Words.Of("Synced with Dropbox."));
-        if (syncing.Google.Connected) said.Add(syncing.GoogleProblem ?? Words.Of("Synced with Google."));
-        Say(string.Join(" ", said.Distinct()));
+        Say(SyncPage.SyncingNow);
+        string said = await page.SyncNow();
+        if (!IsDisposed) Say(said);
     }
 
     protected override void Dispose(bool disposing)
@@ -182,24 +159,23 @@ internal sealed class SyncDialog : AppearanceForm
 /// <summary>Shows a number until it is typed on the other device.</summary>
 internal sealed class ShowNumberDialog : AppearanceForm
 {
-    private const int MostWrong = 5;
     private readonly Syncing syncing;
     private readonly CancellationTokenSource stop = new();
-    internal TextBox Number { get; } = new() { AccessibleName = Words.Of("Number to type on the other device"), ReadOnly = true, TextAlign = HorizontalAlignment.Center };
+    internal TextBox Number { get; } = new() { AccessibleName = SyncPage.NumberName, ReadOnly = true, TextAlign = HorizontalAlignment.Center };
     internal TextBox Status { get; } = new() { AccessibleName = Words.Of("Status"), ReadOnly = true, BorderStyle = BorderStyle.FixedSingle };
     internal SyncPeer? Connected { get; private set; }
 
     internal ShowNumberDialog(Syncing syncing)
     {
         this.syncing = syncing;
-        Text = Words.Of("Connect another device");
+        Text = SyncPage.ConnectTitle;
         ClientSize = new(660, 240);
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = MinimizeBox = MaximizeBox = false;
         Number.Font = new(Font.FontFamily, 24);
         var cancel = new Button { Text = Words.Of("Cancel"), AutoSize = true, DialogResult = DialogResult.Cancel };
         CancelButton = cancel;
-        string how = Words.Of("On the other device, open Sync with other devices, choose Type a number from another device, and type this number. This window closes by itself when it worked.");
+        string how = SyncPage.NumberHow;
         AccessibleDescription = how;
         Controls.Add(Ui.Stack(Number, Ui.Label(how), Number, Status, Ui.Row(cancel)));
         FormClosed += (_, _) => stop.Cancel();
@@ -208,31 +184,13 @@ internal sealed class ShowNumberDialog : AppearanceForm
 
     internal async Task Wait()
     {
-        for (int wrong = 0; ; wrong++)
+        Connected = await SyncPage.ShowNumber(syncing, (number, said) =>
         {
-            string number = SyncLink.NewNumber();
-            // With spaces a screen reader says each digit.
-            Number.Text = string.Join(' ', number.ToCharArray());
-            if (wrong > 0) Ui.Say(Status, Words.Of("That did not work. The new number is {number}.", Number.Text));
-            try
-            {
-                Connected = await syncing.Wifi.Show(number, stop.Token);
-                if (!IsDisposed) DialogResult = DialogResult.OK;
-                return;
-            }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
-            catch (Exception error)
-            {
-                if (IsDisposed) return;
-                // Not a wrong number, or someone who keeps on trying.
-                if (error is not (SyncRefusedException or EndOfStreamException or TimeoutException) || wrong + 1 >= MostWrong)
-                {
-                    Number.Text = "";
-                    Ui.Say(Status, (error is SyncRefusedException ? Words.Of("Too many wrong numbers.") : Syncing.Explain(error)) + " " + Words.Of("Close this window and try again."));
-                    return;
-                }
-            }
-        }
+            if (IsDisposed) return;
+            Number.Text = number;
+            if (said != null) Ui.Say(Status, said);
+        }, stop.Token);
+        if (Connected != null && !IsDisposed) DialogResult = DialogResult.OK;
     }
 
     protected override void Dispose(bool disposing)
@@ -249,11 +207,11 @@ internal abstract class ConnectDialog : ChoiceDialog
     private bool busy;
     internal TextBox Status { get; } = new() { AccessibleName = Words.Of("Status"), ReadOnly = true, BorderStyle = BorderStyle.FixedSingle };
     protected abstract TextBox Box { get; }
-    protected virtual string Starting => Words.Of("Connecting. This can take a few seconds.");
+    protected virtual string Starting => SyncPage.Connecting;
 
     protected ConnectDialog(string title, Size size) : base(title, size)
     {
-        Ok.Text = Words.Of("Connect");
+        Ok.Text = SyncPage.Connect;
         FormClosed += (_, _) => stop.Cancel();
     }
 
@@ -288,39 +246,39 @@ internal abstract class ConnectDialog : ChoiceDialog
 internal sealed class TypeNumberDialog : ConnectDialog
 {
     private readonly Syncing syncing;
-    internal TextBox Number { get; } = new() { AccessibleName = Words.Of("Number from the other device"), MaxLength = 20 };
+    internal TextBox Number { get; } = new() { AccessibleName = SyncPage.TypeName, MaxLength = 20 };
     protected override TextBox Box => Number;
     internal SyncPeer? Connected { get; private set; }
 
-    internal TypeNumberDialog(Syncing syncing) : base(Words.Of("Connect another device"), new(660, 240))
+    internal TypeNumberDialog(Syncing syncing) : base(SyncPage.ConnectTitle, new(660, 240))
     {
         this.syncing = syncing;
-        string how = Words.Of("On the other device, open Sync with other devices and choose Show a number here. Then type that number. Your music choices become those of the devices that already sync, or of the one that shows the number.");
+        string how = SyncPage.TypeHow;
         AccessibleDescription = how;
         Fill(Ui.Stack(Number, Ui.Label(how), Ui.Label(Words.Of("&Number, 6 digits:")), Number, Status));
         Shown += (_, _) => Number.Focus();
     }
 
     protected override async Task Connect(CancellationToken c) =>
-        Connected = await syncing.Wifi.Join(SyncLink.Number(Number.Text) ?? throw new SyncNotFoundException(Words.Of("The number has 6 digits.")), c);
+        Connected = await SyncPage.TypeNumber(syncing, Number.Text, c);
 }
 
 internal sealed class DropboxDialog : ConnectDialog
 {
     private readonly Syncing syncing;
-    internal TextBox Code { get; } = new() { AccessibleName = Words.Of("Code from Dropbox"), MaxLength = 500, Width = 520 };
+    internal TextBox Code { get; } = new() { AccessibleName = SyncPage.CodeName, MaxLength = 500, Width = 520 };
     internal Button Open { get; }
     protected override TextBox Box => Code;
 
-    internal DropboxDialog(Syncing syncing, Action<Uri> open) : base(Words.Of("Connect Dropbox"), new(580, 330))
+    internal DropboxDialog(Syncing syncing, Action<Uri> open) : base(SyncPage.DropboxTitle, new(580, 330))
     {
         this.syncing = syncing;
-        string how = string.Join("\n", Words.Of("1. Choose Open Dropbox. Your browser opens, and you may have to sign in."), Words.Of("2. Choose Allow. Dropbox then shows a code."), Words.Of("3. Copy the code, come back here, and paste it."), Words.Of("4. Choose Connect."));
+        string how = SyncPage.DropboxHow;
         AccessibleDescription = how;
-        Open = Ui.Button(Words.Of("&Open Dropbox"), () =>
+        Open = Ui.Button(SyncPage.OpenDropbox, () =>
         {
-            try { open(syncing.Dropbox.SignIn()); Ui.Say(Status, Words.Of("Dropbox opens in your browser.")); Code.Focus(); }
-            catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { Ui.Say(Status, Words.Of("Your browser could not be opened.")); }
+            try { open(syncing.Dropbox.SignIn()); Ui.Say(Status, SyncPage.DropboxOpens); Code.Focus(); }
+            catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { Ui.Say(Status, SyncPage.NoBrowser); }
         });
         Fill(Ui.Column(Ui.Label(how), Open, Ui.Label(Words.Of("&Code from Dropbox:")), Code, Status));
         Status.Width = 520;
@@ -337,13 +295,13 @@ internal sealed class GoogleDialog : ConnectDialog
     private readonly Action<Uri> open;
     private Uri? page;
     protected override TextBox Box => Status;
-    protected override string Starting => Words.Of("Google opens in your browser. Come back here when you are done there. To open the page again, choose Open Google.");
+    protected override string Starting => SyncPage.GoogleOpens;
 
-    internal GoogleDialog(Syncing syncing, Action<Uri> open) : base(Words.Of("Connect Google"), new(580, 300))
+    internal GoogleDialog(Syncing syncing, Action<Uri> open) : base(SyncPage.GoogleTitle, new(580, 300))
     {
         (this.syncing, this.open) = (syncing, open);
-        Ok.Text = Words.Of("&Open Google");
-        string how = string.Join("\n", Words.Of("1. Choose Open Google. Your browser opens, and you may have to sign in."), Words.Of("2. Choose your account there, and let Daily Finds use its own folder."), Words.Of("3. Come back here. This window closes by itself when it worked."));
+        Ok.Text = SyncPage.OpenGoogle;
+        string how = SyncPage.GoogleHow;
         AccessibleDescription = how;
         Status.Width = 520;
         Status.Multiline = true;
@@ -364,7 +322,7 @@ internal sealed class GoogleDialog : ConnectDialog
     private void Show(Uri page)
     {
         try { open(page); }
-        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { throw new GoogleException(Words.Of("Your browser could not be opened."), error); }
+        catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { throw new GoogleException(SyncPage.NoBrowser, error); }
     }
 
     protected override async Task Connect(CancellationToken c)
