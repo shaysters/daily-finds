@@ -233,6 +233,8 @@ internal abstract class SearchScreen : Screen
         box.SearchBar.CancelButtonClicked += (_, _) => Look("");
         NavigationItem.SearchController = box;
         NavigationItem.HidesSearchBarWhenScrolling = false;
+        // An iPad would make it a small button in the corner.
+        if (OperatingSystem.IsIOSVersionAtLeast(16)) NavigationItem.PreferredSearchBarPlacement = UINavigationItemSearchBarPlacement.Stacked;
         DefinesPresentationContext = true;
     }
 

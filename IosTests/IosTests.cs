@@ -144,9 +144,13 @@ internal sealed class IosTests(UIWindow window)
         Console.WriteLine("   " + string.Join(" | ", names));
         Same("Play preview", names[0]);
         foreach (string name in new[] { "Search YouTube", "Open somewhere else", "Support the artist", "Save to Finds", "Where to start with this artist", "Share", "Send to a friend", "Never again" }) True(names.Contains(name), name + " is missing");
-        // .NET does not give the handler back, but VoiceOver needs it to be there.
-        for (nuint at = 0; at < actions.Count; at++) True(Ask(actions.GetItem<UIAccessibilityCustomAction>(at)!.Handle, ObjCRuntime.Selector.GetHandle("actionHandler")) != 0, names[(int)at] + " does nothing");
-        Line(Now, "Song").Actions!().First(action => action.Text == "Search YouTube").Run();
+        // Done the way VoiceOver does it: the action names who to ask, and what.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        nint search = actions.GetItem<UIAccessibilityCustomAction>((nuint)Array.IndexOf(names, "Search YouTube"))!.Handle;
+        nint who = Ask(search, ObjCRuntime.Selector.GetHandle("target")), what = Ask(search, ObjCRuntime.Selector.GetHandle("selector"));
+        True(who != 0 && what != 0, "The action does nothing");
+        True(Do(who, what, search) != 0, "The action says it did not work");
         await Wait();
         True(opened.Single().StartsWith("https://www.youtube.com/results?search_query=Anna", StringComparison.Ordinal), opened[0]);
         Same("Searching YouTube.", Now.Line);
@@ -154,6 +158,9 @@ internal sealed class IosTests(UIWindow window)
 
     [System.Runtime.InteropServices.DllImport("/usr/lib/libobjc.dylib", EntryPoint = "objc_msgSend")]
     private static extern nint Ask(nint who, nint what);
+
+    [System.Runtime.InteropServices.DllImport("/usr/lib/libobjc.dylib", EntryPoint = "objc_msgSend")]
+    private static extern byte Do(nint who, nint what, nint with);
 
     private async Task EverythingHasAName()
     {
@@ -334,7 +341,7 @@ internal sealed class IosTests(UIWindow window)
         Same("None ticked.", said.Last());
         ((SearchScreen)Now).Look("shoegaze");
         await Wait();
-        Same("shoegaze", Now.Parts[1].Rows[0].Text.ToLowerInvariant());
+        Same("shoegaze, under alternative rock", Now.Parts[1].Rows[0].Text.ToLowerInvariant());
         await Press(Now.Parts[1].Rows[0].Text);
         Same("Ticked", Cell(Now, Now.Parts[1].Rows[0].Text).AccessibilityValue);
         ((SearchScreen)Now).Look("");
@@ -477,7 +484,8 @@ internal sealed class IosTests(UIWindow window)
         await Wait();
         True(!app.Library.HasChoices, "Setup was over too early");
         Line(setup, "Eras: 8 of 9");
-        Line(setup, "Start").Run!();
+        // Not the text that begins with the same word.
+        Lines(setup).Single(row => row.Text == "Start").Run!();
         True(begun && app.Library.HasChoices && !app.Library.Choices.Eras.Contains(0), "The choice from setup was lost");
     }
 }

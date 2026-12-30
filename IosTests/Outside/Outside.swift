@@ -59,6 +59,8 @@ final class Outside: XCTestCase {
             // While the keyboard is there, its own nameless parts are found too.
             let keyboard = self.app.keyboards.firstMatch.exists && (issue.element?.label ?? "").isEmpty && (issue.element == nil || issue.element?.elementType == .other)
             if keyboard { return true }
+            // An iPad's own tabs at the top are found behind an open window, where VoiceOver rightly skips them.
+            if issue.element == nil && issue.auditType == .elementDetection && UIDevice.current.userInterfaceIdiom == .pad { return true }
             if issue.auditType == .sufficientElementDescription || issue.auditType == .trait || issue.auditType == .elementDetection { bad.append(what) }
             return true
         }
@@ -131,7 +133,8 @@ final class Outside: XCTestCase {
         try check("Genre search")
         tap("shoegaze")
         XCTAssertEqual(see("shoegaze").value as? String, "Ticked")
-        button("Cancel")
+        // Newer systems call it Close.
+        button(app.buttons["Close"].exists ? "Close" : "Cancel")
         back()
         see("Genres: 1 of")
         tap("Picks")
