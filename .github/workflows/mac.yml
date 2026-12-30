@@ -38,6 +38,17 @@ jobs:
         run: |
           dotnet build MacTests -c Release -r osx-${{ matrix.processor }}
           dotnet publish Mac -c Release
+      - name: See that Apple's icon service answers
+        # Every message box asks it for a picture. On some of these Macs it never answers, and then a box never opens.
+        run: |
+          echo 'import AppKit; print("icon", NSWorkspace.shared.icon(forFile: "/Applications").size)' > icon.swift
+          swiftc icon.swift -o icon
+          for try in 1 2 3 4 5 6; do
+            if perl -e 'alarm 20; exec @ARGV' ./icon; then echo "answered at try $try"; break; fi
+            echo "no answer at try $try"
+            sudo killall -9 iconservicesd iconservicesagent || true
+            sleep 5
+          done
       - name: Test the windows
         run: |
           mkdir -p pictures
