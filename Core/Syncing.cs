@@ -33,6 +33,9 @@ public sealed class Syncing : ISyncData, IDisposable
     public bool Waiting => Volatile.Read(ref changes) != Volatile.Read(ref sent);
     public IReadOnlyList<SyncPeer> Peers => vault.Ways.Peers;
     public bool Any => vault.Ways.Any;
+    /// <summary>What was ticked in setup, until someone has gone through it. A phone can end the app before that.</summary>
+    public IReadOnlyList<SyncWay> Planned => vault.Ways.Planned ?? [];
+    public void Plan(IReadOnlyCollection<SyncWay> ways) => vault.Change(now => now with { Planned = ways.Count == 0 ? null : [.. ways] });
     public DateTimeOffset? DropboxAt { get; private set; }
     public DateTimeOffset? GoogleAt { get; private set; }
     public string? WifiProblem { get; private set; }
@@ -93,7 +96,7 @@ public sealed class Syncing : ISyncData, IDisposable
             asleep = false;
             if (started) soon.Change(Often, Often);
             // A problem with it is told when syncing is tried.
-            try { Wifi.Listen(); } catch (IOException) { }
+            try { Wifi.Wake(); } catch (IOException) { }
         }
         return started && Any && time.GetUtcNow().UtcTicks - Volatile.Read(ref lastAt) > JustNow.Ticks ? Now(false) : Task.CompletedTask;
     }
@@ -133,7 +136,7 @@ public sealed class Syncing : ISyncData, IDisposable
                 // A copy that cannot use Google at all has nothing to wait for.
                 if (DropboxProblem == null && (GoogleProblem == null || !Google.Available)) Volatile.Write(ref sent, before);
             }
-            finally { turn.Release(); if (asleep) Wifi.Sleep(); }
+            finally { turn.Release(); }
             Told?.Invoke();
         }
         catch (Exception error) when (error is OperationCanceledException or ObjectDisposedException) { }

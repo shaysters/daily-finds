@@ -90,6 +90,8 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
     /// <summary>Where it listens, or listened last.</summary>
     internal int Port { get; private set; }
     private Shown? shown;
+    private bool asleep;
+    internal bool Listening { get { lock (gate) return open != null; } }
 
     /// <summary>A device synced with this one, or was connected to it.</summary>
     public event Action<Guid>? Synced;
@@ -100,7 +102,7 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
     {
         lock (gate)
         {
-            if (open != null || vault.Ways.Peers.Length == 0 && shown == null) return;
+            if (asleep || open != null || vault.Ways.Peers.Length == 0 && shown == null) return;
             foreach (int one in places.Ports)
             {
                 var listener = new TcpListener(places.Own, one);
@@ -132,7 +134,13 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
     }
 
     /// <summary>Is not there for others until it listens again. A number that is showing stays good.</summary>
-    internal void Sleep() { lock (gate) Shut(); }
+    internal void Sleep() { lock (gate) { asleep = true; Shut(); } }
+
+    internal void Wake()
+    {
+        lock (gate) asleep = false;
+        Listen();
+    }
 
     // Both are closed right here, or the next time would find its own port taken.
     private void Shut()

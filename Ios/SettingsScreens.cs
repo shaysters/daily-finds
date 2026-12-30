@@ -82,7 +82,19 @@ internal abstract class ChangeScreen(Services app, string title, string? hint = 
         if (parent != null == counted) return;
         counted = parent != null;
         App.Editing += counted ? 1 : -1;
+        if (counted) App.Syncing.Received += Outdated; else App.Syncing.Received -= Outdated;
     }
+
+    // Only comes while the app is not on the screen. What this page still has must not be saved over it later.
+    private void Outdated(bool today)
+    {
+        // Choices that cannot be saved yet are still being made.
+        if (Problem == null) Renew();
+        Refresh();
+    }
+
+    /// <summary>Takes the choices as they are saved now.</summary>
+    protected abstract void Renew();
 
     /// <summary>What cannot be saved now, or null.</summary>
     protected abstract string? Problem { get; }
@@ -139,6 +151,12 @@ internal class ChoicesScreen(Services app, string page) : ChangeScreen(app, page
                 _ => now with { Notify = choices.Notify, CheckUpdates = choices.CheckUpdates, ShowStreak = choices.ShowStreak, Appearance = choices.Appearance }
             };
         }
+    }
+
+    protected override void Renew()
+    {
+        choices = App.Choices;
+        if (choices.NewDayAt != TimeOnly.MinValue) time = choices.NewDayAt;
     }
 
     protected override string? Problem => Next.Problem;
@@ -238,7 +256,7 @@ internal sealed class CountriesScreen(Services app) : ChoicesScreen(app, "Countr
 internal sealed class TickScreen : ChangeScreen
 {
     /// <summary>One set of ticks for the page and the families opened from it.</summary>
-    private sealed class Ticks(TickModel model) { internal TickModel Model => model; internal bool Changed; }
+    private sealed class Ticks(TickModel model) { internal TickModel Model { get; set; } = model; internal bool Changed; }
 
     private readonly Ticks ticks;
     private readonly bool genres;
@@ -249,9 +267,14 @@ internal sealed class TickScreen : ChangeScreen
 
     internal static TickScreen For(Services app, bool genres)
     {
-        var choices = app.Choices;
-        return new(app, genres, null, new(genres ? TickModel.Of(app.Genres, choices.AllGenres, choices.GenreIds) : TickModel.Of(app.Countries, choices.AllCountries, choices.CountryCodes)));
+        return new(app, genres, null, new(Saved(app, genres)));
     }
+
+    private static TickModel Saved(Services app, bool genres) =>
+        genres ? TickModel.Of(app.Genres, app.Choices.AllGenres, app.Choices.GenreIds) : TickModel.Of(app.Countries, app.Choices.AllCountries, app.Choices.CountryCodes);
+
+    // A family has the ticks of the page it was opened from, which is told first.
+    protected override void Renew() { if (group == null) (ticks.Model, ticks.Changed) = (Saved(App, genres), false); }
 
     private TickModel Model => ticks.Model;
     private string One(int number) => genres ? number == 1 ? "genre" : "genres" : number == 1 ? "place" : "places";

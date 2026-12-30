@@ -170,6 +170,14 @@ namespace DailyFinds
             Until(() => forgetting.IsCompleted, "It does not disconnect");
             Same(SyncPage.NoDevice, window.Texts.Single());
             True(one.Said[^1].EndsWith(" is disconnected.", StringComparison.Ordinal), one.Said[^1]);
+            // What happened behind the browser is said on the way back, and only while it is still true.
+            one.Said.Clear();
+            Ui.Missed = "Old news";
+            SyncWindow.SayMissed();
+            Same(0, one.Said.Count);
+            Ui.Missed = window.Status;
+            SyncWindow.SayMissed();
+            Same(window.Status, one.Said.Single());
             window.Closed();
         }
 
@@ -188,7 +196,7 @@ namespace DailyFinds
                     boxes.Add(box.Window.Title);
                     Picture("sync-connect-" + step);
                     Named(box.Window, box.Window.Title);
-                    if (step == 1) box.Window.Respond(ResponseType.Accept); else box.OpenPage();
+                    if (step == 1) _ = box.Try(); else box.OpenPage();
                     Until(() => opened != null, "The browser was not opened");
                     boxes.Add(opened!);
                     opened = null;

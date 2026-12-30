@@ -11,7 +11,8 @@ public sealed record SyncPeer(Guid Id, string Name, byte[] Key, string? Address 
 /// <param name="Id">Only for this copy of the app, and made by chance.</param>
 /// <param name="Dropbox">What lets this device into its own folder in the user's Dropbox.</param>
 /// <param name="Google">The same for its hidden folder in the user's Google Drive.</param>
-public sealed record SyncWays(Guid Id, ImmutableArray<SyncPeer> Peers, string? Dropbox = null, string? Google = null)
+/// <param name="Planned">What was ticked in setup and has not been gone through yet.</param>
+public sealed record SyncWays(Guid Id, ImmutableArray<SyncPeer> Peers, string? Dropbox = null, string? Google = null, SyncWay[]? Planned = null)
 {
     internal bool Any => Peers.Length > 0 || Dropbox != null || Google != null;
 }

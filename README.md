@@ -160,9 +160,9 @@ The message is plain text, so it can work the same way on other devices. How it 
 
 ## Syncing your devices
 
-This is only in the Windows version so far. It is off until you turn it on. Tick what you want to use on the Sync page when you set up Daily Finds, or choose "Sync with other devices" in the File menu later. You can use one way, or more than one at the same time.
+It works between any of the versions: Windows, Mac, Linux, Android and iPhone. It is off until you turn it on. Tick what you want to use when you set up Daily Finds, or turn it on later with "Sync with other devices": in the File menu on a computer, and in Settings on a phone. You can use one way, or more than one at the same time.
 
-Once a device is connected, it syncs by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every five minutes. If you set up a new device and connect it to one you already use, your music choices come from there.
+Once a device is connected, it syncs by itself while Daily Finds is running: when it opens, after each change, when you come back to it, and every five minutes. A phone only does this while Daily Finds is on the screen, and sends your last changes when you leave. If you set up a new device and connect it to one you already use, your music choices come from there.
 
 What becomes the same everywhere: your finds with their notes, your Never again list, your picks, your listening streak and your music choices. Notifications, appearance, language and updates stay as they are on each device. Picks that a device has already shown never change.
 
@@ -172,7 +172,11 @@ What becomes the same everywhere: your finds with their notes, your Never again 
 2. On one of them, choose "Show a number here".
 3. On the other, choose "Type a number from another device", and type that number.
 
-After that, they sync whenever both have Daily Finds running on that Wi-Fi. If Windows asks whether Daily Finds may use the network, choose Allow.
+After that, they sync whenever both have Daily Finds running on that Wi-Fi. The first time, your device can ask about the network:
+
+- On Windows, when it asks whether Daily Finds may use the network, choose Allow.
+- On a Mac or an iPhone, when it asks whether Daily Finds may find devices on your local networks, choose Allow.
+- On Linux, a firewall may need the ports 47826 to 47828 opened, for both TCP and UDP.
 
 **Your Dropbox.** The devices do not have to be on at the same time.
 
@@ -181,7 +185,7 @@ After that, they sync whenever both have Daily Finds running on that Wi-Fi. If W
 3. Paste the code in Daily Finds, and choose Connect.
 4. Do the same on your other devices, with the same Dropbox account.
 
-**Your Google account.** The devices do not have to be on at the same time. Daily Finds only sees its own hidden folder in your Google Drive, and none of your files.
+**Your Google account.** This is only in the Windows version so far. The devices do not have to be on at the same time. Daily Finds only sees its own hidden folder in your Google Drive, and none of your files.
 
 1. Choose "Connect Google", then "Open Google".
 2. In your browser, choose your account, and let Daily Finds use its own folder.

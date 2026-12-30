@@ -590,6 +590,16 @@ internal sealed class IosTests(UIWindow window)
         await Back();
         Same(0, app.Editing);
         await Until(() => app.Library.Finds.Any(find => find.Pick.Title == "Later"), "It never came in after the page");
+        // Once the app is left, nothing has to wait for the page, and the page takes over what came in.
+        await Press("Eras");
+        int less = Choices.EveryEra[0];
+        two.Library.SaveChoices(two.Library.Choices with { Eras = two.Library.Choices.Eras.Remove(less) });
+        app.Behind = true;
+        _ = two.Syncing.Now(false);
+        await Until(() => !app.Choices.Eras.Contains(less), "It waited for a page that nobody sees");
+        app.Behind = false;
+        await Back();
+        True(!app.Choices.Eras.Contains(less), "The page saved its old choices over what came in");
         two.Syncing.Dispose();
     }
 
@@ -608,6 +618,7 @@ internal sealed class IosTests(UIWindow window)
         Lines(setup).Single(row => row.Text == "Start").Run!();
         await Wait(2500);
         True(app.Connecting, "Picks are looked for before the devices are connected");
+        Same(2, app.Syncing.Planned.Count);
         var page = (Front as UINavigationController)?.TopViewController as SyncScreen;
         True(page != null, $"The page for syncing did not come up, but {Front}");
         var box = (Front!.PresentedViewController as UINavigationController)?.TopViewController as ConnectScreen;
@@ -622,7 +633,7 @@ internal sealed class IosTests(UIWindow window)
         True(page!.Line.EndsWith(SyncPage.WifiNext), "The next step was not said: " + page.Line);
         page.Leave();
         await Wait();
-        True(!app.Connecting && Front == null, "Setup does not go on");
+        True(!app.Connecting && app.Syncing.Planned.Count == 0 && Front == null, "Setup does not go on");
     }
 
     private static Task KeysAreNotInTheBackup()

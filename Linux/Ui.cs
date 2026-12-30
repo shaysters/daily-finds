@@ -107,20 +107,20 @@ internal static class Ui
         GLib.Timeout.Add(700, () => { string all = held; held = ""; Post(all); return false; });
     }
 
-    private static string? missed;
+    internal static string? Missed { get; set; }
 
     /// <summary>What could not be said because another program was in front. Orca reads the window first, so what follows waits a little.</summary>
     internal static string? TakeMissed()
     {
-        string? text = missed;
-        missed = null;
+        string? text = Missed;
+        Missed = null;
         if (text != null) boxClosed = System.Environment.TickCount64;
         return text;
     }
 
     private static void Post(string text)
     {
-        if (Front is not { IsActive: true } window) { missed = text; return; }
+        if (Front is not { IsActive: true } window) { Missed = text; return; }
         Native.Announce(window.Accessible, text);
     }
 
