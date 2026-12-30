@@ -18,6 +18,7 @@ internal sealed class JsonStore<T> where T : class
     internal bool Existed { get; }
     internal bool Damaged { get; }
     internal T Value { get; private set; }
+    private bool held;
 
     /// <param name="disposable">True for data that can be made again, so a damaged copy may be replaced.</param>
     internal JsonStore(string folder, string name, T empty, Func<T, bool>? valid = null, bool disposable = false)
@@ -58,9 +59,25 @@ internal sealed class JsonStore<T> where T : class
         }
     }
 
+    /// <summary>Writes the file once after many changes. When that fails, none of them count.</summary>
+    internal void Once(Action work)
+    {
+        var before = Value;
+        held = true;
+        try { work(); }
+        finally
+        {
+            held = false;
+            var next = Value;
+            Value = before;
+            if (!ReferenceEquals(next, before)) Save(next);
+        }
+    }
+
     internal void Save(T next)
     {
         if (Damaged) throw new InvalidDataException(Words.Of("{file} could not be read, so it was left as it is and nothing new was saved to it.", Name));
+        if (held) { Value = next; return; }
         string folder = Path.GetDirectoryName(path)!;
         Directory.CreateDirectory(folder);
         string stage = Path.Combine(folder, ".saving-" + Guid.NewGuid().ToString("N"));

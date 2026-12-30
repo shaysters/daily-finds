@@ -75,6 +75,23 @@ public class DayServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task WhatAnOlderVersionPreparedIsStillShown()
+    {
+        library.SaveBlocks([new(BlockTarget.Artist, "zz", "Someone"), new(BlockTarget.Song, "yy", "Something")]);
+        await Get(Service());
+        await Service().PrepareTomorrow(CancellationToken.None);
+        // Up to 1.0.3, what is never wanted was noted in the order it was added.
+        string print = library.Prepared!.Fingerprint;
+        int at = print.IndexOf("\"Blocks\":", StringComparison.Ordinal);
+        library.SavePrepared(library.Prepared with { Fingerprint = string.Concat(print.AsSpan(0, at), "\"Blocks\":", System.Text.Json.JsonSerializer.Serialize(library.Blocks), "}") });
+        Assert.NotEqual(print, library.Prepared.Fingerprint);
+        var promised = library.Prepared.Day;
+        Go(promised.Date.ToString("yyyy-MM-dd"));
+        library = new Library(folder.Path);
+        Assert.Equal(Ids(promised), Ids(Service().Ready()));
+    }
+
+    [Fact]
     public async Task ADayPreparedForOtherChoicesIsNotKept()
     {
         await Get(Service());

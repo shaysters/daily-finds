@@ -82,7 +82,12 @@ internal sealed class SyncScreen : Screen
     /// <summary>Goes on with what was ticked in setup, one after the other.</summary>
     private async Task Connect()
     {
-        foreach (var way in new[] { SyncWay.Google, SyncWay.Dropbox }.Where(way => ways.Contains(way) && !page.Connected(way) && (way != SyncWay.Google || page.HasGoogle)).ToList()) await Change(way);
+        foreach (var way in new[] { SyncWay.Google, SyncWay.Dropbox }.Where(way => ways.Contains(way) && !page.Connected(way) && (way != SyncWay.Google || page.HasGoogle)).ToList())
+        {
+            await Change(way);
+            // Nobody is asked twice for what they connected or closed.
+            Services.Try(() => App.Syncing.Plan([.. App.Syncing.Planned.Where(one => one != way)]));
+        }
         if (ways.Contains(SyncWay.Wifi)) Say((Line + " " + SyncPage.WifiNext).Trim());
     }
 
@@ -180,7 +185,7 @@ internal sealed class ConnectScreen : UIViewController
 {
     private readonly Services app;
     private readonly string how;
-    private readonly string? field, go;
+    private readonly string? called, go;
     private readonly CancellationTokenSource stop = new();
     private readonly TaskCompletionSource<bool> answer = new();
     private readonly UILabel status = Words(""), number = Words("");
@@ -188,11 +193,11 @@ internal sealed class ConnectScreen : UIViewController
     private bool busy, begun;
     private string text = "";
 
-    /// <param name="field">What the number or the box is called. Null when there is none.</param>
+    /// <param name="called">What the number or the box is called. Null when there is none.</param>
     /// <param name="go">The main button. Without it, the number is only shown.</param>
-    internal ConnectScreen(Services app, string title, string how, string? field, string? go)
+    internal ConnectScreen(Services app, string title, string how, string? called, string? go)
     {
-        (this.app, this.how, this.field, this.go) = (app, how, field, go);
+        (this.app, this.how, this.called, this.go) = (app, how, called, go);
         Title = title;
         // A swipe would lose a number that is showing.
         ModalInPresentation = true;
@@ -214,7 +219,7 @@ internal sealed class ConnectScreen : UIViewController
 
     internal string Text
     {
-        get => field != null && go != null ? entry.Text ?? "" : text;
+        get => called != null && go != null ? entry.Text ?? "" : text;
         set { text = value; if (go == null) number.Text = value; else entry.Text = value; }
     }
 
@@ -233,9 +238,9 @@ internal sealed class ConnectScreen : UIViewController
         // Each step is a stop of its own.
         foreach (string step in how.Split('\n')) column.AddArrangedSubview(Words(step));
         if (Page is { } page) column.AddArrangedSubview(Button(page.Text, page.Run));
-        if (field != null)
+        if (called != null)
         {
-            var label = Words(field + ":");
+            var label = Words(called + ":");
             column.AddArrangedSubview(label);
             if (go == null)
             {
@@ -246,7 +251,7 @@ internal sealed class ConnectScreen : UIViewController
             {
                 // The box says its own name.
                 label.IsAccessibilityElement = false;
-                entry.AccessibilityLabel = field;
+                entry.AccessibilityLabel = called;
                 if (Digits) { entry.KeyboardType = UIKeyboardType.NumberPad; entry.TextContentType = UITextContentType.OneTimeCode; }
                 entry.HeightAnchor.ConstraintGreaterThanOrEqualTo(48).Active = true;
                 column.AddArrangedSubview(entry);
@@ -342,7 +347,8 @@ internal static class SignIn
 
     private sealed class Anchor : NSObject, IASWebAuthenticationPresentationContextProviding
     {
+        // Someone just pressed a button, so there is one.
         public UIWindow GetPresentationAnchor(ASWebAuthenticationSession session) =>
-            UIApplication.SharedApplication.ConnectedScenes.ToArray().OfType<UIWindowScene>().SelectMany(scene => scene.Windows).FirstOrDefault(window => window.IsKeyWindow) ?? new UIWindow();
+            UIApplication.SharedApplication.ConnectedScenes.ToArray().OfType<UIWindowScene>().SelectMany(scene => scene.Windows).OrderByDescending(window => window.IsKeyWindow).First();
     }
 }

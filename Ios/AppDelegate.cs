@@ -118,7 +118,14 @@ public sealed class SceneDelegate : UIResponder, IUIWindowSceneDelegate
         _ = app.Keeper.Work();
         app.Syncing.Sleep();
         // What was changed last still goes out, in the time that iOS gives.
-        app.Keeper.FinishBehind(app.Syncing.Any && app.Syncing.Waiting ? app.Syncing.Now(false) : null);
+        app.Keeper.FinishBehind(app.Syncing.Any && app.Syncing.Waiting ? Last(app) : null);
+
+        static async Task Last(Services app)
+        {
+            await app.Syncing.Now(false);
+            // Other picks can have come in for tomorrow, and the notification names them.
+            app.Keeper.Plan();
+        }
     }
 }
 

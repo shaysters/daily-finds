@@ -24,6 +24,7 @@ public sealed class Syncing : ISyncData, IDisposable
     private bool started, linking;
     private volatile bool asleep;
     private int changes, sent, taking = -1;
+    private Task? waiting;
     private long lastAt;
 
     public WifiSync Wifi { get; }
@@ -120,14 +121,22 @@ public sealed class Syncing : ISyncData, IDisposable
 
     /// <summary>Syncs in every way that is on. Problems are kept to be shown, and one way never stops another.</summary>
     /// <param name="thorough">Looks everywhere on the network, for when someone is waiting for it.</param>
-    public async Task Now(bool thorough)
+    public Task Now(bool thorough)
     {
         Volatile.Write(ref lastAt, time.GetUtcNow().UtcTicks);
+        if (thorough) return Run(true);
+        // An open window can hold one up for hours. One more that waits is enough, because it sends everything there is by then.
+        lock (met) return waiting ??= Task.Run(() => Run(false));
+    }
+
+    private async Task Run(bool thorough)
+    {
         try
         {
             await turn.WaitAsync(closing.Token).ConfigureAwait(false);
             try
             {
+                if (!thorough) lock (met) waiting = null;
                 int before = Volatile.Read(ref changes);
                 // The list of what was removed got lost. It starts again, and nothing is taken away.
                 if (Any && !On) await Problem(() => Begin(joining: true)).ConfigureAwait(false);
@@ -219,6 +228,7 @@ public sealed class Syncing : ISyncData, IDisposable
 
     public static string Explain(Exception error) => error switch
     {
+        IOException { InnerException: SocketException } => Words.Of("The other device could not be reached, or the connection broke."),
         SyncTooNewException or SyncNotFoundException or DropboxException or GoogleException or InvalidDataException or IOException and not EndOfStreamException { InnerException: null } => error.Message,
         SyncRefusedException => Words.Of("The number was not right. Each number works once, so show a new one on the other device and type that."),
         HttpRequestException or TaskCanceledException => Words.Of("Dropbox could not be reached. Check your internet connection."),
@@ -247,7 +257,7 @@ public sealed class Syncing : ISyncData, IDisposable
         return made;
     }
 
-    public Task Import(byte[] received) => window(() => Take([received], ofDevice: true), true);
+    public Task Import(Func<byte[]> received) => window(() => Take([received()], ofDevice: true), true);
 
     private void Take(IReadOnlyList<byte[]> received, bool ofDevice = false)
     {

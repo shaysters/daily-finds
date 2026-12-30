@@ -81,7 +81,7 @@ public sealed class Sync(Library library, DayService days)
             if (own.Joining || Differ(own.Finds, next.Finds) || Differ(own.Blocks, next.Blocks) || !ReferenceEquals(own.Choices, next.Choices)) library.SaveSyncLog(next);
             library.Settle();
             var latest = days.Today.AddDays(1);
-            foreach (var date in docs.SelectMany(one => one.Active)) if (date <= latest) library.MarkActive(date);
+            library.MarkAllActive(docs.SelectMany(one => one.Active).Where(date => date <= latest));
             // Last, because the choices decide whether what is ready for tomorrow still counts.
             changed = days.Receive(docs.SelectMany(one => one.Days), null);
             // Only when all that was shown anywhere is known.

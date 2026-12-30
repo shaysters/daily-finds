@@ -14,7 +14,8 @@ public interface ISyncData
     Task End();
     bool On { get; }
     Task<byte[]> Export();
-    Task Import(byte[] received);
+    /// <param name="received">Asked for once it is its turn, because something newer can have come by then.</param>
+    Task Import(Func<byte[]> received);
     /// <summary>Takes in the one copy that all devices share.</summary>
     /// <returns>The copy to put in its place, or null when it can stay.</returns>
     Task<byte[]?> Merge(byte[] copy);
@@ -91,6 +92,8 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
     internal int Port { get; private set; }
     private Shown? shown;
     private bool asleep;
+    // The newest of each device that still has to be taken in.
+    private readonly Dictionary<Guid, byte[]> came = [];
     internal bool Listening { get { lock (gate) return open != null; } }
 
     /// <summary>A device synced with this one, or was connected to it.</summary>
@@ -264,7 +267,29 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
         Rest();
     }
 
-    private async Task Exchange(SyncLink link, CancellationToken c) => await data.Import(await link.Swap(await data.Export().ConfigureAwait(false), c).ConfigureAwait(false)).ConfigureAwait(false);
+    private async Task Exchange(SyncLink link, CancellationToken c)
+    {
+        byte[] received = await Swap(link, c).ConfigureAwait(false);
+        await data.Import(() => received).ConfigureAwait(false);
+    }
+
+    private async Task<byte[]> Swap(SyncLink link, CancellationToken c) => await link.Swap(await data.Export().ConfigureAwait(false), c).ConfigureAwait(false);
+
+    /// <summary>An open window can make this wait for hours, and the device can come back meanwhile.</summary>
+    private async Task TakeIn(Guid id, byte[] received)
+    {
+        lock (gate)
+        {
+            bool waits = came.ContainsKey(id);
+            came[id] = received;
+            if (waits) return;
+        }
+        bool taken = false;
+        try { await data.Import(() => { lock (gate) { taken = true; came.Remove(id, out var newest); return newest!; } }).ConfigureAwait(false); }
+        // After that, what is there belongs to someone else.
+        finally { lock (gate) if (!taken) came.Remove(id); }
+        Synced?.Invoke(id);
+    }
 
     private void Remember(Guid id, IPEndPoint place) =>
         vault.Change(ways => ways.Peers.All(peer => peer.Id != id || peer.Address == place.ToString()) ? ways : ways with { Peers = [.. ways.Peers.Select(peer => peer.Id == id ? peer with { Address = place.ToString() } : peer)] });
@@ -306,6 +331,7 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
     private async Task Serve(TcpClient client, CancellationToken c)
     {
         Shown? asked = null;
+        (Guid Id, byte[] Copy)? received = null;
         try
         {
             using (client)
@@ -328,14 +354,17 @@ public sealed class WifiSync(SyncVault vault, ISyncData data, string name, WifiP
                 {
                     using var link = new SyncLink(client.GetStream(), true, Patience);
                     await link.Open(peer.Key, c).ConfigureAwait(false);
-                    await Exchange(link, c).ConfigureAwait(false);
-                    Synced?.Invoke(id);
+                    received = (id, await Swap(link, c).ConfigureAwait(false));
                 }
             }
         }
         // Whatever a guest does, the others can still come in.
         catch (Exception error) { asked?.Done.TrySetException(error); }
         finally { guests.Release(); }
+        if (received is not var (from, copy)) return;
+        try { await TakeIn(from, copy).ConfigureAwait(false); }
+        // The next sync brings it again.
+        catch (Exception) { }
     }
 
     // ---- Finding each other ----
