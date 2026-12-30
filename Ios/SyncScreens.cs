@@ -185,7 +185,7 @@ internal sealed class ConnectScreen : UIViewController
 {
     private readonly Services app;
     private readonly string how;
-    private readonly string? field, go;
+    private readonly string? called, go;
     private readonly CancellationTokenSource stop = new();
     private readonly TaskCompletionSource<bool> answer = new();
     private readonly UILabel status = Words(""), number = Words("");
@@ -193,11 +193,11 @@ internal sealed class ConnectScreen : UIViewController
     private bool busy, begun;
     private string text = "";
 
-    /// <param name="field">What the number or the box is called. Null when there is none.</param>
+    /// <param name="called">What the number or the box is called. Null when there is none.</param>
     /// <param name="go">The main button. Without it, the number is only shown.</param>
-    internal ConnectScreen(Services app, string title, string how, string? field, string? go)
+    internal ConnectScreen(Services app, string title, string how, string? called, string? go)
     {
-        (this.app, this.how, this.field, this.go) = (app, how, field, go);
+        (this.app, this.how, this.called, this.go) = (app, how, called, go);
         Title = title;
         // A swipe would lose a number that is showing.
         ModalInPresentation = true;
@@ -219,7 +219,7 @@ internal sealed class ConnectScreen : UIViewController
 
     internal string Text
     {
-        get => field != null && go != null ? entry.Text ?? "" : text;
+        get => called != null && go != null ? entry.Text ?? "" : text;
         set { text = value; if (go == null) number.Text = value; else entry.Text = value; }
     }
 
@@ -238,9 +238,9 @@ internal sealed class ConnectScreen : UIViewController
         // Each step is a stop of its own.
         foreach (string step in how.Split('\n')) column.AddArrangedSubview(Words(step));
         if (Page is { } page) column.AddArrangedSubview(Button(page.Text, page.Run));
-        if (field != null)
+        if (called != null)
         {
-            var label = Words(field + ":");
+            var label = Words(called + ":");
             column.AddArrangedSubview(label);
             if (go == null)
             {
@@ -251,7 +251,7 @@ internal sealed class ConnectScreen : UIViewController
             {
                 // The box says its own name.
                 label.IsAccessibilityElement = false;
-                entry.AccessibilityLabel = field;
+                entry.AccessibilityLabel = called;
                 if (Digits) { entry.KeyboardType = UIKeyboardType.NumberPad; entry.TextContentType = UITextContentType.OneTimeCode; }
                 entry.HeightAnchor.ConstraintGreaterThanOrEqualTo(48).Active = true;
                 column.AddArrangedSubview(entry);
