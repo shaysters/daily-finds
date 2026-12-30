@@ -217,5 +217,13 @@ final class Outside: XCTestCase {
         page("Settings")
         see("Picks")
         try check("Large settings")
+        // The longest list, with the search box above it.
+        tap("Genres")
+        see("Tick all")
+        picture("Large genres")
+        app.swipeUp()
+        see("Genres")
+        back()
+        see("Picks")
     }
 }

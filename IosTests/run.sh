@@ -17,9 +17,21 @@ for n in "" 2 3; do SIMCTL_CHILD_SEED=/tmp/dailyfinds-seed$n xcrun simctl launch
 ls /tmp/dailyfinds-seed*
 command -v xcodegen > /dev/null || brew install xcodegen > /dev/null
 (cd IosTests/Outside && xcodegen)
+# If the app hangs, this writes down what it is busy with.
+(for _ in $(seq 1200); do
+  sleep 1
+  grep -q "AUDIT SLOW\|Timed out while" "outside-$name.txt" 2>/dev/null || continue
+  pid=$(pgrep -f "DailyFinds.Ios.app/" | head -1)
+  mkdir -p "pictures/$name"
+  ps -o pid,%cpu,time,command -p "$pid" > "pictures/$name/busy.txt"
+  sample "$pid" 4 -mayDie >> "pictures/$name/busy.txt" 2>&1
+  break
+done) &
+watch=$!
 set -o pipefail
-xcodebuild test -project IosTests/Outside/Outside.xcodeproj -scheme Outside -destination "id=$id" -resultBundlePath "outside-$name.xcresult" 2>&1 | grep -E "AUDIT|FOUND|error:|Test Case|Executed|Not there|\*\*|, label:" | cut -c1-400 || failed=1
+xcodebuild test -project IosTests/Outside/Outside.xcodeproj -scheme Outside -destination "id=$id" -resultBundlePath "outside-$name.xcresult" 2>&1 | tee "outside-$name.txt" | grep -E "AUDIT|FOUND|error:|Test Case|Executed|Not there|\*\*|, label:" | cut -c1-400 || failed=1
 
+kill $watch 2>/dev/null
 mkdir -p "pictures/$name"
 xcrun xcresulttool export attachments --path "outside-$name.xcresult" --output-path "pictures/$name" || true
 xcrun simctl spawn "$id" log show --last 20m --predicate 'process == "DailyFinds.Ios" AND messageType >= error' --style compact 2>/dev/null | tail -40 || true

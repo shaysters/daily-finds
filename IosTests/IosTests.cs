@@ -170,7 +170,7 @@ internal sealed class IosTests(UIWindow window)
             Console.WriteLine($"-- {where}, as VoiceOver finds it");
             foreach (var cell in Now.List.VisibleCells.OfType<RowCell>())
             {
-                Console.WriteLine($"   {cell.AccessibilityLabel}{(cell.AccessibilityValue is { } value ? ", " + value : "")}, {cell.AccessibilityTraits}");
+                Console.WriteLine($"   {cell.AccessibilityLabel}{(cell.Said is { } value ? ", " + value : "")}, {cell.AccessibilityTraits}");
                 True(!string.IsNullOrWhiteSpace(cell.AccessibilityLabel), where + " has a line without words");
             }
             var keys = Now.Parts.Select(part => part.Rows.Select(row => row.Key).ToArray());
@@ -288,7 +288,7 @@ internal sealed class IosTests(UIWindow window)
         Line(Now, "Time: ");
         await Press("An artist");
         await Press("Saturday");
-        True(Cell(Now, "An artist").AccessibilityValue == "Off", "The switch still says on");
+        True(Cell(Now, "An artist").Said == "Off", "The switch still says on");
         await Press("Time: ");
         True(Top<TimeScreen>().Picker.Date != null, "There is no time");
         await tabs.DismissViewControllerAsync(false);
@@ -343,7 +343,7 @@ internal sealed class IosTests(UIWindow window)
         await Wait();
         Same("shoegaze, under alternative rock", Now.Parts[1].Rows[0].Text.ToLowerInvariant());
         await Press(Now.Parts[1].Rows[0].Text);
-        Same("Ticked", Cell(Now, Now.Parts[1].Rows[0].Text).AccessibilityValue);
+        Same("Ticked", Cell(Now, Now.Parts[1].Rows[0].Text).Said);
         ((SearchScreen)Now).Look("");
         await Wait();
         True(!Now.Parts[1].Title.StartsWith("None"), "The search lost the tick");
@@ -442,14 +442,14 @@ internal sealed class IosTests(UIWindow window)
         {
             Now.List.ScrollToRow(NSIndexPath.FromRowSection(at, 1), UITableViewScrollPosition.Top, false);
             await Wait(60);
-            foreach (var cell in Now.List.VisibleCells.OfType<RowCell>().Where(cell => cell.AccessibilityValue != null)) Same("Not ticked", cell.AccessibilityValue);
+            foreach (var cell in Now.List.VisibleCells.OfType<RowCell>().Where(cell => cell.Said != null)) Same("Not ticked", cell.Said);
         }
         await Press("Tick all");
         for (int at = Math.Min(all, 60) - 1; at >= 0; at -= 3)
         {
             Now.List.ScrollToRow(NSIndexPath.FromRowSection(at, 1), UITableViewScrollPosition.Top, false);
             await Wait(60);
-            foreach (var cell in Now.List.VisibleCells.OfType<RowCell>().Where(cell => cell.AccessibilityValue != null)) Same("Ticked", cell.AccessibilityValue);
+            foreach (var cell in Now.List.VisibleCells.OfType<RowCell>().Where(cell => cell.Said != null)) Same("Ticked", cell.Said);
         }
     }
 
