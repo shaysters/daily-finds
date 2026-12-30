@@ -102,7 +102,13 @@ public sealed class SyncActivity : Screen
     /// <summary>Goes on with what was ticked in setup, one after the other.</summary>
     private async Task Connect(IReadOnlyList<SyncWay> ways)
     {
-        foreach (var way in clouds.Keys.Where(way => ways.Contains(way) && !page.Connected(way)).ToList()) { await Change(way); if (IsDestroyed) return; }
+        foreach (var way in clouds.Keys.Where(way => ways.Contains(way) && !page.Connected(way)).ToList())
+        {
+            await Change(way);
+            if (IsDestroyed) return;
+            // Nobody is asked twice for what they connected or closed.
+            Services.Try(() => App.Syncing.Plan([.. App.Syncing.Planned.Where(one => one != way)]));
+        }
         if (ways.Contains(SyncWay.Wifi)) Say((Line + " " + SyncPage.WifiNext).Trim());
     }
 

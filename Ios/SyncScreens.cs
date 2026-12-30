@@ -82,7 +82,12 @@ internal sealed class SyncScreen : Screen
     /// <summary>Goes on with what was ticked in setup, one after the other.</summary>
     private async Task Connect()
     {
-        foreach (var way in new[] { SyncWay.Google, SyncWay.Dropbox }.Where(way => ways.Contains(way) && !page.Connected(way) && (way != SyncWay.Google || page.HasGoogle)).ToList()) await Change(way);
+        foreach (var way in new[] { SyncWay.Google, SyncWay.Dropbox }.Where(way => ways.Contains(way) && !page.Connected(way) && (way != SyncWay.Google || page.HasGoogle)).ToList())
+        {
+            await Change(way);
+            // Nobody is asked twice for what they connected or closed.
+            Services.Try(() => App.Syncing.Plan([.. App.Syncing.Planned.Where(one => one != way)]));
+        }
         if (ways.Contains(SyncWay.Wifi)) Say((Line + " " + SyncPage.WifiNext).Trim());
     }
 
