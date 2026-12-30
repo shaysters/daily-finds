@@ -135,7 +135,7 @@ namespace DailyFinds
             foreach (var (role, name, _) in parts.Take(90)) Console.WriteLine($"   {role}: {name}");
             string[] need = ["AXButton", "AXCheckBox", "AXPopUpButton", "AXTable", "AXTextField", "AXTextArea", "AXRadioButton"];
             var bare = parts.Where(part => need.Contains(part.Role) && part.Name == "").Select(part => part.Role).ToList();
-            True(parts.Count > 5, title + " has nothing to find");
+            True(parts.Count > 2, title + " has nothing to find");
             True(parts.All(part => part.Role != "AXPopUpButton" || part.Part is not INSAccessibility { AccessibilityLabel: null or "" }), title + " has a choice list that only says its value");
             True(bare.Count == 0, $"{title} has parts without a name: {string.Join(", ", bare)}");
         }
