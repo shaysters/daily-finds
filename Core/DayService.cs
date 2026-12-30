@@ -83,7 +83,7 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
             if (!library.CanPick || library.Day(date) != null || Stored() is { } shown && shown.Date > Today) return;
             string print = Fingerprint();
             var choices = library.Choices;
-            var day = library.Prepared is { } kept && kept.Fingerprint == print && kept.Day.Date == date ? kept.Day
+            var day = Prepared is { } kept && kept.Fingerprint == print && kept.Day.Date == date ? kept.Day
                 : new DayPicks(date, IsSurprise(choices, date), choices.Kinds, [], null, false);
             foreach (var kind in day.Missing().ToArray())
             {
@@ -93,11 +93,11 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
                 {
                     if (library.Day(date) != null || Fingerprint() != print) return;
                     // What another device has shown, or has ready too, stays. Only its gaps are filled.
-                    if (library.Prepared is { } now && now.Fingerprint == print && now.Day.Date == date) day = now.Day;
+                    if (Prepared is { } now && now.Fingerprint == print && now.Day.Date == date) day = now.Day;
                     Pick[] fresh = [.. found.Picks.Where(pick => day.Missing().Contains(pick.Kind))];
                     if (fresh.Length == 0) continue;
                     day = day with { Picks = [.. day.Picks.Concat(fresh).OrderBy(pick => pick.Kind)] };
-                    library.SavePrepared(new(print, day));
+                    library.SavePrepared(new(print, day, Prepared is { Shown: true } ready && ready.Day.Date == date));
                 }
             }
         }
@@ -138,30 +138,33 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
             StoredNow();
             var before = library.Day(today);
             DayPicks? ahead = null;
-            foreach (var day in days.OrderBy(day => day.Date))
+            library.DaysOnce(() =>
             {
-                // The clock of the other device is ahead, or it is somewhere with a later time.
-                if (day.Date > today) { ahead ??= day; continue; }
-                if (library.Day(day.Date) is not { } own) { library.AddDay(day); continue; }
-                Pick[] fresh = [.. day.Picks.Where(pick => own.Missing().Contains(pick.Kind) && !own.Picks.Any(seen => seen.Id == pick.Id))];
-                bool album = !own.OnThisDayDone && day.OnThisDayDone;
-                if (fresh.Length > 0 || album) library.FillDay(day.Date, fresh, album ? day.OnThisDay : null, album, album && day.OnThisDayOff);
-            }
+                foreach (var day in days.OrderBy(day => day.Date))
+                {
+                    // The clock of the other device is ahead, or it is somewhere with a later time.
+                    if (day.Date > today) { ahead ??= day; continue; }
+                    if (library.Day(day.Date) is not { } own) { library.AddDay(day); continue; }
+                    Pick[] fresh = [.. day.Picks.Where(pick => own.Missing().Contains(pick.Kind) && !own.Picks.Any(seen => seen.Id == pick.Id))];
+                    bool album = !own.OnThisDayDone && day.OnThisDayDone;
+                    if (fresh.Length > 0 || album) library.FillDay(day.Date, fresh, album ? day.OnThisDay : null, album, album && day.OnThisDayOff);
+                }
+            });
             var tomorrow = today.AddDays(1);
             string print = Fingerprint();
             // What another device has shown comes before anything that is only ready.
-            var ready = library.Prepared is { } kept && kept.Day.Date == tomorrow && kept.Fingerprint == print ? kept : null;
+            var ready = Prepared is { } kept && kept.Day.Date == tomorrow && kept.Fingerprint == print ? kept : null;
             if (ahead?.Date == tomorrow)
             {
                 // The first one that was shown stays, or two that were shown would go on replacing each other.
                 if (ready is not { Shown: true }) library.SavePrepared(new(print, ahead, Shown: true));
             }
-            else if (next != null && next.Day.Date == tomorrow && next.Fingerprint == print && library.Day(tomorrow) == null)
+            else if (next != null && next.Day.Date == tomorrow && (next.Shown || next.Fingerprint == print) && library.Day(tomorrow) == null)
             {
                 if (ready == null || (next.Shown != ready.Shown ? next.Shown : Better(next.Day, ready.Day))) library.SavePrepared(next);
             }
             // Another device had today ready since yesterday, and nothing was shown anywhere yet.
-            if (next?.Day.Date == today && next.Fingerprint == print && library.Day(today) == null) { library.SavePrepared(next); StoredNow(); }
+            if (next?.Day.Date == today && (next.Shown || next.Fingerprint == print) && library.Day(today) == null) { library.SavePrepared(next); StoredNow(); }
             return !ReferenceEquals(before, library.Day(today));
         }
 
@@ -196,7 +199,7 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
         // The clock went back: stay with the newest day already seen. When earlier days are stored too and it is more than
         // a time zone away, the clock was ahead by mistake, and that day waits for its own date. So does one more than a month away.
         if (library.Days.LastOrDefault() is { } newest && newest.Date > today && (newest.Date.DayNumber - today.DayNumber == 1 || library.Days[0].Date > today && newest.Date.DayNumber - today.DayNumber <= 31)) return newest;
-        if (library.Prepared is not { } prepared || prepared.Day.Date != today || prepared.Fingerprint != Fingerprint()) return null;
+        if (Prepared is not { } prepared || prepared.Day.Date != today || prepared.Fingerprint != Fingerprint()) return null;
         var usable = Usable(prepared.Day);
         if (usable.Length == 0) return null;
         library.AddDay(prepared.Day with { Picks = usable });
@@ -209,7 +212,7 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
     /// <summary>A day that was ready but never opened keeps its picks, because a phone may have named them in a notification.</summary>
     private void KeepPassed(DateOnly today)
     {
-        if (library.Prepared is not { } prepared || prepared.Day.Date >= today || library.Day(prepared.Day.Date) != null || prepared.Fingerprint != Fingerprint()) return;
+        if (Prepared is not { } prepared || prepared.Day.Date >= today || library.Day(prepared.Day.Date) != null || prepared.Fingerprint != Fingerprint()) return;
         if (Usable(prepared.Day) is { Length: > 0 } usable) library.AddDay(prepared.Day with { Picks = usable, OnThisDayDone = true });
     }
 
@@ -256,21 +259,26 @@ public sealed class DayService(Library library, Picker picker, GenreCatalogue ca
     private PickRequest Request(DateOnly date, IReadOnlyList<PickKind> kinds, bool surprise, DayPicks? hidden = null)
     {
         // What is ready for another day is spoken for.
-        if (hidden == null && library.Prepared is { } prepared && prepared.Day.Date != date && library.Day(prepared.Day.Date) == null) hidden = prepared.Day;
+        if (hidden == null && Prepared is { } prepared && prepared.Day.Date != date && library.Day(prepared.Day.Date) == null) hidden = prepared.Day;
         return new(date, kinds, library.Choices, library.Blocks, hidden == null ? library.Days : [.. library.Days, hidden],
             // A row left empty on a surprise day can still be filled after every genre was ticked.
             surprise && GenresLeft(library.Choices));
     }
 
-    internal string Fingerprint()
+    /// <summary>What is ready for another day. What another device has shown counts whatever is chosen here since. Up to 1.0.3, the Never again list was noted in the order it was added, and what was made ready then still counts too.</summary>
+    private Prepared? Prepared => library.Prepared is { } kept && (kept.Shown || kept.Fingerprint == Fingerprint(library.Blocks)) ? kept with { Fingerprint = Fingerprint() } : library.Prepared;
+
+    // Two devices can have the list in another order.
+    internal string Fingerprint() => Fingerprint(library.Blocks.OrderBy(block => block.Target).ThenBy(block => block.Id, StringComparer.Ordinal));
+
+    private string Fingerprint(IEnumerable<Block> blocks)
     {
         var choices = library.Choices;
         return JsonSerializer.Serialize(new
         {
             choices.Kinds, choices.AllGenres, Genres = choices.GenreIds.Order(StringComparer.Ordinal), Eras = choices.Eras.Order(), choices.Popularity, choices.Lyrics,
             Surprise = choices.SurpriseOn.Order(), choices.AllCountries, Countries = choices.CountryCodes.Order(StringComparer.Ordinal), choices.LocalArtists, choices.NativeLanguage, choices.Ai, choices.Free,
-            // Two devices can have them in another order.
-            Blocks = library.Blocks.OrderBy(block => block.Target).ThenBy(block => block.Id, StringComparer.Ordinal)
+            Blocks = blocks
         });
     }
 }

@@ -10,6 +10,8 @@ public sealed class MainApp(nint handle, JniHandleOwnership transfer) : Applicat
     /// <summary>Everything the screens work with, once the saved files and lists have been read.</summary>
     internal static Task<Services> Ready { get; private set; } = null!;
     internal static bool OnScreen { get; private set; }
+    /// <summary>What was chosen when the app was left.</summary>
+    internal static (Choices, IReadOnlyList<Block>)? Left { get; private set; }
 
     public override void OnCreate()
     {
@@ -31,6 +33,7 @@ public sealed class MainApp(nint handle, JniHandleOwnership transfer) : Applicat
     public void OnActivityStopped(Activity activity)
     {
         if (--started > 0) return;
+        if (Ready.IsCompletedSuccessfully) Left = (Ready.Result.Choices, Ready.Result.Library.Blocks);
         OnScreen = false;
         if (!Ready.IsCompletedSuccessfully) return;
         var app = Ready.Result;

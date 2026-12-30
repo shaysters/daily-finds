@@ -232,7 +232,7 @@ public sealed class TickActivity : Screen
         if (shared is not { } kept || kept.What != what)
             shared = kept = (what, Genres ? TickModel.Of(App.Genres, choices.AllGenres, choices.GenreIds) : TickModel.Of(App.Countries, choices.AllCountries, choices.CountryCodes));
         model = kept.Model;
-        (words, changed) = ("", false);
+        changed = false;
         Title = group ?? what;
         var column = Column();
         Body.AddView(column);
@@ -240,6 +240,8 @@ public sealed class TickActivity : Screen
         {
             var search = new EditText(this) { Hint = Genres ? "Find a genre" : "Find a country or region", InputType = Android.Text.InputTypes.ClassText };
             search.SetSingleLine(true);
+            // Still there when the page is made again.
+            search.Text = words;
             search.AfterTextChanged += (_, _) => { words = search.Text ?? ""; Fill(); };
             column.AddView(search);
         }

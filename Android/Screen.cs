@@ -78,7 +78,13 @@ public abstract class Screen : Activity
     private bool counted, outdated;
 
     // Only comes while the app is not on the screen. What this page still shows must not be saved over it later.
-    private void Outdated(bool today) { outdated = true; Forget(); }
+    private void Outdated(bool today)
+    {
+        // A find or a day that came in changes nothing here, and then everything stays as it was left.
+        if (MainApp.Left is var (choices, blocks) && choices == App.Choices && ReferenceEquals(blocks, App.Library.Blocks)) return;
+        outdated = true;
+        Forget();
+    }
     /// <summary>What was kept of the choices is not what is saved any more.</summary>
     protected virtual void Forget() { }
 

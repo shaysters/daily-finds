@@ -148,7 +148,7 @@ public static class DayNotice
     {
         var choices = library.Choices;
         if (!library.HasChoices || !choices.Notify) return [];
-        var ready = library.Prepared is { } prepared && prepared.Fingerprint == fingerprint ? prepared.Day : null;
+        var ready = library.Prepared is { } prepared && (prepared.Shown || prepared.Fingerprint == fingerprint) ? prepared.Day : null;
         // These will not be shown.
         if (choices.Ai == AiChoice.LeaveOut && ready != null) ready = ready with { Picks = [.. ready.Picks.Where(pick => AiMusic.Of(pick, library) == AiLevel.None)] };
         if (ready?.Picks.Count == 0) ready = null;
