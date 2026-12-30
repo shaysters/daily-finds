@@ -9,13 +9,23 @@ internal sealed class SetupScreen(Services app) : Screen(app, "Welcome to " + Ap
     [
         new("", [new("what", "Each day you get a song, an artist and an album to discover, from any genre, any country and any era. You get what the day gives you, and you can save what you like."),
             new("how", "Start with everything now, or choose what you want first. You can change it later in Settings."), new("start", "Start", RowKind.Button, Start)]),
-        new("Choose first, if you like", SettingsScreen.Rows(this))
+        new("Choose first, if you like", SettingsScreen.Rows(this)),
+        new(SyncPage.SetupTitle, [new("sync", SyncPage.SetupWhy), .. SyncPage.SetupWays(App.Syncing.Google.Available).Select(row =>
+            new Row(row.Way.ToString(), Plain(row.Text), RowKind.Switch, () => { if (!sync.Remove(row.Way)) sync.Add(row.Way); Refresh(); }, sync.Contains(row.Way)))], SyncPage.SetupAfterOnPhone)
     ];
+
+    private readonly HashSet<SyncWay> sync = [];
 
     private void Start()
     {
         if (App.Choices.Problem is { } problem) { Tell("Almost there", problem); return; }
-        if (Save(App.Begin)) App.Begun();
+        if (!Save(App.Begin)) return;
+        if (sync.Count > 0)
+        {
+            App.Connecting = true;
+            _ = App.Syncing.Start();
+        }
+        App.Begun([.. sync]);
     }
 }
 
@@ -43,11 +53,19 @@ internal sealed class Tabs : UITabBarController
         ViewControllers = [.. pages.Select(page => new UINavigationController(page.Item1) { TabBarItem = new(page.Item1.Title, UIImage.GetSystemImage(page.Item2), null) })];
         app.Keeper.Trouble += text => { if (Awake) Say(text); };
         app.Keeper.Done += () => { NewDay(); Current?.Refresh(); };
+        app.Syncing.Received += _ =>
+        {
+            Current?.Reload();
+            app.Keeper.Forget();
+            Work();
+        };
         app.Days.DayFilled += day => BeginInvokeOnMainThread(() => Filled(day));
     }
 
     /// <summary>What an update changed, told once.</summary>
     internal string? News { get; set; }
+    /// <summary>What was ticked in setup, to be connected first.</summary>
+    internal IReadOnlyList<SyncWay> Connect { get; init; } = [];
     internal Screen? Current => (SelectedViewController as UINavigationController)?.TopViewController as Screen;
     private bool Awake => clock != null;
 
@@ -60,6 +78,7 @@ internal sealed class Tabs : UITabBarController
         if (appeared) return;
         appeared = true;
         if (News is { } news) { News = null; Current?.Tell(WhatsNew.Title, news); }
+        if (Connect.Count > 0) Current?.Show(new UINavigationController(new SyncScreen(app, Connect)));
         Came();
     }
 

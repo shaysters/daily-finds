@@ -36,7 +36,8 @@ internal sealed class SettingsScreen(Services app, Tabs tabs) : Screen(app, "Set
     protected override IReadOnlyList<Part> Build() =>
     [
         new("What you get", Rows(this), SettingsText.StartsNext),
-        new("", [new("never", App.Library.Blocks.Count == 0 ? "Never again list: empty" : $"Never again list: {App.Library.Blocks.Count}", RowKind.Opens, () => Push(new BlockedScreen(App)))]),
+        new("", [new("never", App.Library.Blocks.Count == 0 ? "Never again list: empty" : $"Never again list: {App.Library.Blocks.Count}", RowKind.Opens, () => Push(new BlockedScreen(App))),
+            new("sync", SyncPage.Summary(App.Syncing), RowKind.Opens, () => Push(new SyncScreen(App)))]),
         new("About the app",
         [
             new("help", "How it works", RowKind.Opens, () => Push(new TextScreen(App, "How it works", Help))),
@@ -62,15 +63,26 @@ internal sealed class SettingsScreen(Services app, Tabs tabs) : Screen(app, "Set
         When you get such a message, copy it, and choose Add from a friend on the Finds tab.
         While the app is closed:
         A notification can tell you about new picks. Turn it on in Settings, under App. Open the app now and then: it gets the next day's music while it is open, and the notifications stop a week after you last opened it.
-        Your finds, history and settings stay on this device, and are in its backup. Deleting the app removes them.
+        More than one device:
+        Sync with other devices, in Settings, keeps your finds, picks and choices the same on all of them.
+        Without syncing, your finds, history and settings stay on this device, and are in its backup. Deleting the app removes them.
         """;
 }
 
 /// <summary>A page that changes choices. They are saved when it is left.</summary>
 internal abstract class ChangeScreen(Services app, string title, string? hint = null) : SearchScreen(app, title, hint)
 {
-    private bool waiting;
+    private bool waiting, counted;
     private UINavigationController? way;
+
+    // Told for every page that goes, also for those under the one on top.
+    public override void DidMoveToParentViewController(UIViewController? parent)
+    {
+        base.DidMoveToParentViewController(parent);
+        if (parent != null == counted) return;
+        counted = parent != null;
+        App.Editing += counted ? 1 : -1;
+    }
 
     /// <summary>What cannot be saved now, or null.</summary>
     protected abstract string? Problem { get; }

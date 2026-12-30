@@ -44,6 +44,8 @@ namespace DailyFinds
                 (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered)
             })
             {
+                // A box that never closes must not stop everything without a word.
+                using var stuck = new Timer(_ => { Console.WriteLine($"FAIL {name}: still busy after a minute"); System.Environment.Exit(1); }, null, 60_000, Timeout.Infinite);
                 try { test(); Console.WriteLine($"ok   {name}"); }
                 catch (Exception error) { failed++; Console.WriteLine($"FAIL {name}: {error}"); }
             }
@@ -162,6 +164,8 @@ namespace DailyFinds
         {
             using var one = Open(library => library.SaveFinds([new(Sample.Pick(id: "x", title: "From One"), new(2026, 12, 1), "")]));
             using var two = Open();
+            // As the app does it while this window is open.
+            one.Services.Harmless = two.Services.Harmless = true;
             var window = new SyncWindow(one.Services.Syncing, _ => true, [SyncWay.Wifi]) { Speak = one.Said.Add };
             Same(SyncPage.NoDevice, window.Texts.Single());
             // One shows the number in the real box, and the other types it in the real box.
