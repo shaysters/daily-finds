@@ -62,7 +62,9 @@ final class Outside: XCTestCase {
 
     private func look(_ page: String) throws {
         var bad: [String] = []
-        try app.performAccessibilityAudit { issue in
+        // Trying every text size takes an iPad longer than Apple's check may last. The iPhone does that part, and testLargestText looks at it on both.
+        let what: XCUIAccessibilityAuditType = UIDevice.current.userInterfaceIdiom == .pad ? .all.subtracting(.dynamicType) : .all
+        try app.performAccessibilityAudit(for: what) { issue in
             let what = "\(page): \(issue.compactDescription) [\(issue.auditType.rawValue)] \(issue.element?.label ?? "?") \(issue.element?.elementType.rawValue ?? 0)"
             print("AUDIT \(what)")
             // While the keyboard is there, its own nameless parts are found too.
@@ -163,7 +165,12 @@ final class Outside: XCTestCase {
         XCTAssertTrue(allow.waitForExistence(timeout: 8), "The phone did not ask about notifications")
         allow.tap()
         sleep(1)
-        XCTAssertEqual(see("Show a notification").value as? String, "On")
+        // VoiceOver says On for the value 1, but only when the line is a real switch.
+        see("Show a notification")
+        let lines = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Show a notification'")).allElementsBoundByIndex
+        for line in lines { print("FOUND switch line, kind \(line.elementType.rawValue), value \(line.value ?? "none")") }
+        XCTAssertTrue(lines.contains { $0.value as? String == "On" || ($0.elementType == .switch && $0.value as? String == "1") }, "The switch does not say it is on")
+        XCTAssertFalse(lines.contains { $0.elementType != .switch && $0.value as? String == "1" }, "A line that is no switch says 1")
         back()
         see("App: notification on")
         app.terminate()
