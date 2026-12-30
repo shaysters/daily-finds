@@ -2,7 +2,7 @@
 
 ## iPhone 0.9.0 - not published yet
 
-The first version for iPhone and iPad, with iOS 15 or newer. It does what the Android version does, and is made to be used with VoiceOver.
+The first version for iPhone and iPad, with iOS 15 or newer. It does what the Android version does, and is made to be used with VoiceOver. It can sync with your other devices.
 
 ## Next version - not published yet
 
@@ -12,6 +12,21 @@ The first version for iPhone and iPad, with iOS 15 or newer. It does what the An
 - Translators can try their work in the app. See the notes at the top of their file.
 - A day that was prepared but never opened now keeps its picks, also when you change your settings in the meantime.
 - Your music journey counts in shorter sentences.
+
+## Mac, next version - not published yet
+
+- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in the File menu. Use the same Wi-Fi, your own Dropbox, or both. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- Once a device is connected, syncing happens by itself. The ways to sync can be chosen in setup.
+
+## Linux, next version - not published yet
+
+- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in the File menu. Use the same Wi-Fi, your own Dropbox, or both. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- Once a device is connected, syncing happens by itself. The ways to sync can be chosen in setup.
+
+## Android, next version - not published yet
+
+- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in Settings. Use the same Wi-Fi, your own Dropbox, or both. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- Once a device is connected, syncing happens by itself. The ways to sync can be chosen in setup.
 
 ## 1.0.3 - 2026-12-28
 

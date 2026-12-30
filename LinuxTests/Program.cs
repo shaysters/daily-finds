@@ -188,7 +188,7 @@ namespace DailyFinds
                     boxes.Add(box.Window.Title);
                     Picture("sync-connect-" + step);
                     Named(box.Window, box.Window.Title);
-                    if (step == 1) box.Window.Respond(ResponseType.Accept); else box.OpenPage();
+                    if (step == 1) _ = box.Try(); else box.OpenPage();
                     Until(() => opened != null, "The browser was not opened");
                     boxes.Add(opened!);
                     opened = null;
