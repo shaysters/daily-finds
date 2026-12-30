@@ -33,19 +33,19 @@ namespace DailyFinds
         {
             pictures = Directory.CreateDirectory(folder).FullName;
             int failed = 0;
-            foreach (var (name, test) in (List<(string, Action)>)
-            [
-                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), .. Enumerable.Repeat<(string, Action)>((nameof(WhatComesInIsShown), WhatComesInIsShown), 12),
+            foreach (var (name, test) in new (string, Action)[]
+            {
+                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(WhatComesInIsShown), WhatComesInIsShown),
                 (nameof(SetupAsksAboutSyncing), SetupAsksAboutSyncing), (nameof(KeysStayOnThisComputer), KeysStayOnThisComputer),
                 (nameof(TodayIsListed), TodayIsListed), (nameof(EverythingHasAName), EverythingHasAName), (nameof(KeysWork), KeysWork), (nameof(FindsCanBeSavedAndRemoved), FindsCanBeSavedAndRemoved),
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
                 (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
                 (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
                 (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered)
-            ])
+            })
             {
                 // A box that never closes must not stop everything without a word.
-                using var stuck = new Timer(_ => { Console.WriteLine($"FAIL {name}: still busy after a minute"); Stacks(); System.Environment.Exit(1); }, null, 60_000, Timeout.Infinite);
+                using var stuck = new Timer(_ => { Console.WriteLine($"FAIL {name}: still busy after a minute"); System.Environment.Exit(1); }, null, 60_000, Timeout.Infinite);
                 try { test(); Console.WriteLine($"ok   {name}"); }
                 catch (Exception error) { failed++; Console.WriteLine($"FAIL {name}: {error}"); }
             }
@@ -54,18 +54,6 @@ namespace DailyFinds
         }
 
         // ---- Helpers ----
-
-        /// <summary>Writes down what every thread is doing.</summary>
-        private static void Stacks()
-        {
-            try
-            {
-                using var tool = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/usr/bin/sample", $"{System.Environment.ProcessId} 1 -mayDie") { RedirectStandardOutput = true, RedirectStandardError = true })!;
-                string text = tool.StandardOutput.ReadToEnd();
-                foreach (string line in text.Split('\n').Take(260)) Console.WriteLine("stack " + line);
-            }
-            catch (Exception error) { Console.WriteLine("stack " + error.Message); }
-        }
 
         private static void True(bool value, string why) { if (!value) throw new InvalidOperationException(why); }
         private static void Same<T>(T expected, T found) => True(EqualityComparer<T>.Default.Equals(expected, found), $"Expected: {expected}\nFound: {found}");
@@ -266,10 +254,8 @@ namespace DailyFinds
             bool early = false, over = false;
             // Without an event, a box can go on waiting after it was closed.
             void Leave() { if (over) return; NSApplication.SharedApplication.AbortModal(); After(0.5, Leave); }
-            After(0.3, () => { Console.WriteLine("   the box is there"); _ = one.Services.Syncing.Now(false); Console.WriteLine("   asked to sync"); Wait(1.5); Console.WriteLine("   waited"); early = two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"); Console.WriteLine("   the box closes"); Leave(); });
-            Console.WriteLine("   the box opens");
+            After(0.3, () => { _ = one.Services.Syncing.Now(false); Wait(1.5); early = two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"); Leave(); });
             try { Ui.Show("A box", "It is open."); } finally { over = true; }
-            Console.WriteLine("   the box is gone");
             True(!early, "It was changed under an open box");
             Until(() => two.Services.Library.Finds.Any(find => find.Pick.Title == "Later"), "It never came in after the box");
         }
