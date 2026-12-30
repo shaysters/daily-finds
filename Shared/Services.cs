@@ -12,7 +12,7 @@ internal sealed partial class Services
     private bool again;
     private string? problem;
 
-    internal Services(string folder, HttpMessageHandler? web = null, TimeProvider? time = null)
+    internal Services(string folder, HttpMessageHandler? web = null, TimeProvider? time = null, WifiPlaces? places = null, GoogleApp? google = null)
     {
         time ??= TimeProvider.System;
         http = new(web);
@@ -23,6 +23,8 @@ internal sealed partial class Services
         Days = new(Library, new Picker(new MusicService(http), Genres, Random.Shared, Countries, Guide.Ai), Genres, time);
         Lists = new(Library);
         Finder = new(http, Guide);
+        turns = new(Post, () => Harmless || !Unanswered);
+        Syncing = new(Library, Days, Vault(folder), turns.Run, System.Environment.MachineName, time, places ?? (System.Environment.GetEnvironmentVariable("DAILYFINDS_ONLY_HERE") == "1" ? WifiPlaces.Here : null), web, google ?? GoogleHere);
     }
 
     internal Library Library { get; }
@@ -32,6 +34,24 @@ internal sealed partial class Services
     internal DayService Days { get; }
     internal PickLists Lists { get; }
     internal PreviewFinder Finder { get; }
+    internal Syncing Syncing { get; }
+    private readonly WindowTurns turns;
+    /// <summary>True while the window for syncing is open. It saves nothing that it showed, so what comes in need not wait for it.</summary>
+    internal bool Harmless { get; set; }
+    /// <summary>True while devices are connected for the first time. New picks wait for that, because another device may have them.</summary>
+    internal bool Connecting { get; set; }
+
+    /// <summary>The keys for syncing. Only this computer can open them, and only this user can read the folder.</summary>
+    internal static SyncVault Vault(string folder)
+    {
+        Try(() =>
+        {
+            Directory.CreateDirectory(folder);
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        });
+        var own = new SyncLock(Machine + System.Environment.UserName);
+        return new(folder, own.Close, own.Open);
+    }
 
     /// <summary>Something new is known about an artist. The text is only set when it should also be said.</summary>
     internal event Action<string?>? Learned;
@@ -52,7 +72,7 @@ internal sealed partial class Services
     /// <summary>Fills what is missing. While it is busy, it looks once more afterwards.</summary>
     internal Task Work()
     {
-        if (!Library.HasChoices || closing.IsCancellationRequested) return Task.CompletedTask;
+        if (!Library.HasChoices || Connecting || closing.IsCancellationRequested) return Task.CompletedTask;
         if (work != null) { again = true; return work; }
         return work = Run(closing.Token);
     }
@@ -65,6 +85,7 @@ internal sealed partial class Services
             do
             {
                 again = false;
+                await Syncing.Before(missing: Library.Day(Days.Today) == null);
                 Report(await Task.Run(async () =>
                 {
                     var today = await Days.GetToday(c);
@@ -96,7 +117,12 @@ internal sealed partial class Services
     /// <summary>The next choices or blocks can meet the same problem, and then it is worth hearing again.</summary>
     internal void Forget() => problem = null;
 
-    internal void Close() => closing.Cancel();
+    internal void Close()
+    {
+        closing.Cancel();
+        turns.Dispose();
+        Syncing.Dispose();
+    }
 
     // ---- Artists ----
 

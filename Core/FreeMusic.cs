@@ -23,7 +23,7 @@ public sealed partial record FreeMusic(string Item, string File, string Song, st
 
     /// <summary>Null when any part is not what the Archive would give, since a friend's message can hold anything.</summary>
     public FreeMusic? Checked() => ItemName().IsMatch(Item) && File.Length <= 300 && File.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) && !File.Contains('\\')
-        && File.Split('/').All(part => part is not ("" or "." or "..")) && Song.Length > 0 && Words(Licence) != "" ? this : null;
+        && File.Split('/').All(part => part is not ("" or "." or "..")) && Song.Length > 0 && Allows(Licence) != "" ? this : null;
 
     internal static bool IsItem(string? name) => name != null && ItemName().IsMatch(name);
     public string Page => "https://archive.org/details/" + Item;
@@ -37,18 +37,21 @@ public sealed partial record FreeMusic(string Item, string File, string Song, st
     }
 
     /// <summary>What the licence allows, in plain words. Empty for one that is not known.</summary>
-    public static string Words(string licence)
+    public static string Allows(string licence)
     {
-        if (licence == "zero") return "Its page says the maker gave up their rights, so anyone may use it.";
-        if (licence == "mark") return "Its page says it is in the public domain, so anyone may use it.";
+        if (licence == "zero") return Words.Of("Its page says the maker gave up their rights, so anyone may use it.");
+        if (licence == "mark") return Words.Of("Its page says it is in the public domain, so anyone may use it.");
         if (!Licence_().IsMatch(licence)) return "";
-        string[] parts = licence.Split('/')[0].Split('-');
-        var limits = new List<string> { "credit the artist" };
-        if (parts.Contains("nc")) limits.Add("do not make money from it");
-        if (parts.Contains("nd")) limits.Add("do not change it or put it in a video");
-        if (parts.Contains("sa")) limits.Add("share your own version, or a video with it, under the same licence");
-        string all = limits.Count == 1 ? limits[0] : string.Join(", ", limits.SkipLast(1)) + " and " + limits[^1];
-        return $"Its page gives the licence Creative Commons {parts.Aggregate("", (text, part) => text + (text == "" ? "" : "-") + part.ToUpperInvariant())} {licence.Split('/')[1]}. You may share and use it if you {all}.";
+        string kind = licence.Split('/')[0];
+        return Words.Of("Its page gives the licence Creative Commons {licence}.", $"{kind.ToUpperInvariant()} {licence.Split('/')[1]}") + " " + kind switch
+        {
+            "by" => Words.Of("You may share and use it if you credit the artist."),
+            "by-nc" => Words.Of("You may share and use it if you credit the artist and do not make money from it."),
+            "by-nd" => Words.Of("You may share and use it if you credit the artist and do not change it or put it in a video."),
+            "by-sa" => Words.Of("You may share and use it if you credit the artist and share your own version, or a video with it, under the same licence."),
+            "by-nc-nd" => Words.Of("You may share and use it if you credit the artist, do not make money from it and do not change it or put it in a video."),
+            _ => Words.Of("You may share and use it if you credit the artist, do not make money from it and share your own version, or a video with it, under the same licence.")
+        };
     }
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z")]

@@ -9,6 +9,7 @@ public sealed record GitHubOffer(Version Version, string Notes, Uri Download)
 
     public static GitHubOffer? Android(JsonNode? releases, Version current) => Newest(releases, current, "android-v", ".apk");
     public static GitHubOffer? Mac(JsonNode? releases, Version current) => Newest(releases, current, "mac-v", ".zip");
+    public static GitHubOffer? Ios(JsonNode? releases, Version current) => Newest(releases, current, "ios-v", ".ipa");
     /// <param name="processor">x64 or arm64.</param>
     /// <param name="ending">The ending of the kind of download this computer uses.</param>
     public static GitHubOffer? Linux(JsonNode? releases, Version current, string processor, string ending) => Newest(releases, current, "linux-v", ending, $"-Linux-{processor}-");

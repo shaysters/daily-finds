@@ -76,8 +76,7 @@ internal sealed partial class MainWindow
 
     private void OpenShop(PlatformLink link)
     {
-        string shop = link.Label.Split(',')[0];
-        OpenLink(link, shop == "Artist's own site" ? "Opened the artist's own site." : (link.Exact ? $"Opened the {char.ToLowerInvariant(shop[0])}{shop[1..]}." : $"Opened a search on {shop["Search ".Length..]}.") + " Nothing is bought until you pay there.");
+        OpenLink(link, link.Opened);
     }
 
     private Pick Linked(Pick pick) => App.Lists.Linked(pick);
@@ -124,7 +123,7 @@ internal sealed partial class MainWindow
     {
         if (starting != null || Current != Finds || Entry?.Find is not { } find) return;
         if (!Ask("Remove from Finds?", Picker.NameOf(find.Pick.Kind, find.Pick.Title, find.Pick.ArtistName), "Remove")) return;
-        if (!Saved(() => App.Library.SaveFinds(App.Library.Finds.Where(row => row != find)))) return;
+        if (!Saved(() => App.Library.Remove(find.Pick))) return;
         ShowFinds();
         Focus(Finds);
         Say("Removed.");
@@ -228,6 +227,43 @@ internal sealed partial class MainWindow
         Today.Show(App.Lists.Today(day, shown), true);
         LearnToday();
         if (trouble != null) Say(trouble);
+    }
+
+    // ---- Syncing ----
+
+    /// <summary>The ways of syncing that were ticked in the first setup.</summary>
+    internal IReadOnlyList<SyncWay> FirstSync { get; set; } = [];
+
+    /// <summary>Connects what was ticked in setup, and then looks for music.</summary>
+    private void SyncThenWork()
+    {
+        if (FirstSync.Count == 0) { _ = App.Work(); return; }
+        App.Connecting = true;
+        _ = App.Syncing.Start();
+        Services.Post(() =>
+        {
+            try { ShowSyncing(FirstSync); }
+            finally { App.Connecting = false; }
+            _ = App.Work();
+        });
+    }
+
+    internal void ShowSyncing(IReadOnlyList<SyncWay> connect)
+    {
+        var window = new SyncWindow(App.Syncing, OpenAddress, connect);
+        App.Harmless = true;
+        try { window.Run(); }
+        finally { App.Harmless = false; }
+    }
+
+    /// <summary>Another device sent something new.</summary>
+    private void Received(bool today)
+    {
+        if (today && App.Library.Day(shown) is { } day) { Today.Show(App.Lists.Today(day, shown)); LearnToday(); }
+        else if (today) ShowToday();
+        if (Current == Finds) ShowFinds(); else if (Current == History) ShowHistory();
+        App.Forget();
+        if (started) _ = App.Work();
     }
 
     // ---- New versions ----

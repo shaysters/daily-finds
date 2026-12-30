@@ -6,7 +6,7 @@ internal sealed class BlockedDialog : AppearanceForm
     private readonly Library library;
     private bool showing;
 
-    internal ListBox Rows { get; } = new() { AccessibleName = "Never again", IntegralHeight = false };
+    internal ListBox Rows { get; } = new() { AccessibleName = Words.Of("Never again"), IntegralHeight = false };
     internal CheckBox Wider { get; } = Ui.Check("");
     internal CheckBox ListedUnder { get; } = Ui.Check(NeverAgainDialog.ListedText);
     internal Button Remove { get; }
@@ -19,12 +19,12 @@ internal sealed class BlockedDialog : AppearanceForm
     internal BlockedDialog(Library library)
     {
         this.library = library;
-        Text = "Never again";
+        Text = Words.Of("Never again");
         ClientSize = new(600, 380);
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = MinimizeBox = MaximizeBox = false;
-        Remove = Ui.Button("&Remove", RemoveSelected);
-        var close = new Button { Text = "Close", AutoSize = true, DialogResult = DialogResult.Cancel };
+        Remove = Ui.Button(Words.Of("&Remove"), RemoveSelected);
+        var close = new Button { Text = Words.Of("Close"), AutoSize = true, DialogResult = DialogResult.Cancel };
         CancelButton = close;
         Rows.SelectedIndexChanged += (_, _) => ShowSelected();
         Rows.KeyDown += (_, key) => { if (key.KeyCode == Keys.Delete) RemoveSelected(); };
@@ -39,7 +39,7 @@ internal sealed class BlockedDialog : AppearanceForm
         showing = true;
         Rows.Items.Clear();
         foreach (var block in library.Blocks) Rows.Items.Add(new Row(block));
-        if (Rows.Items.Count == 0) Rows.Items.Add("Nothing is here yet.");
+        if (Rows.Items.Count == 0) Rows.Items.Add(Words.Of("Nothing is here yet."));
         Rows.SelectedIndex = Math.Clamp(select, 0, Rows.Items.Count - 1);
         showing = false;
         ShowSelected();
@@ -90,7 +90,7 @@ internal static class Saving
     internal static string? Quietly(Action save)
     {
         try { save(); return null; }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) { return "Something could not be saved. " + error.Message; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException) { return Words.Of("Something could not be saved.") + " " + error.Message; }
     }
 
     internal static bool Try(IWin32Window? owner, Action save)
@@ -99,7 +99,7 @@ internal static class Saving
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             Failed?.Invoke(error.Message);
-            if (Failed == null) MessageBox.Show(owner, "This could not be saved.\r\n\r\n" + error.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (Failed == null) MessageBox.Show(owner, Words.Of("This could not be saved.") + "\r\n\r\n" + error.Message, AppInfo.Name, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return false;
         }
     }

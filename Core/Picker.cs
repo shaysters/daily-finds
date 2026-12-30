@@ -15,8 +15,8 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
 
     private enum Miss { Nothing, Era, Lyrics }
 
-    public const string CannotReach = $"The music services could not be reached. {AppInfo.Name} will try again.";
-    public const string Busy = $"A music service is busy, so the album could not be checked yet. {AppInfo.Name} will try again.";
+    public static string CannotReach => Words.Of("The music services could not be reached. Daily Finds will try again.");
+    public static string Busy => Words.Of("A music service is busy, so the album could not be checked yet. Daily Finds will try again.");
 
     public async Task<PickResult> Pick(PickRequest ask, CancellationToken c)
     {
@@ -344,7 +344,7 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
         _ => true
     };
 
-    public static string NameOf(PickKind kind, string title, string artist) => kind == PickKind.Artist ? artist : $"{title} by {artist}";
+    public static string NameOf(PickKind kind, string title, string artist) => kind == PickKind.Artist ? artist : Words.Of("{title} by {artist}", title, artist);
 
     private async Task<string?> GenreText(Genre genre, CancellationToken c)
     {
@@ -434,14 +434,14 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
             Math.Abs(day.Date.DayNumber - ask.Date.DayNumber) <= ArtistRestDays && day.Picks.Any(pick => FreeMusic.SameArtist(artists, main, pick)));
 
         internal string FreeProblem => ask.Choices.Lyrics != LyricsChoice.Any
-            ? "Free music has no label for explicit lyrics. To hear it, choose any songs under Lyrics in Settings, or do not choose only free music."
-            : "No new free music fit your genre and era choices this time. The app will keep trying. Choosing more of them in Settings will help.";
+            ? Words.Of("Free music has no label for explicit lyrics. To hear it, choose any songs under Lyrics in Settings, or do not choose only free music.")
+            : Words.Of("No new free music fit your genre and era choices this time. The app will keep trying. Choosing more of them in Settings will help.");
         internal string Problem => AlbumsBusy ? Busy :
-            Misses[Miss.Era] > 0 && Misses[Miss.Era] >= Misses[Miss.Lyrics] ? "Nothing new fit the eras you chose. Choosing more eras in Settings will help." :
-            Misses[Miss.Lyrics] > 0 ? "Nothing new fit your lyrics choice, because most of what was found had no matching label." :
-            ask.Choices.Popularity == Popularity.RadioHits && !ask.Surprise ? "No new radio hit fit your choices this time. The app will keep trying." + (ask.Choices.AllGenres ? "" : " Choosing more genres in Settings can help.") :
-            !ask.Choices.AllCountries || ask.Choices.NativeLanguage ? "Nothing new fit your country, language and genre choices. Choosing more countries in Settings will help." :
-            ask.Surprise ? "Nothing new was found for this surprise day yet. The app will keep trying." :
-            "Nothing new was found in the genres you chose. Choosing more genres in Settings will help.";
+            Misses[Miss.Era] > 0 && Misses[Miss.Era] >= Misses[Miss.Lyrics] ? Words.Of("Nothing new fit the eras you chose. Choosing more eras in Settings will help.") :
+            Misses[Miss.Lyrics] > 0 ? Words.Of("Nothing new fit your lyrics choice, because most of what was found had no matching label.") :
+            ask.Choices.Popularity == Popularity.RadioHits && !ask.Surprise ? ask.Choices.AllGenres ? Words.Of("No new radio hit fit your choices this time. The app will keep trying.") : Words.Of("No new radio hit fit your choices this time. The app will keep trying. Choosing more genres in Settings can help.") :
+            !ask.Choices.AllCountries || ask.Choices.NativeLanguage ? Words.Of("Nothing new fit your country, language and genre choices. Choosing more countries in Settings will help.") :
+            ask.Surprise ? Words.Of("Nothing new was found for this surprise day yet. The app will keep trying.") :
+            Words.Of("Nothing new was found in the genres you chose. Choosing more genres in Settings will help.");
     }
 }

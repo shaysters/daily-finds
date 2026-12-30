@@ -81,7 +81,7 @@ internal sealed class TextDialog : AppearanceForm
     private readonly Button close;
 
     internal TextDialog(string title, string message, Action? openLink = null, string? primaryAction = null,
-        bool wordWrap = true, string linkCaption = "Open &Manual", string closeCaption = "Close")
+        bool wordWrap = true, string? linkCaption = null, string? closeCaption = null)
     {
         Text = title;
         ClientSize = new(510, 205);
@@ -92,17 +92,17 @@ internal sealed class TextDialog : AppearanceForm
         MaximizeBox = false;
         body = new TextBox
         {
-            AccessibleName = "Text", Text = message, ReadOnly = true,
+            AccessibleName = Words.Of("Text"), Text = message, ReadOnly = true,
             Multiline = true, WordWrap = wordWrap, ScrollBars = wordWrap ? ScrollBars.Vertical : ScrollBars.Both,
             Dock = DockStyle.Fill, TabIndex = 0
         };
-        close = new ShortcutButton { Text = closeCaption, ShortcutText = "Esc", AutoSize = true, DialogResult = DialogResult.Cancel };
+        close = new ShortcutButton { Text = closeCaption ?? Words.Of("Close"), ShortcutText = Words.Of("Esc"), AutoSize = true, DialogResult = DialogResult.Cancel };
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, TabIndex = 1 };
         if (primaryAction != null)
             buttons.Controls.Add(new Button { Text = primaryAction, AutoSize = true, DialogResult = DialogResult.OK, TabIndex = 0 });
         if (openLink != null)
         {
-            var link = new Button { Text = linkCaption, AutoSize = true, TabIndex = buttons.Controls.Count };
+            var link = new Button { Text = linkCaption ?? "Open &Manual", AutoSize = true, TabIndex = buttons.Controls.Count };
             link.Click += (_, _) => openLink();
             buttons.Controls.Add(link);
         }

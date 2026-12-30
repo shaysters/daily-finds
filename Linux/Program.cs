@@ -55,6 +55,7 @@ namespace DailyFinds
     {
         private Services app = null!;
         private MainWindow main = null!;
+        private IReadOnlyList<SyncWay> sync = [];
 
         internal static string Folder => System.Environment.GetEnvironmentVariable("DAILYFINDS_FOLDER") ??
             Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData, System.Environment.SpecialFolderOption.DoNotVerify), "daily-finds");
@@ -66,7 +67,7 @@ namespace DailyFinds
             string? news = null;
             Services.Try(() => news = WhatsNew.Take(app.Library, "Linux", Services.Version));
             if (!app.Library.HasChoices && !Setup()) return 0;
-            main = new(app, Applied) { Changes = news };
+            main = new(app, Applied) { Changes = news, FirstSync = sync };
             ready(main);
             app.Done += Notice;
             // Opened by itself at login, it waits in the background.
@@ -74,7 +75,7 @@ namespace DailyFinds
             // First, because Start can show a box that waits for an answer.
             GLib.Timeout.AddSeconds(30, () => { main.Tick(); Notice(); return true; });
             main.Start();
-            Application.Run();
+            do Application.Run(); while (!main.SendLast());
             main.Previews.Stop();
             app.Close();
             return 0;
@@ -87,6 +88,7 @@ namespace DailyFinds
             while (Services.Try(() => DayNotice.Save(app.Library, chosen, DateTimeOffset.Now)) is { } trouble)
                 if (!Ui.Ask("Not saved", trouble, "&Try Again", "&Quit")) return false;
             Applied(chosen, Choices.Default);
+            sync = window.SyncResult;
             return true;
         }
 

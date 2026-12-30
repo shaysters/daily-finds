@@ -10,9 +10,9 @@ public static class FindsExport
         var text = new StringBuilder();
         foreach (var find in finds)
         {
-            text.Append(ShareText.Line(find.Pick)).Append("\r\nFound on ").Append(find.Found.ToString("D", CultureInfo.CurrentCulture)).Append("\r\n");
-            if (find.From != null) text.Append("From ").Append(find.From).Append("\r\n");
-            if (find.Note != "") text.Append("Note: ").Append(find.Note).Append("\r\n");
+            text.Append(ShareText.Line(find.Pick)).Append("\r\n").Append(Words.Of("Found on {date}", find.Found.ToString("D", CultureInfo.CurrentCulture))).Append("\r\n");
+            if (find.From != null) text.Append(Words.Of("From {name}", find.From)).Append("\r\n");
+            if (find.Note != "") text.Append(Words.Of("Note: {note}", find.Note)).Append("\r\n");
             if (find.Pick.Free is { } free) text.Append(free.Page).Append("\r\n").Append(ShareText.Free(find.Pick)).Append("\r\n");
             text.Append("\r\n");
         }
@@ -23,11 +23,11 @@ public static class FindsExport
     {
         // Excel only splits the columns at the sign Windows is set to.
         char sign = CultureInfo.CurrentCulture.TextInfo.ListSeparator.Trim() == ";" ? ';' : ',';
-        var text = new StringBuilder().AppendJoin(sign, "Date", "Kind", "Title", "Artist", "Year", "Genre", "Note", "From").Append("\r\n");
+        var text = new StringBuilder().AppendJoin(sign, Words.Of("Date"), Words.Of("Kind"), Words.Of("Title"), Words.Of("Artist"), Words.Of("Year"), Words.Of("Genre"), Words.Of("Note"), Words.Of("From")).Append("\r\n");
         foreach (var find in finds)
             text.AppendJoin(sign, new[]
             {
-                find.Found.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), find.Pick.Kind.ToString(), Cell(find.Pick.Title), Cell(find.Pick.ArtistName),
+                find.Found.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ShareText.KindName(find.Pick.Kind), Cell(find.Pick.Title), Cell(find.Pick.ArtistName),
                 find.Pick.Year?.ToString(CultureInfo.InvariantCulture), Cell(find.Pick.GenreName), Cell(find.Note), Cell(find.From ?? "")
             }).Append("\r\n");
         return text.ToString();

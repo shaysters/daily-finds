@@ -7,12 +7,16 @@
   <PropertyGroup>
     <!-- Only for trying a pretend update on this computer, see scripts/try-update.ps1. -->
     <UpdateKey Condition="'$(UpdateKey)' == ''">UpdatePublicKey.xml</UpdateKey>
+    <GoogleFile Condition="'$(GoogleFile)' == ''">$(MSBuildThisFileDirectory)../../DailyFinds-google-key/google.json</GoogleFile>
     <DefineConstants Condition="'$(UpdateTest)' == 'true'">$(DefineConstants);UPDATE_TEST</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Vendor/Onj.SignedUpdater/Onj.SignedUpdater.csproj" />
     <EmbeddedResource Include="$(UpdateKey)" LogicalName="DailyFinds.UpdatePublicKey.xml" />
+    <!-- What Google gave out for this app. It is kept outside this folder and never published as a file. Without it, the app is built without Google. -->
+    <EmbeddedResource Include="$(GoogleFile)" LogicalName="DailyFinds.Google.json" Condition="Exists('$(GoogleFile)')" />
     <EmbeddedResource Include="../CHANGELOG.md" LogicalName="DailyFinds.Changelog.md" />
+    <EmbeddedResource Include="Languages/*.txt" LogicalName="DailyFinds.Languages.%(Filename)" />
     <EmbeddedResource Include="Hanzi.txt" LogicalName="DailyFinds.Hanzi.txt" />
     <EmbeddedResource Include="Genres.json" LogicalName="DailyFinds.Genres.json" />
     <EmbeddedResource Include="AiArtists.json" LogicalName="DailyFinds.AiArtists.json" />
@@ -24,6 +28,8 @@
     <InternalsVisibleTo Include="DailyFinds.Android" />
     <InternalsVisibleTo Include="DailyFinds.Mac" />
     <InternalsVisibleTo Include="MacTests" />
+    <InternalsVisibleTo Include="DailyFinds.Ios" />
+    <InternalsVisibleTo Include="IosTests" />
     <InternalsVisibleTo Include="daily-finds" />
     <InternalsVisibleTo Include="LinuxTests" />
   </ItemGroup>

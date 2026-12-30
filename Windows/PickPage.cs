@@ -67,7 +67,7 @@ internal sealed class PickList : AppearanceList
 internal sealed class PickPage : TabPage
 {
     internal PickList List { get; }
-    internal TextBox Details { get; } = new() { AccessibleName = "Details", ReadOnly = true, Multiline = true, ScrollBars = ScrollBars.Vertical, Height = 110 };
+    internal TextBox Details { get; } = new() { AccessibleName = Words.Of("Details"), ReadOnly = true, Multiline = true, ScrollBars = ScrollBars.Vertical, Height = 110 };
     internal Button Play { get; }
     private readonly Func<Pick, string?> about;
 
@@ -79,8 +79,8 @@ internal sealed class PickPage : TabPage
         Play = Ui.Button(MainForm.PlayText, owner.TogglePreview);
         var buttons = new List<Control>
         {
-            Play, Ui.Button("&Open", owner.OpenDefault), Ui.Button(MainForm.FullText, owner.OpenFull), Ui.Button("Suppor&t the artist...", owner.Buy), Ui.Button("&Save to Finds...", owner.SaveFind),
-            Ui.Button("&Never again...", owner.NeverAgain), Ui.Button("Sh&are", owner.Share)
+            Play, Ui.Button(Words.Of("&Open"), owner.OpenDefault), Ui.Button(MainForm.FullText, owner.OpenFull), Ui.Button(Words.Of("Suppor&t the artist..."), owner.Buy), Ui.Button(Words.Of("&Save to Finds..."), owner.SaveFind),
+            Ui.Button(Words.Of("&Never again..."), owner.NeverAgain), Ui.Button(Words.Of("Sh&are"), owner.Share)
         };
         buttons.AddRange(extra.Select(button => Ui.Button(button.Text, button.Run)));
         List.Play += owner.TogglePreview;
