@@ -347,7 +347,8 @@ internal static class SignIn
 
     private sealed class Anchor : NSObject, IASWebAuthenticationPresentationContextProviding
     {
+        // Someone just pressed a button, so there is one.
         public UIWindow GetPresentationAnchor(ASWebAuthenticationSession session) =>
-            UIApplication.SharedApplication.ConnectedScenes.ToArray().OfType<UIWindowScene>().SelectMany(scene => scene.Windows).FirstOrDefault(window => window.IsKeyWindow) ?? new UIWindow();
+            UIApplication.SharedApplication.ConnectedScenes.ToArray().OfType<UIWindowScene>().SelectMany(scene => scene.Windows).OrderByDescending(window => window.IsKeyWindow).First();
     }
 }
