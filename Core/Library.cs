@@ -201,12 +201,18 @@ public sealed class Library
     public ArtistMore? Pages(string id) => pages.Value.FirstOrDefault(artist => artist.Id == id);
     public void SavePages(ArtistMore artist) { lock (gate) pages.Save([.. pages.Value.Where(row => row.Id != artist.Id).Append(artist)]); }
 
-    public void MarkActive(DateOnly date)
+    /// <summary>Saves the days once after many were added or filled. A year of them would take far too long one by one.</summary>
+    internal void DaysOnce(Action work) { lock (gate) days.Once(work); }
+
+    public void MarkActive(DateOnly date) => MarkAllActive([date]);
+
+    internal void MarkAllActive(IEnumerable<DateOnly> dates)
     {
         lock (gate)
         {
-            if (ActiveDates.Contains(date)) return;
-            active.Save([.. ActiveDates.Append(date).Order()]);
+            DateOnly[] all = [.. ActiveDates.Union(dates).Order()];
+            if (all.Length == ActiveDates.Count) return;
+            active.Save(all);
             Changed?.Invoke();
         }
     }
