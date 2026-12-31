@@ -21,10 +21,10 @@ internal sealed partial class SyncWindow
     {
         var box = Ui.Box(text, "", yes, no);
         (box.Buttons[0].KeyEquivalent, box.Buttons[1].KeyEquivalent) = ("", "\r");
-        // A button has only one key of its own, and that is Return.
+        // A button has only one key of its own, and in a box like this the Mac does not even listen to a Return that was moved.
         var keys = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, key =>
         {
-            if (key.KeyCode != 53 || !box.Window.IsVisible) return key;
+            if (key.KeyCode is not (53 or 36 or 76) || !box.Window.IsVisible) return key;
             box.Buttons[1].PerformClick(box.Buttons[1]);
             return null!;
         });
@@ -55,7 +55,7 @@ internal sealed partial class SyncWindow
         now = Ui.Button(Ui.Plain(SyncPage.SyncAtOnce), () => _ = SyncNow());
         var devices = Ui.Scroll(list);
         devices.HeightAnchor.ConstraintEqualTo(80).Active = true;
-        List<NSView> parts = [about, Ui.Heading(SyncPage.WifiTitle),
+        List<NSView> parts = [about, Ui.Button(Ui.Plain(SyncPage.PrivacyButton), OpenPrivacy), Ui.Heading(SyncPage.WifiTitle),
             Ui.Note("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. macOS may ask whether Daily Finds may find devices on your local network, and whether it may accept connections. Choose Allow, or the devices cannot find each other.", 600),
             Ui.Row(showHere, Ui.Button(Ui.Plain(SyncPage.TypeHere), TypeHere)), Ui.Label(Ui.Plain(SyncPage.DevicesTitle)), devices, forget];
         void Cloud(SyncWay way, NSTextField line, NSButton button) => parts.AddRange([Ui.Heading(SyncPage.CloudTitle(way)), Ui.Note(SyncPage.CloudNote(way), 600), line, button]);

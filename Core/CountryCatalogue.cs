@@ -9,11 +9,15 @@ public sealed record Country(string Code, string Name, string Region, IReadOnlyL
 {
     private static readonly string[] Former = ["SU", "YU", "XC", "XG", "CS", "AN"];
 
-    /// <summary>The country itself, for a region such as GB-SCT.</summary>
+    /// <summary>A language with a place of its own, such as L-nav for Navajo. Its music is found by the language, from any country.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsLanguage => Language(Code);
+    internal static bool Language(string? code) => code?.StartsWith("L-", StringComparison.Ordinal) == true;
+
+    /// <summary>The country itself, for a region such as GB-SCT. All languages count as one, so together they get one turn.</summary>
     public static string Whole(string code) => code.Split('-')[0];
 
     /// <summary>The country to ask a shop for, if there still is one.</summary>
-    internal static string? Shop(string? code) => code == null || Former.Contains(code) ? null : Whole(code);
+    internal static string? Shop(string? code) => code == null || Language(code) || Former.Contains(code) ? null : Whole(code);
 }
 
 public sealed class CountryCatalogue

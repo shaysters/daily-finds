@@ -12,7 +12,7 @@ public static class Journey
         if (all.Length == 0) return Words.Of("Your journey starts with your first picks.");
         int Of(PickKind kind) => all.Count(row => row.Pick.Kind == kind);
         int old = days.Count(day => day.OnThisDay != null), friends = library.Finds.Count(find => find.From != null);
-        var countries = all.Where(row => row.Pick.CountryName != null).ToArray();
+        var countries = all.Where(row => row.Pick.CountryName != null && !Country.Language(row.Pick.CountryCode)).ToArray();
         var named = all.Where(row => row.Pick.GenreName != "").ToArray();
         var families = named.Select(row => genres.Find(row.Pick.GenreId)?.Family).OfType<string>().ToArray();
         // The year of an artist is when they started, not when the music is from.
@@ -33,6 +33,7 @@ public static class Journey
         if (newest.Length > 0) Line("\r\n" + Words.Of("Newest countries and regions:"));
         foreach (var (date, pick) in newest) Line(Words.Of("{place}, on {date}, with {name}", Words.Place(pick.CountryName), date.ToString("D"), Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)));
         List(Words.Of("All your countries and regions:"), countries.Select(row => Words.Place(row.Pick.CountryName)));
+        List(Words.Of("Music found by its language:"), all.Where(row => Country.Language(row.Pick.CountryCode)).Select(row => Words.Place(row.Pick.CountryName)));
         if (eras.Length > 0) Line("\r\n" + Words.Of("All your decades:"));
         foreach (var era in eras.GroupBy(era => era).OrderBy(group => group.Key)) Line($"{SettingsText.Era(era.Key)}: {era.Count()}");
         List(Words.Of("All your genre families:"), families.Select(Words.Place));

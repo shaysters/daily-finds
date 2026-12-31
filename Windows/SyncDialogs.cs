@@ -18,6 +18,7 @@ internal sealed class SyncDialog : AppearanceForm
     internal Button Cloud { get; }
     internal Button Google { get; }
     internal Button Now { get; }
+    internal Button Privacy { get; }
     internal TextBox CodeLine { get; } = new() { AccessibleName = Words.Of("Sync code"), ReadOnly = true, BorderStyle = BorderStyle.None, Width = 580 };
     internal Button CodeButton { get; }
     internal Button TypeCode { get; }
@@ -61,10 +62,15 @@ internal sealed class SyncDialog : AppearanceForm
         Cloud = Ui.Button("", () => _ = Do(() => Change(SyncWay.Dropbox)));
         Google = Ui.Button("", () => _ = Do(() => Change(SyncWay.Google)));
         Now = Ui.Button(SyncPage.SyncAtOnce, () => _ = Do(SyncNow));
+        Privacy = Ui.Button(SyncPage.PrivacyButton, () => Say(SyncPage.ReadPrivacy(address =>
+        {
+            try { open(address); return true; }
+            catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }
+        })));
         var close = new Button { Text = Words.Of("Close"), AutoSize = true, DialogResult = DialogResult.Cancel };
         CancelButton = close;
         Devices.SelectedIndexChanged += (_, _) => { if (!loading) Forget.Enabled = Devices.SelectedItem is Row; };
-        List<Control> ways = [About,
+        List<Control> ways = [About, Privacy,
             Ui.Group(SyncPage.WifiTitle, Ui.Label(Words.Of("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. Windows may ask whether Daily Finds may use the network. Choose Allow, or the other device cannot find this one.")),
                 Ui.Row(ShowHere, TypeHere), Ui.Label(SyncPage.DevicesTitle), Devices, Forget),
             Ui.Group(SyncPage.CloudTitle(SyncWay.Dropbox), Ui.Label(SyncPage.CloudNote(SyncWay.Dropbox)), DropboxLine, Cloud)];
@@ -406,7 +412,7 @@ internal sealed class GoogleDialog : ConnectDialog
     protected override TextBox Box => Status;
     protected override string Starting => SyncPage.GoogleOpens;
 
-    internal GoogleDialog(Syncing syncing, Action<Uri> open) : base(SyncPage.GoogleTitle, new(580, 300))
+    internal GoogleDialog(Syncing syncing, Action<Uri> open) : base(SyncPage.GoogleTitle, new(580, 350))
     {
         (this.syncing, this.open) = (syncing, open);
         Ok.Text = SyncPage.OpenGoogle;

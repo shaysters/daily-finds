@@ -6,9 +6,15 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     private const int MostWrong = 5;
 
     public static string Title => Words.Of("Sync with other devices");
-    public static string About => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every five minutes. Picks that were already shown never change.");
+    public static string About => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every few minutes. Picks that were already shown never change.");
     /// <summary>The same for a phone, where an app does not go on when it is left.</summary>
-    public static string AboutOnPhone => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself: when you open Daily Finds, after each change, and every five minutes while it is open. Picks that were already shown never change.");
+    public static string AboutOnPhone => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself: when you open Daily Finds, after each change, and every few minutes while it is open. Picks that were already shown never change.");
+
+    public static string PrivacyButton => Words.Of("&Privacy policy");
+    /// <summary>Opens the privacy policy, and says what happened.</summary>
+    /// <param name="open">Opens a page in the browser. False when there is none.</param>
+    public static string ReadPrivacy(Func<Uri, bool> open) => PrivacyOpened(open(AppInfo.Privacy));
+    public static string PrivacyOpened(bool worked) => worked ? Words.Of("Opened the privacy policy in your browser.") : Words.Of("The privacy policy could not be opened. It is {address}", AppInfo.Privacy.AbsoluteUri);
 
     public static string WifiTitle => Words.Of("Same Wi-Fi");
     public static string ShowHere => Words.Of("Sho&w a number here...");
@@ -219,8 +225,9 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public static string CodeName => Words.Of("Code from Dropbox");
 
     public static string GoogleTitle => Words.Of("Connect Google");
-    public static string GoogleHow => string.Join("\n", Words.Of("1. Choose Open Google. Your browser opens, and you may have to sign in."), Words.Of("2. Choose your account there, and let Daily Finds use its own folder."), Words.Of("3. Come back here. This closes by itself when it worked."));
-    public static string GoogleHowOnPhone => string.Join("\n", Words.Of("1. Choose Open Google. Google asks which account to use."), Words.Of("2. Choose your account, and let Daily Finds use its own folder."), Words.Of("3. Wait a moment. This closes by itself when it worked."));
+    private static string GoogleKeeps => Words.Of("Daily Finds keeps a copy of your finds, picks and music choices there. Its privacy policy is in Sync with other devices.");
+    public static string GoogleHow => string.Join("\n", GoogleKeeps, Words.Of("1. Choose Open Google. Your browser opens, and you may have to sign in."), Words.Of("2. Choose your account there, and let Daily Finds use its own folder."), Words.Of("3. Come back here. This closes by itself when it worked."));
+    public static string GoogleHowOnPhone => string.Join("\n", GoogleKeeps, Words.Of("1. Choose Open Google. Google asks which account to use."), Words.Of("2. Choose your account, and let Daily Finds use its own folder."), Words.Of("3. Wait a moment. This closes by itself when it worked."));
     public static string GoogleAgain => Words.Of("Google is not connected yet. Choose Connect Google again.");
     public static string GoogleOpensOnPhone => Words.Of("Google opens now.");
     public static string OpenGoogle => Words.Of("&Open Google");

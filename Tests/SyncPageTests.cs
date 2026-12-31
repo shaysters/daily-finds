@@ -34,12 +34,26 @@ public sealed class SyncPageTests : SyncDevices
     }
 
     [Fact]
+    public void ThePrivacyPolicyIsEasyToFind()
+    {
+        Assert.Equal("https://shaysters.github.io/daily-finds/privacy.html", AppInfo.Privacy.AbsoluteUri);
+        Assert.Equal("Opened the privacy policy in your browser.", SyncPage.ReadPrivacy(_ => true));
+        // Without a browser, the address can still be read or typed somewhere else.
+        Assert.EndsWith(AppInfo.Privacy.AbsoluteUri, SyncPage.ReadPrivacy(_ => false));
+        // Before Google is asked, on every device.
+        foreach (string how in new[] { SyncPage.GoogleHow, SyncPage.GoogleHowOnPhone })
+        {
+            Assert.Contains("privacy policy", how);
+            Assert.Contains("finds, picks and music choices", how);
+        }
+    }
+
+    [Fact]
     public void SetupOffersACodeOnlyWhenThereIsAService()
     {
         Assert.Equal([SyncWay.Google, SyncWay.Dropbox, SyncWay.Code, SyncWay.Wifi], SyncPage.SetupWays(google: true, code: true).Select(row => row.Way));
         Assert.Equal([SyncWay.Dropbox, SyncWay.Wifi], SyncPage.SetupWays(google: false).Select(row => row.Way));
-        // Until the real one is there, nobody gets to see codes.
-        Assert.Null(CodeSync.Service);
+        Assert.Equal(Environment.GetEnvironmentVariable("DAILYFINDS_SERVICE") ?? "https://dailyfinds.shaysters.workers.dev/", CodeSync.Service.AbsoluteUri);
     }
 
     private SyncPage Page(Device device) => new(device.Syncing, clock);

@@ -126,9 +126,9 @@ public sealed class ArtistGuideTests : IDisposable
     [Fact]
     public async Task ItNeverKeepsAnyoneWaiting()
     {
-        var web = new FakeWeb { OnRequest = () => Thread.Sleep(150) }.Text("search", """{"data":[]}""");
+        var web = new FakeWeb { Silent = true };
         var guide = new ArtistGuide(new Http(web, clock), library, clock, TimeSpan.FromMilliseconds(100));
-        await Assert.ThrowsAsync<SourceException>(() => guide.WhereToStart(Sample.Pick(), LyricsChoice.Any, CancellationToken.None));
+        await Assert.ThrowsAsync<SourceException>(() => guide.WhereToStart(Sample.Pick(), LyricsChoice.Any, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20)));
         // On a busy computer the time can be over before the first question.
         Assert.InRange(web.Asked.Count, 0, 2);
     }

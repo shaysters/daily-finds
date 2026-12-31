@@ -23,6 +23,7 @@ public sealed class SyncActivity : Screen
         page = new(App.Syncing, TimeProvider.System);
         var column = Scroll(Body);
         column.AddView(Text(SyncPage.AboutOnPhone));
+        column.AddView(Button(Plain(SyncPage.PrivacyButton), () => Say(SyncPage.ReadPrivacy(Browse))));
         column.AddView(Heading(SyncPage.WifiTitle));
         column.AddView(Text("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed."));
         column.AddView(Button(Plain(SyncPage.ShowHere), () => _ = Do(ShowNumber)));

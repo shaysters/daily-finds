@@ -9,6 +9,8 @@ public class GenreCatalogueTests
     {
         Assert.True(Shipped.All.Count >= 2900);
         foreach (string name in new[] { "protest song", "ukrainian rock", "mongolian throat singing", "chinese hip hop" }) Assert.NotNull(Shipped.Find(name));
+        foreach (var (name, family) in new[] { ("volksmusik", "European folk"), ("bollywood", "South Asian"), ("deutschrock", "Rock"), ("glitchcore", "Electronic"), ("tuareg", "African"), ("sevdah", "European folk") })
+            Assert.Equal(family, Shipped.Find(name)?.Family);
         // Picks are random, so nobody should be given music made for hate.
         foreach (string name in new[] { "rock against communism", "national socialist black metal", "rechtsrock", "white power", "hatecore" }) Assert.Null(Shipped.Find(name));
         Assert.Equal(Shipped.All.Count, Shipped.All.Select(genre => genre.Id).Distinct().Count());

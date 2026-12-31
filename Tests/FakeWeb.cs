@@ -8,6 +8,8 @@ internal sealed class FakeWeb : HttpMessageHandler
     private readonly List<(string Part, Func<HttpResponseMessage> Answer)> answers = [];
     internal List<string> Asked { get; } = [];
     internal Action? OnRequest = null;
+    /// <summary>It takes every question and never answers.</summary>
+    internal bool Silent { get; set; }
 
     internal FakeWeb File(string part, string name) => Text(part, System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Recorded", name + ".json")));
 
@@ -20,13 +22,14 @@ internal sealed class FakeWeb : HttpMessageHandler
 
     internal FakeWeb Add(string part, Func<HttpResponseMessage> answer) { answers.Add((part, answer)); return this; }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c)
     {
         string address = request.RequestUri!.AbsoluteUri;
         lock (Asked) Asked.Add(address);
         OnRequest?.Invoke();
+        if (Silent) await Task.Delay(Timeout.Infinite, c);
         var match = answers.FirstOrDefault(answer => address.Contains(answer.Part));
-        return Task.FromResult(match.Answer?.Invoke() ?? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}") });
+        return match.Answer?.Invoke() ?? new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}") };
     }
 }
 

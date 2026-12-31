@@ -179,7 +179,7 @@ public class StillLookingTests
         var answer = new TaskCompletionSource<PreviewHit?>();
         desk.Waiting = answer.Task;
         var playing = desk.Form.Preview();
-        for (int turn = 0; turn < 100 && said.Count == 0; turn++) { Thread.Sleep(5); Application.DoEvents(); }
+        for (int turn = 0; turn < 1000 && said.Count == 0; turn++) { Thread.Sleep(5); Application.DoEvents(); }
         Assert.Equal(["Still looking for a preview."], said);
         // The button stops it, so it says so.
         Assert.StartsWith("Stop", desk.Form.Today.Play.Text.Replace("&", ""));

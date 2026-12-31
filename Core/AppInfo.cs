@@ -9,6 +9,7 @@ public static class AppInfo
     /// <summary>Where new versions are published on GitHub, as "owner/name". Empty until then, and nothing is asked while it is.</summary>
     public const string Repository = "shaysters/daily-finds";
     public static readonly Uri Donate = new("https://www.paypal.com/paypalme/shaysters");
+    public static readonly Uri Privacy = new("https://shaysters.github.io/daily-finds/privacy.html");
     public static string DonateText => Words.Of("Donate");
     public static string TipText => Words.Of("Tip jar");
     public static string DonateOpened => Words.Of("Opened the donation page on PayPal in your browser.");

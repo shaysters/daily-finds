@@ -388,8 +388,8 @@ public sealed class Picker(IMusicSource music, GenreCatalogue catalogue, Random 
     {
         if (country != null)
         {
-            string why = local ? $"Local music from {country.Name}, with few known listeners." : $"From {country.Name}.";
-            if (ask.Choices.NativeLanguage) why += (kind == PickKind.Artist ? " Found through a song titled" : " Titled") + " in one of the country's own languages.";
+            string why = country.IsLanguage ? $"{(kind == PickKind.Artist ? "Found through a song titled" : "Titled")} in {country.Name}." : local ? $"Local music from {country.Name}, with few known listeners." : $"From {country.Name}.";
+            if (ask.Choices.NativeLanguage && !country.IsLanguage) why += (kind == PickKind.Artist ? " Found through a song titled" : " Titled") + " in one of the country's own languages.";
             if (ask.Surprise) why += $" A surprise day: {genre?.Name} is not one of your chosen genres.";
             return genre == null ? why + " No genre is listed." : why;
         }

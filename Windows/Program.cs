@@ -41,7 +41,7 @@ internal static class Program
                 if (question.ShowDialog() != DialogResult.OK || !Saving.Try(null, () => Languages.Choose(user, question.Chosen))) return;
                 Words.Use(question.Chosen);
             }
-            using var setup = new SettingsDialog(library.Choices, genres, countries, firstRun: true, googleWorks: google != null, codeWorks: CodeSync.Service != null) { ShowInTaskbar = true, StartPosition = FormStartPosition.CenterScreen };
+            using var setup = new SettingsDialog(library.Choices, genres, countries, firstRun: true, googleWorks: google != null, codeWorks: true) { ShowInTaskbar = true, StartPosition = FormStartPosition.CenterScreen };
             if (setup.ShowDialog() != DialogResult.OK || !Saving.Try(null, () => DailyNotice.Save(library, setup.Result, TimeProvider.System.GetLocalNow()))) return;
             startup.Set(setup.Result.StartWithWindows);
             firstSync = setup.SyncResult;

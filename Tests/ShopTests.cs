@@ -61,4 +61,40 @@ public class ShopTests
             Assert.Contains($"Björk {words}", Uri.UnescapeDataString(link.Address.AbsoluteUri));
         });
     }
+
+    [Theory]
+    [InlineData("DE", "jpc", "https://www.jpc.de/s/Artist%20Title?lang=en")]
+    [InlineData("AT", "jpc", "https://www.jpc.de/s/Artist%20Title?lang=en")]
+    [InlineData("DE-BY", "jpc", "https://www.jpc.de/s/Artist%20Title?lang=en")]
+    public void SomeCountriesHaveTheirOwnShop(string country, string shop, string address)
+    {
+        var link = Find(Sample.Pick() with { CountryCode = country }, shop);
+        Assert.Equal((address, false), (link.Address.AbsoluteUri, link.Exact));
+        Assert.DoesNotContain(Shops.For(Sample.Pick() with { CountryCode = "FR" }), other => other.Label.Contains(shop));
+    }
+
+    /// <summary>Left out on purpose: too many buyers rate it badly.</summary>
+    [Fact]
+    public void Ktown4uIsNotOffered() => Assert.DoesNotContain(Shops.For(Sample.Pick(artist: "아이유") with { CountryCode = "KR" }), link => link.Address.Host.Contains("ktown4u"));
+
+    [Theory]
+    [InlineData("opera", "https://www.prestomusic.com/classical/search?search_query=Artist%20Title")]
+    [InlineData("free jazz", "https://www.prestomusic.com/jazz/search?search_query=Artist%20Title")]
+    [InlineData("samba", null)]
+    public void ClassicalAndJazzHaveTheirOwnShop(string genre, string? address) => Assert.Equal(address,
+        Shops.For(Sample.Pick(genre: GenreCatalogue.Load().Find(genre)!.Id)).FirstOrDefault(link => link.Label.Contains("Presto"))?.Address.AbsoluteUri);
+
+    [Theory]
+    [InlineData("https://www.junodownload.com/artists/A/releases/")]
+    [InlineData("http://junodownload.com/artists/A/")]
+    [InlineData("https://us.napster.com/artist/a")]
+    public void PlacesThatClosedAreNeverOffered(string address)
+    {
+        // Also when it was saved before they closed.
+        var more = new ArtistMore("a", [], [new(SiteKind.Shop, "Closed", address), new(SiteKind.Listen, "Closed", address), new(SiteKind.Shop, "Juno Records", "https://www.juno.co.uk/artists/A/")], default);
+        var links = Shops.For(Sample.Pick(PickKind.Artist), more);
+        Assert.DoesNotContain(links, link => link.Label.Contains("Closed"));
+        Assert.Contains(links, link => link.Label.Contains("Juno Records"));
+        Assert.Null(Sites.Page(address));
+    }
 }

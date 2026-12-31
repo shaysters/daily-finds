@@ -9,7 +9,8 @@ namespace DailyFinds;
 /// <summary>Whole devices that find each other, only inside this computer, with a pretend Dropbox and a pretend Google.</summary>
 public abstract class SyncDevices : IDisposable
 {
-    private protected static int nextPort = 20_000 + Random.Shared.Next(20_000);
+    // Below the numbers that Linux gives to any program, which begin at 32768.
+    private protected static int nextPort = 20_000 + Random.Shared.Next(10_000);
     private protected readonly int[] ports = [Interlocked.Increment(ref nextPort), Interlocked.Increment(ref nextPort), Interlocked.Increment(ref nextPort)];
     private protected readonly List<Device> made = [];
     private protected readonly PretendDropbox cloud = new();
@@ -179,7 +180,8 @@ public abstract class SyncDevices : IDisposable
         {
             string place = request.RequestUri!.AbsolutePath.Split('/')[2], pass = request.Headers.Authorization!.Parameter!;
             string over = request.Headers.IfMatch.ToString(), none = request.Headers.IfNoneMatch.ToString();
-            if (!kept.TryGetValue(place, out var row)) return way != "PUT" ? new(HttpStatusCode.NotFound) : none != "*" ? new(HttpStatusCode.PreconditionFailed) : Keep();
+            if (!kept.TryGetValue(place, out var row) && way == "POST replaced") { kept[place] = (pass, "", null); return new(HttpStatusCode.NoContent); }
+            if (row.Pass == null) return way != "PUT" ? new(HttpStatusCode.NotFound) : none != "*" ? new(HttpStatusCode.PreconditionFailed) : Keep();
             if (row.Pass != pass) return new(HttpStatusCode.Unauthorized);
             if (row.Copy == null) return new(HttpStatusCode.Gone);
             if (way == "POST replaced") { kept[place] = (pass, "", null); return new(HttpStatusCode.NoContent); }

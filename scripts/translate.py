@@ -47,6 +47,7 @@ SECTIONS = [
     ("Core/SyncPage.cs", "Syncing: what the windows say", "Syncing keeps finds and picks the same on all devices of one person."),
     ("Windows/SyncDialogs.cs", "Syncing: the windows", "Syncing keeps finds and picks the same on all devices of one person."),
     ("Core/Syncing.cs", "Syncing: problems", ""),
+    ("Core/CodeSync.cs", "Syncing: problems with a sync code", "A sync code is 30 digits that connect the devices of one person."),
     ("Core/Sync.cs", "Syncing: problems with a copy", ""),
     ("Core/WifiSync.cs", "Syncing on the same Wi-Fi", "One device shows a number, and it is typed on the other."),
     ("Core/DropboxSync.cs", "Syncing with Dropbox", ""),
@@ -151,7 +152,9 @@ def collect():
     rows.append(("Genre families", "Headings in the list of genres.", names(sorted(row["Family"] for row in genres))))
     rows.append(("Parts of the world", "Headings in the list of countries.", names(sorted(row["region"] for row in countries))))
     rows.append(("Regions and former countries", "These can wait until last.",
-                 names(row["name"] for row in countries if len(row["code"]) > 2 or row["region"] == "Former countries")))
+                 names(row["name"] for row in countries if len(row["code"]) > 2 and row["region"] != "Languages" or row["region"] == "Former countries")))
+    rows.append(("Languages in the list of countries", "Languages whose music is found from any country. In Titled in {language}, the name stands after the English word in, so write it in the form that fits both there and in the list.",
+                 names(row["name"] for row in countries if row["region"] == "Languages")))
     rows.append(("Countries", "These are filled in already where possible, from the language data of Windows. Please correct what is wrong.", names(row["name"] for row in countries)))
     return rows
 
