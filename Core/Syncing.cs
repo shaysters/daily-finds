@@ -163,10 +163,10 @@ public sealed class Syncing : ISyncData, IDisposable
 
     private async Task ByWifi(bool thorough)
     {
+        int before = Volatile.Read(ref changes);
+        if (vault.Ways.Peers.Length > 0) WifiProblem = await Problem(() => Wifi.SyncAll(thorough, closing.Token)).ConfigureAwait(false);
         // Devices that are off get it when they come back, so nothing waits for them.
-        Volatile.Write(ref sent[(int)SyncWay.Wifi], Volatile.Read(ref changes));
-        if (vault.Ways.Peers.Length == 0) return;
-        WifiProblem = await Problem(() => Wifi.SyncAll(thorough, closing.Token)).ConfigureAwait(false);
+        Volatile.Write(ref sent[(int)SyncWay.Wifi], before);
     }
 
     private async Task ByDropbox()
@@ -206,7 +206,7 @@ public sealed class Syncing : ISyncData, IDisposable
         return Problem(async () =>
         {
             try { await work().ConfigureAwait(false); }
-            catch (Exception error) when (error is not (CodeException { Lasting: true } or DropboxException { Ended: true })) { before = Volatile.Read(ref sent[(int)way]); throw; }
+            catch (Exception error) when (error is not (CodeException { Lasting: true } or DropboxException { Ended: true } or GoogleException { Ended: true } or UnreadableCopyException or SyncTooNewException)) { before = Volatile.Read(ref sent[(int)way]); throw; }
             finally { Volatile.Write(ref sent[(int)way], before); }
         });
     }
@@ -215,6 +215,7 @@ public sealed class Syncing : ISyncData, IDisposable
     {
         try { await work().ConfigureAwait(false); return null; }
         catch (OperationCanceledException) when (closing.IsCancellationRequested) { throw; }
+        catch (CodeException error) when (error.Again) { return error.Message + " " + Words.Of("Daily Finds will try again."); }
         catch (Exception error) { return Explain(error); }
     }
 
@@ -223,7 +224,8 @@ public sealed class Syncing : ISyncData, IDisposable
     {
         await turn.WaitAsync(c).ConfigureAwait(false);
         linking = true;
-        try { await Dropbox.Connect(code, c).ConfigureAwait(false); DropboxAt = time.GetUtcNow(); DropboxProblem = null; }
+        int before = Volatile.Read(ref changes);
+        try { await Dropbox.Connect(code, c).ConfigureAwait(false); DropboxAt = time.GetUtcNow(); DropboxProblem = null; Volatile.Write(ref sent[(int)SyncWay.Dropbox], before); }
         finally { linking = false; turn.Release(); }
         Told?.Invoke();
     }
@@ -243,7 +245,8 @@ public sealed class Syncing : ISyncData, IDisposable
         string refresh = await Google.SignIn(open, c).ConfigureAwait(false);
         await turn.WaitAsync(c).ConfigureAwait(false);
         linking = true;
-        try { await Google.Connect(refresh, c).ConfigureAwait(false); GoogleAt = time.GetUtcNow(); GoogleProblem = null; }
+        int before = Volatile.Read(ref changes);
+        try { await Google.Connect(refresh, c).ConfigureAwait(false); GoogleAt = time.GetUtcNow(); GoogleProblem = null; Volatile.Write(ref sent[(int)SyncWay.Google], before); }
         finally { linking = false; turn.Release(); }
         Told?.Invoke();
     }
@@ -257,24 +260,33 @@ public sealed class Syncing : ISyncData, IDisposable
     }
 
     /// <summary>Makes a code to type on other devices.</summary>
-    public Task MakeCode(CancellationToken c) => ByCode(Code.Make, c);
+    public Task MakeCode(CancellationToken c) => ByCode(async cancel => { await Code.Make(cancel).ConfigureAwait(false); return null; }, c);
     /// <summary>Connects with the code of another device.</summary>
-    public Task TypeCode(string text, CancellationToken c) => ByCode(async cancel => { if (!await Code.Join(text, cancel).ConfigureAwait(false)) Soon(); }, c);
+    public Task TypeCode(string text, CancellationToken c) => ByCode(cancel => Code.Join(text, cancel), c);
     /// <returns>Whether the old code could be stopped.</returns>
     public async Task<OldCode> ChangeCode(CancellationToken c)
     {
         var old = OldCode.Stopped;
-        await ByCode(async cancel => old = await Code.Change(cancel).ConfigureAwait(false), c).ConfigureAwait(false);
+        await ByCode(async cancel => { old = await Code.Change(cancel).ConfigureAwait(false); return null; }, c).ConfigureAwait(false);
         return old;
     }
 
-    private async Task ByCode(Func<CancellationToken, Task> work, CancellationToken c)
+    /// <param name="work">Gives why something could not be sent yet, although the code is connected.</param>
+    private async Task ByCode(Func<CancellationToken, Task<Exception?>> work, CancellationToken c)
     {
         await turn.WaitAsync(c).ConfigureAwait(false);
         linking = !Code.Connected;
-        try { await work(c).ConfigureAwait(false); codeTried = CodeAt = time.GetUtcNow(); CodeProblem = null; }
-        finally { linking = false; turn.Release(); }
-        Told?.Invoke();
+        int before = Volatile.Read(ref changes);
+        try
+        {
+            var trouble = await work(c).ConfigureAwait(false);
+            codeTried = time.GetUtcNow();
+            CodeProblem = trouble == null ? null : await Problem(() => Task.FromException(trouble)).ConfigureAwait(false);
+            if (trouble == null) { CodeAt = codeTried; Volatile.Write(ref sent[(int)SyncWay.Code], before); }
+            else Soon();
+        }
+        // Also when it did not work, because the code can have turned out to be an old one.
+        finally { linking = false; turn.Release(); Told?.Invoke(); }
     }
 
     public async Task DisconnectCode(bool delete, CancellationToken c)
@@ -298,6 +310,7 @@ public sealed class Syncing : ISyncData, IDisposable
     public static string Explain(Exception error) => error switch
     {
         IOException { InnerException: SocketException } => Words.Of("The other device could not be reached, or the connection broke."),
+        CodeException { Again: true } => error.Message + " " + Words.Of("Try again in a minute."),
         SyncTooNewException or SyncNotFoundException or DropboxException or GoogleException or CodeException or InvalidDataException or IOException and not EndOfStreamException { InnerException: null } => error.Message,
         UnreadableCopyException => Words.Of("The copy for your sync code could not be read, so it was left as it is. Choose Make a new code to start with a new copy."),
         SyncRefusedException => Words.Of("The number was not right. Each number works once, so show a new one on the other device and type that."),

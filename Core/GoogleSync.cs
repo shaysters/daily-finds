@@ -8,7 +8,11 @@ using System.Text.Json;
 namespace DailyFinds;
 
 /// <summary>Google said no, with words for the user.</summary>
-public sealed class GoogleException(string message, Exception? inner = null) : Exception(message, inner);
+public sealed class GoogleException(string message, Exception? inner = null, bool ended = false) : Exception(message, inner)
+{
+    /// <summary>Whether the user has to connect again.</summary>
+    public bool Ended => ended;
+}
 
 /// <summary>Says to Google which app is asking.</summary>
 /// <param name="Secret">Only for apps on a computer. It is only in finished apps, and never in the code. The others are known by where the browser goes back to.</param>
@@ -313,7 +317,7 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
         if (access is { } ready && DateTime.UtcNow < accessEnds) return ready;
         if (phone != null) await Pass(ask: false, c).ConfigureAwait(false);
         else (await Token(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, c).ConfigureAwait(false))?.Dispose();
-        return access ?? throw new GoogleException(Words.Of("Google no longer lets this device in. Disconnect Google and connect it again."));
+        return access ?? throw new GoogleException(Words.Of("Google no longer lets this device in. Disconnect Google and connect it again."), ended: true);
     }
 
     /// <returns>Null when Google does not accept what was given.</returns>

@@ -324,6 +324,113 @@ public class CodeSyncTests : SyncDevices
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StoppingWhileACodeIsConnectedLeavesEverythingAsItWas(bool hadOne)
+    {
+        var (a, b) = (Make("A"), Make("B"));
+        b.Save("b");
+        string code = await Start(a);
+        string? before = hadOne ? await Start(b) : null;
+        using var stop = new CancellationTokenSource();
+        service.BeforeUpload = stop.Cancel;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => b.Syncing.TypeCode(code, stop.Token));
+        Assert.Equal((before, hadOne, hadOne), (b.Syncing.Code.Text, b.Syncing.Any, b.Syncing.On));
+    }
+
+    [Fact]
+    public async Task ADeviceWhoseCodeWasChangedNeverSaysThatAllIsWell()
+    {
+        var (a, b) = (Make("A"), Make("B"));
+        await Join(b, await Start(a));
+        await a.Syncing.ChangeCode(default);
+        var page = new SyncPage(b.Syncing, clock);
+        bool told = false;
+        b.Syncing.Told += () => told = true;
+        await Fails(page.ChangeCode);
+        Assert.True(told);
+        Assert.Contains("changed on another device", page.Line(SyncWay.Code));
+        Assert.StartsWith("This code no longer works", page.CodeShownHow);
+        Assert.DoesNotContain("30 digits", page.CodeShownHow);
+    }
+
+    [Fact]
+    public async Task WhatCouldNotBeSentYetIsSaidWhenConnecting()
+    {
+        var (a, b) = (Make("A"), Make("B"));
+        b.Save("b");
+        string code = await Start(a);
+        var page = new SyncPage(b.Syncing, clock);
+        service.Most = 100;
+        await Join(b, code);
+        Assert.Contains("more than fits", page.JoinedCode);
+        Assert.DoesNotContain("and synced", page.JoinedCode);
+        Assert.Contains("more than fits", page.Line(SyncWay.Code));
+        service.Most = 7_000_000;
+        await b.Syncing.Now(true);
+        Assert.Equal("Your sync code is connected, and synced.", page.JoinedCode);
+    }
+
+    [Fact]
+    public async Task ALostAnswerAboutTheOldCodeIsNotAnotherDevice()
+    {
+        var a = Make("A");
+        await Start(a);
+        service.LoseReplaced = true;
+        Assert.Equal(OldCode.Later, await a.Syncing.ChangeCode(default));
+        Assert.Equal(OldCode.Stopped, await a.Syncing.ChangeCode(default));
+    }
+
+    [Fact]
+    public async Task AWayThatWasJustConnectedHasNothingWaiting()
+    {
+        var (a, b) = (Make("A"), Make("B"));
+        await Pair(a, b); await a.Syncing.Start();
+        a.Save("a"); await a.Syncing.Now(true);
+        Assert.False(a.Syncing.Waiting);
+        await Connect(a); Assert.False(a.Syncing.Waiting);
+        await ConnectGoogle(a); Assert.False(a.Syncing.Waiting);
+        await Start(a); Assert.False(a.Syncing.Waiting);
+    }
+
+    [Fact]
+    public async Task ItOnlyPromisesToTryAgainWhenItDoes()
+    {
+        var a = Make("A");
+        service.Busy = true;
+        string said = Syncing.Explain(await Fails(() => Start(a)));
+        Assert.Contains("busy", said);
+        Assert.DoesNotContain("will try", said);
+        service.Busy = false;
+        await Start(a);
+        service.Busy = true; await a.Syncing.Now(true);
+        Assert.Contains("Daily Finds will try again", a.Syncing.CodeProblem);
+    }
+
+    [Fact]
+    public async Task DisconnectingSaysWhenAnOldCodeStillWorks()
+    {
+        var a = Make("A");
+        await Start(a);
+        service.Stop = "POST replaced";
+        await a.Syncing.ChangeCode(default);
+        Assert.Contains("old code could not be stopped", await new SyncPage(a.Syncing, clock).DisconnectCode(true));
+    }
+
+    [Fact]
+    public async Task ADamagedCopyIsNotFetchedAgainAndAgain()
+    {
+        var (a, b) = (Make("A"), Make("B"));
+        string code = await Start(a); await a.Syncing.Start();
+        service.Damage();
+        a.Restart(); await a.Syncing.Start();
+        a.Save("a"); await a.Syncing.Now(false);
+        Assert.False(a.Syncing.Waiting);
+        // The button for a new code is not there on a device that is not connected.
+        Assert.Contains("on the device that has it", Syncing.Explain(await Assert.ThrowsAnyAsync<Exception>(() => Join(b, code))));
+    }
+
+    [Theory]
     [InlineData(null, false)]
     [InlineData("http://127.0.0.1:8797/", true)]
     [InlineData("https://dailyfinds.shaysters.workers.dev/", true)]

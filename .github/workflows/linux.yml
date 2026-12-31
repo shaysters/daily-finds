@@ -30,7 +30,7 @@ jobs:
           sudo sysctl -w kernel.core_pattern=/tmp/core.%e.%p
           daily-finds --version
       - name: Test the shared code
-        run: dotnet test Tests --filter "FullyQualifiedName!~DailyFinds.UpdateTests" 2>&1 | grep -E "error|FAIL|Passed!|Failed!"
+        run: dotnet test Tests --filter "FullyQualifiedName!~DailyFinds.UpdateTests" 2>&1 | grep -E -A12 "error|FAIL|Passed!|Failed!"; exit ${PIPESTATUS[0]}
       - name: Test the windows
         if: always()
         run: |

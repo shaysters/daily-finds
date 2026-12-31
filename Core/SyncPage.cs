@@ -38,7 +38,7 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public static string CodeNext => Words.Of("For a sync code, choose Make a code on your first device. On the others, choose Type a code from another device.");
 
     public static string CodeShownTitle => Words.Of("Your sync code");
-    public string CodeShownHow => string.Join("\n", [.. Old is { } old ? new[] { old } : [], Words.Of("On your other device, open Sync with other devices, choose Type a code from another device, and type or paste these 30 digits."), Words.Of("Keep the code somewhere safe. Anyone who has it can open your copy."), Words.Of("If you lose it, a connected device can show it again or make a new one. With no code and no connected device, nobody can open the copy, not even us.")]);
+    public string CodeShownHow => syncing.Code.Ended ? Words.Of("This code no longer works, because it was changed on another device. Choose Show my code on that device, and type the new code here.") : string.Join("\n", [.. Old is { } old ? new[] { old } : [], Words.Of("On your other device, open Sync with other devices, choose Type a code from another device, and type or paste these 30 digits."), Words.Of("Keep the code somewhere safe. Anyone who has it can open your copy."), Words.Of("If you lose it, a connected device can show it again or make a new one. With no code and no connected device, nobody can open the copy, not even us.")]);
     /// <summary>What has to be known about the code from before. It is in the box with the new one, because what is said while a box opens gets lost.</summary>
     private string? Old => syncing.Code.OldWorks ? Words.Of("Your old code could not be stopped yet, so it still works. Daily Finds will try that again.")
         : elsewhere ? Words.Of("Another device made a new code at the same time. To keep them together, type this code on that device.") : null;
@@ -58,6 +58,9 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public static string AskDeleteYes => Words.Of("Delete the copy");
     public static string AskDeleteNo => Words.Of("Keep the copy");
 
+    /// <summary>What to say when a code was just made or typed. Not everything has to have been sent by then.</summary>
+    public string JoinedCode => syncing.CodeProblem is { } problem ? Words.Of("Your sync code is connected, but what is on this device could not be sent yet.") + " " + problem : Joined(SyncWay.Code);
+
     /// <summary>The code in a way that is easy to hear, or null when there is none.</summary>
     public string? CodeText => syncing.Code.Text is { } text ? SyncCode.Spaced(text) : null;
     /// <summary>The code as it is copied.</summary>
@@ -75,7 +78,8 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public async Task<string> DisconnectCode(bool delete)
     {
         await syncing.DisconnectCode(delete, default);
-        return delete ? Words.Of("Your sync code is disconnected, and the copy is deleted.") : Words.Of("Your sync code is disconnected.");
+        string done = delete ? Words.Of("Your sync code is disconnected, and the copy is deleted.") : Words.Of("Your sync code is disconnected.");
+        return syncing.Code.OldWorks ? done + " " + Words.Of("Your old code could not be stopped yet, so it still works. Daily Finds will try that again.") : done;
     }
 
     // ---- In the first setup ----
@@ -109,7 +113,7 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
         var (problem, synced) = way switch
         {
             SyncWay.Google => (syncing.GoogleProblem, syncing.GoogleAt),
-            SyncWay.Code => (syncing.CodeProblem, syncing.CodeAt),
+            SyncWay.Code => (syncing.CodeProblem ?? (syncing.Code.Ended ? CodeSync.EndedText : null), syncing.CodeAt),
             _ => (syncing.DropboxProblem, syncing.DropboxAt)
         };
         return !Connected(way) ? Words.Of("Not connected.") : problem ?? (synced is { } at ? Words.Of("Connected, synced at {time}.", At(at)) : Words.Of("Connected."));

@@ -89,6 +89,31 @@ public class SyncingAgainTests : SyncDevices
     }
 
     [Fact]
+    public async Task AChangeAlsoWaitsWhileItIsSentOverWifi()
+    {
+        var (a, b) = (Make("A"), Make("B"));
+        await Pair(a, b, Number()); await a.Syncing.Start(); await a.Syncing.Now(true);
+        // Something is open here, so it takes a while.
+        Volatile.Write(ref a.Busy, true);
+        a.Save("new");
+        var now = a.Syncing.Now(false);
+        await Task.Delay(300);
+        bool waiting = a.Syncing.Waiting;
+        Volatile.Write(ref a.Busy, false); await now;
+        Assert.True(waiting);
+        Assert.False(a.Syncing.Waiting);
+    }
+
+    [Fact]
+    public async Task GoogleThatNoLongerLetsItInDoesNotHoldUpClosing()
+    {
+        var a = Make("A"); await ConnectGoogle(a); a.Restart(); google.Ended = true; await a.Syncing.Start();
+        a.Save("new"); await a.Syncing.Now(false);
+        Assert.Contains("no longer lets", a.Syncing.GoogleProblem);
+        Assert.False(a.Syncing.Waiting);
+    }
+
+    [Fact]
     public async Task AChangeStillWaitsAfterAFailedSync()
     {
         var a = Make("A"); await Connect(a); await a.Syncing.Start();
