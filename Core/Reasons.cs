@@ -20,6 +20,8 @@ public static class Reasons
         Make("No genre is listed.", _ => Words.Of("No genre is listed.")),
         Make("Titled in one of the country's own languages.", _ => Words.Of("Titled in one of the country's own languages.")),
         Make("Found through a song titled in one of the country's own languages.", _ => Words.Of("Found through a song titled in one of the country's own languages.")),
+        Make("Titled in {language}.", parts => Words.Of("Titled in {language}.", Words.Place(parts[0]))),
+        Make("Found through a song titled in {language}.", parts => Words.Of("Found through a song titled in {language}.", Words.Place(parts[0]))),
         Make("From a friend.", _ => Words.Of("From a friend.")),
         Make("From {name}.", parts => Words.Of("From {name}.", Words.Place(parts[0])))
     ];

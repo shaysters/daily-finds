@@ -2,13 +2,14 @@
 
 Run from the repository root, after GenreBuilder build. Only names in more_genres.txt are added, one per line as
 name | family, where the family may be left out when a parent genre decides it. The names are the tags music is filed under.
+A name that Wikidata does not have needs its family, and gets an Id of its own that begins with own-.
 """
 import collections, json, re, sys, unicodedata
 
 CACHE = "Tools/GenreBuilder/cache/"
 load = lambda path: json.load(open(path, encoding="utf-8"))
 key = lambda text: "".join(sign for sign in unicodedata.normalize("NFKD", text.lower().replace("&", "and")) if sign.isalnum())
-genres = [row for row in load("Core/Genres.json") if not row["Id"].startswith("Q")]
+genres = [row for row in load("Core/Genres.json") if not row["Id"].startswith(("Q", "own-"))]
 known, by_id, families = {key(row["Name"]): row for row in genres}, {row["Id"]: row for row in genres}, {row["Family"] for row in genres}
 sizes, found = load(CACHE + "wikidata_sizes.json"), {}
 for row in load(CACHE + "wikidata.json"):
@@ -18,7 +19,7 @@ added, trouble = [], []
 for line in open("Tools/GenreBuilder/more_genres.txt", encoding="utf-8"):
     if line.startswith("#") or not line.strip(): continue
     name, _, family = (part.strip() for part in line.partition("|"))
-    row = found.get(name)
+    row = found.get(name) or (family and {"id": "own-" + key(name), "pmb": "", "title": None}) or None
     if row is None or key(name) in known or sizes.get(name, 0) < 5:
         trouble.append(f"{name}: {'not in Wikidata' if row is None else 'already there' if key(name) in known else 'too little music'}"); continue
     parents = [parent for parent in row["pmb"].split("|") if parent in by_id]

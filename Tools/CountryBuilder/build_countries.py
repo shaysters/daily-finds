@@ -1,6 +1,8 @@
 """Builds Core/Countries.json: every country, its region, its own languages and how many artists MusicBrainz lists.
 
 Regions with a music life of their own come from regions.txt, and their artist counts from regions.json in the cache.
+Languages that no country has come from languages.txt, and their release counts from languages.json in the cache. With enough
+music a language gets a place of its own, and otherwise it only goes with the countries it is spoken in.
 Run from the repository root. Data comes from Unicode CLDR (languages, names) and MusicBrainz (artist counts).
 Artist counts are kept in the cache, so a stopped run continues where it was.
 """
@@ -88,6 +90,15 @@ for line in open("Tools/CountryBuilder/regions.txt", encoding="utf-8"):
     row = {"code": code, "name": name, "region": region, "languages": languages.split(), "size": regions[code]["count"]}
     if areas: row["areas"] = [area for area in areas.split(",") if area]
     rows.append(row)
+known = {row["code"]: row for row in rows}
+counted = load("languages.json")
+for line in open("Tools/CountryBuilder/languages.txt", encoding="utf-8"):
+    if line.startswith("#") or not line.strip(): continue
+    codes, name, homes = line.rstrip("\n").split("|")
+    codes = codes.split()
+    for home in homes.split(): known[home]["languages"] += [code for code in codes if code not in known[home]["languages"]]
+    size = sum(max(0, counted.get(code, 0)) for code in codes)
+    if size >= 5: rows.append({"code": "L-" + codes[0], "name": name, "region": "Languages", "languages": codes, "size": size})
 rows.sort(key=lambda row: (row["region"], row["name"]))
 with open("Core/Countries.json", "w", encoding="utf-8", newline="\n") as file:
     file.write("[\n" + ",\n".join(json.dumps(row, ensure_ascii=False) for row in rows) + "\n]\n")

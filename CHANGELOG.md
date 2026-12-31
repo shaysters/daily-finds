@@ -4,29 +4,49 @@
 
 The first version for iPhone and iPad, with iOS 15 or newer. It does what the Android version does, and is made to be used with VoiceOver. It can sync with your other devices.
 
-## Next version - not published yet
+## 1.1.0 - 2026-12-31
 
-- Windows: keep your finds, Never again list, picks, listening streak and music choices the same on several devices. Use the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, with "Sync with other devices" in the File menu.
-- Windows: syncing happens by itself once a device is connected, also when you come back to the window. The ways to sync can be chosen in setup.
+- Keep your finds, Never again list, picks, listening streak and music choices the same on several devices. Use a sync code, the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, with "Sync with other devices" in the File menu.
+- A sync code needs no account. Make a code of 30 digits on one device, and type it on the others. A copy is kept on the internet, locked so that only your devices can open it. If you lose a code, make a new one on any device that is still connected.
+- Syncing happens by itself once a device is connected, also when you come back to the window. The ways to sync can be chosen in setup.
 - Daily Finds can speak other languages. Setup asks for yours first when there is a choice, and you can change it in Settings, on the App page.
 - Translators can try their work in the app. See the notes at the top of their file.
 - A day that was prepared but never opened now keeps its picks, also when you change your settings in the meantime.
 - Your music journey counts in shorter sentences.
+- 77 more genres, such as volksmusik, Deutschrock, Bollywood, Tuareg, sevdah and glitchcore.
+- The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
+- "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
+- Links to Juno Download and Napster, which have closed, are gone.
 
-## Mac, next version - not published yet
+## Mac 0.10.0 - 2026-12-31
 
-- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in the File menu. Use the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in the File menu. Use a sync code, the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- A sync code needs no account. Make a code of 30 digits on one device, and type it on the others. A copy is kept on the internet, locked so that only your devices can open it. If you lose a code, make a new one on any device that is still connected.
 - Once a device is connected, syncing happens by itself. The ways to sync can be chosen in setup.
+- 77 more genres, such as volksmusik, Deutschrock, Bollywood, Tuareg, sevdah and glitchcore.
+- The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
+- "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
+- Links to Juno Download and Napster, which have closed, are gone.
 
-## Linux, next version - not published yet
+## Linux 0.10.0 - 2026-12-31
 
-- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in the File menu. Use the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in the File menu. Use a sync code, the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- A sync code needs no account. Make a code of 30 digits on one device, and type it on the others. A copy is kept on the internet, locked so that only your devices can open it. If you lose a code, make a new one on any device that is still connected.
 - Once a device is connected, syncing happens by itself. The ways to sync can be chosen in setup.
+- 77 more genres, such as volksmusik, Deutschrock, Bollywood, Tuareg, sevdah and glitchcore.
+- The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
+- "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
+- Links to Juno Download and Napster, which have closed, are gone.
 
-## Android, next version - not published yet
+## Android 0.10.0 - 2026-12-31
 
-- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in Settings. Use the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in Settings. Use a sync code, the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- A sync code needs no account. Make a code of 30 digits on one device, and type it on the others. A copy is kept on the internet, locked so that only your devices can open it. If you lose a code, make a new one on any device that is still connected.
 - Once a device is connected, syncing happens by itself. The ways to sync can be chosen in setup.
+- 77 more genres, such as volksmusik, Deutschrock, Bollywood, Tuareg, sevdah and glitchcore.
+- The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
+- "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
+- Links to Juno Download and Napster, which have closed, are gone.
 
 ## 1.0.3 - 2026-12-28
 

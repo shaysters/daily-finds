@@ -14,6 +14,9 @@ public static class Sites
 {
     private const int Most = 30;
 
+    // Juno Download closed in June 2026, and Napster has had no music since January 2026. Saved links to them can still be around.
+    private static readonly string[] Closed = ["junodownload.com", "napster.com"];
+
     // Any other site goes by its own address.
     private static readonly (string Domain, string Name)[] Known =
     [
@@ -21,7 +24,7 @@ public static class Sites
         ("y.qq.com", "QQ Music"), ("kugou.com", "KuGou"), ("kuwo.cn", "Kuwo"), ("kkbox.com", "KKBOX"), ("joox.com", "JOOX"), ("melon.com", "Melon"), ("music.bugs.co.kr", "Bugs"),
         ("genie.co.kr", "Genie"), ("vibe.naver.com", "Naver Vibe"), ("music-flo.com", "FLO"), ("mora.jp", "mora"), ("recochoku.jp", "RecoChoku"), ("ototoy.jp", "OTOTOY"),
         ("music.line.me", "LINE Music"), ("awa.fm", "AWA"), ("anghami.com", "Anghami"), ("boomplay.com", "Boomplay"), ("audiomack.com", "Audiomack"), ("jiosaavn.com", "JioSaavn"),
-        ("gaana.com", "Gaana"), ("zingmp3.vn", "Zing MP3"), ("napster.com", "Napster"), ("discogs.com", "Discogs"), ("beatport.com", "Beatport"), ("junodownload.com", "Juno Download"),
+        ("gaana.com", "Gaana"), ("zingmp3.vn", "Zing MP3"), ("discogs.com", "Discogs"), ("beatport.com", "Beatport"),
         ("juno.co.uk", "Juno Records"), ("cdjapan.co.jp", "CDJapan"), ("archive.org", "Internet Archive"), ("jamendo.com", "Jamendo"), ("nicovideo.jp", "Niconico"), ("bilibili.com", "Bilibili")
     ];
 
@@ -42,9 +45,11 @@ public static class Sites
         string host = page.IdnHost.ToLowerInvariant();
         // Players, where nothing is sold, and the old iTunes addresses.
         if (kind == SiteKind.Shop && host is "open.qobuz.com" or "play.qobuz.com" or "itunes.apple.com") return null;
-        return new(kind.Value, Platforms.Of(address) ?? Known.FirstOrDefault(site => host == site.Domain || host.EndsWith("." + site.Domain, StringComparison.Ordinal)).Name
+        return new(kind.Value, Platforms.Of(address) ?? Known.FirstOrDefault(site => Under(host, site.Domain)).Name
             ?? (host.StartsWith("www.", StringComparison.Ordinal) ? page.Host[4..] : page.Host), page.AbsoluteUri);
     }
+
+    private static bool Under(string host, string domain) => host == domain || host.EndsWith("." + domain, StringComparison.Ordinal);
 
     /// <summary>Only web pages may be opened, and none with a sign-in hidden in its address. Many artists' own sites are still without https.</summary>
     public static Uri? Page(string? address)
@@ -52,7 +57,7 @@ public static class Sites
         try
         {
             return Uri.TryCreate(address, UriKind.Absolute, out var page) && (page.Scheme == Uri.UriSchemeHttps || page.Scheme == Uri.UriSchemeHttp)
-                && page.UserInfo.Length == 0 && page.IsDefaultPort && page.IdnHost.Length > 0 ? page : null;
+                && page.UserInfo.Length == 0 && page.IsDefaultPort && page.IdnHost.Length > 0 && !Closed.Any(site => Under(page.IdnHost.ToLowerInvariant(), site)) ? page : null;
         }
         // Some addresses are only found to be impossible when their name is worked out.
         catch (UriFormatException) { return null; }

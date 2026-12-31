@@ -724,3 +724,81 @@ quaker | Gospel and religious
 game boy music | Electronic
 internet music | Electronic
 beautiful music | Pop
+# Names people use that Wikidata does not have, or has under another name.
+volksmusik | European folk
+oberkrainer | European folk
+blasmusik | European folk
+kölsch | European folk
+mundart | European folk
+sevdah | European folk
+poezja śpiewana | Folk and singer-songwriter
+karadeniz | European folk
+kabyle | African
+tuareg | African
+zilizopendwa | African
+ndombolo | African
+deutschrock | Rock
+ostrock | Rock
+ostschlager | Pop
+bollywood | South Asian
+tollywood | South Asian
+kollywood | South Asian
+taiko | East Asian
+seiyuu | East Asian
+bossbeat | Latin
+folklore argentino | Latin
+aleteo | House and techno
+cornetas y tambores | Gospel and religious
+orthodox chant | Gospel and religious
+niggun | Gospel and religious
+handpan | Ambient and new age
+library music | Stage, screen and spoken
+gamewave | Electronic
+demoscene | Electronic
+braindance | Electronic
+glitchcore | Electronic
+signalwave | Electronic
+hyperflip | Electronic
+weirdcore | Electronic
+nightrun | Electronic
+sped up | Electronic
+hardtek | Electronic
+filthstep | Electronic
+psybass | Electronic
+psystep | Electronic
+substep | Electronic
+hard groove | House and techno
+hard bounce | House and techno
+tarraxo | House and techno
+trinibad | Reggae and ska
+dreamo | Punk and hardcore
+scenecore | Punk and hardcore
+ramonescore | Punk and hardcore
+orgcore | Punk and hardcore
+devocore | Punk and hardcore
+vegan straight edge | Punk and hardcore
+h8000 | Punk and hardcore
+fifth wave emo | Punk and hardcore
+voidgaze | Metal
+bestial black metal | Metal
+cascadian black metal | Metal
+progressive deathcore | Metal
+countrygaze | Country and bluegrass
+deathgrass | Country and bluegrass
+rare groove | R&B, soul and funk
+viola caipira | Brazilian
+iskelmä | Pop
+mundartrock | Rock
+pop folk | European folk
+dance house | European folk
+hardingfele | European folk
+fest-noz | European folk
+mongolian folk | East Asian
+nepali folk | South Asian
+ladino | European folk
+native american | Indigenous and Pacific
+native american flute | Indigenous and Pacific
+first nations | Indigenous and Pacific
+hawaiian | Indigenous and Pacific
+katajjaq | Indigenous and Pacific
+string band | Country and bluegrass

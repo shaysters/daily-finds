@@ -35,7 +35,7 @@ namespace DailyFinds
             int failed = 0;
             foreach (var (name, test) in new (string, Action)[]
             {
-                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(ASyncCodeIsMadeShownAndChanged), ASyncCodeIsMadeShownAndChanged), (nameof(EscapeIsTheCarefulAnswer), EscapeIsTheCarefulAnswer), 
+                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(ASyncCodeIsMadeShownAndChanged), ASyncCodeIsMadeShownAndChanged), 
                 (nameof(SetupAsksAboutSyncing), SetupAsksAboutSyncing), (nameof(KeysStayOnThisComputer), KeysStayOnThisComputer),
                 (nameof(TodayIsListed), TodayIsListed), (nameof(EverythingHasAName), EverythingHasAName), (nameof(KeysWork), KeysWork), (nameof(FindsCanBeSavedAndRemoved), FindsCanBeSavedAndRemoved),
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
@@ -43,7 +43,7 @@ namespace DailyFinds
                 (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
                 (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered),
                 // On GitHub's Intel Mac, Apple's own icon service can hang here, so nothing comes after it.
-                (nameof(WhatComesInIsShown), WhatComesInIsShown)
+                (nameof(EscapeIsTheCarefulAnswer), EscapeIsTheCarefulAnswer), (nameof(WhatComesInIsShown), WhatComesInIsShown)
             })
             {
                 // A box that never closes must not stop everything without a word.

@@ -37,7 +37,14 @@ export default {
       if (body.byteLength < 29) return say(400);
     }
     const print = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pass[1])))].map(b => b.toString(16).padStart(2, "0")).join("");
-    const got = await env.COPIES.get(env.COPIES.idFromName(place[1])).take(way, print, body, request.headers.get("If-Match"), starts, request.headers.get("If-None-Match"));
+    const copy = env.COPIES.get(env.COPIES.idFromName(place[1]));
+    let got = await copy.take(way, print, body, request.headers.get("If-Match"), starts, request.headers.get("If-None-Match"));
+    if (way === "replace" && got.status === 404) {
+      // The copy was deleted already. The mark is kept all the same, or a device that still has the old code would make the copy again.
+      // That saves something new, so it counts like a new code.
+      if (!(await env.NEW.limit({ key: who })).success) return say(429);
+      got = await copy.take("mark", print);
+    }
     const headers = got.version ? { ETag: `"${got.version}"` } : {};
     if (!got.copy) return say(got.status, headers);
     return new Response(got.copy, { status: 200, headers: { "Cache-Control": "no-store", "Content-Type": "application/octet-stream", ...headers } });
@@ -48,15 +55,20 @@ export default {
 export class Copy extends DurableObject {
   async take(way, print, body, over, starts, known) {
     const about = await this.ctx.storage.get("about");
-    // Nothing is saved for a place that does not exist, so guessing fills nothing up.
+    // Only a new code or a mark saves something for a place that does not exist, so guessing fills nothing up.
     if (!about) {
+      if (way === "mark") {
+        await this.ctx.storage.put("about", { print, replaced: true });
+        return { status: 204 };
+      }
       if (way !== "write") return { status: 404 };
       if (!starts) return { status: 412 };
       return this.keep({ print, version: 0 }, body);
     }
     if (about.print !== print) return { status: 401 };
     if (about.replaced) return { status: 410 };
-    if (way === "replace") {
+    // The copy can have been made again just before the mark.
+    if (way === "replace" || way === "mark") {
       // Only this much stays, and for good, so an old code never starts to work again.
       await this.ctx.storage.deleteAlarm();
       await this.ctx.storage.delete("copy");
