@@ -72,6 +72,9 @@ public class LanguageEntryTests
         Assert.Equal("Titled in Navajo.", pick.Reason.Replace(" No genre is listed.", ""));
         var artist = Assert.Single((await new Picker(music, Genres, new Random(1), new([Navajo])).Pick(new(new(2026, 12, 31), [PickKind.Artist], Only("L-nav"), [], [], false), CancellationToken.None)).Picks);
         Assert.StartsWith("Found through a song titled in Navajo.", artist.Reason);
+        // A row or a message to a friend would otherwise make it sound like a genre or a place.
+        Assert.EndsWith(", in Navajo", ShareText.Row(pick));
+        Assert.Contains("in Navajo)", ShareText.Line(pick));
         Assert.Null(Country.Shop("L-nav"));
         using var folder = new TempFolder();
         var library = new Library(folder.Path);

@@ -15,11 +15,14 @@ public static partial class ShareText
     /// <summary>Song, Artist or Album, on its own before a colon.</summary>
     public static string KindName(PickKind kind) => kind switch { PickKind.Song => Words.Of("Song"), PickKind.Artist => Words.Of("Artist"), _ => Words.Of("Album") };
 
+    /// <summary>The country or region, or the language when it was found by that.</summary>
+    private static string Place(Pick pick) => Country.Language(pick.CountryCode) ? Words.Of("in {language}", Words.Place(pick.CountryName)) : Words.Place(pick.CountryName);
+
     /// <summary>A pick as one line of a list.</summary>
     public static string Row(Pick pick, string? label = null, AiLevel ai = AiLevel.None)
     {
         string year = pick.Year?.ToString() ?? "";
-        string country = Words.Place(pick.CountryName);
+        string country = Place(pick);
         string[] parts = pick.Kind == PickKind.Artist ? [pick.GenreName, country, year == "" ? "" : Words.Of("active since {year}", year)] : [year, pick.GenreName, country];
         return string.Join(", ", parts.Where(part => part != "").Prepend($"{Heading(pick, label, ai)}: {Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)}"));
     }
@@ -56,7 +59,7 @@ public static partial class ShareText
     /// <summary>For example: Song: Title by Artist (1991, dream pop)</summary>
     public static string Line(Pick pick)
     {
-        string details = string.Join(", ", new[] { pick.Year?.ToString(), pick.GenreName, Words.Place(pick.CountryName) }.Where(part => !string.IsNullOrEmpty(part)));
+        string details = string.Join(", ", new[] { pick.Year?.ToString(), pick.GenreName, Place(pick) }.Where(part => !string.IsNullOrEmpty(part)));
         return $"{KindName(pick.Kind)}: {Picker.NameOf(pick.Kind, pick.Title, pick.ArtistName)}{(details == "" ? "" : $" ({details})")}";
     }
 }

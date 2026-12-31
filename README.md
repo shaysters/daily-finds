@@ -6,12 +6,12 @@ It is made to be used with a screen reader, and on a computer with only the keyb
 
 ## Download
 
-- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Windows-x64-1.0.3.zip) (version 1.0.3)
-- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Mac-0.9.2.zip) (version 0.9.2)
-- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-x64-0.9.2.deb) (version 0.9.2)
-- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-x64-0.9.2.tar.gz) (version 0.9.2)
-- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-arm64-0.9.2.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Linux-arm64-0.9.2.tar.gz) (version 0.9.2)
-- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.0.3/DailyFinds-Android-0.9.2.apk) (version 0.9.2)
+- [Download for Windows](https://github.com/shaysters/daily-finds/releases/download/v1.1.0/DailyFinds-Windows-x64-1.1.0.zip) (version 1.1.0)
+- [Download for Mac](https://github.com/shaysters/daily-finds/releases/download/v1.1.0/DailyFinds-Mac-0.10.0.zip) (version 0.10.0)
+- [Download for Linux: Ubuntu, Debian and relatives](https://github.com/shaysters/daily-finds/releases/download/v1.1.0/DailyFinds-Linux-x64-0.10.0.deb) (version 0.10.0)
+- [Download for Linux: other systems](https://github.com/shaysters/daily-finds/releases/download/v1.1.0/DailyFinds-Linux-x64-0.10.0.tar.gz) (version 0.10.0)
+- Linux on an ARM processor: [deb file](https://github.com/shaysters/daily-finds/releases/download/v1.1.0/DailyFinds-Linux-arm64-0.10.0.deb) or [tar.gz file](https://github.com/shaysters/daily-finds/releases/download/v1.1.0/DailyFinds-Linux-arm64-0.10.0.tar.gz) (version 0.10.0)
+- [Download for Android](https://github.com/shaysters/daily-finds/releases/download/v1.1.0/DailyFinds-Android-0.10.0.apk) (version 0.10.0)
 
 How to install each one is further down this page. All the files are also together on the [newest version's page](https://github.com/shaysters/daily-finds/releases/latest).
 
@@ -57,7 +57,7 @@ There are two kinds of file. Choose the one with `x64` in its name for most comp
 
 **On Ubuntu, Debian, Linux Mint and their relatives:** download the file ending in `.deb` and open it with your software installer. Or, in a terminal, in the folder with the file:
 
-    sudo apt install ./DailyFinds-Linux-x64-0.9.2.deb
+    sudo apt install ./DailyFinds-Linux-x64-0.10.0.deb
 
 **On other systems, such as Fedora or Arch:** download the file ending in `.tar.gz` and extract it. In a terminal, in the extracted folder:
 
@@ -80,7 +80,7 @@ To install it, download the `.apk` file on your phone and open it. Android asks 
 
 - The app has four tabs at the bottom: Today, Finds, History and Settings.
 - Double-tap a pick to open its page, with everything you can do with it. The same things are in TalkBack's actions menu while you are on the pick in a list.
-- Finds are kept on each device. "Send to a friend" also works to send a find to your own other device.
+- Your finds can be the same on your computer and your phone. Turn that on with "Sync with other devices" in Settings.
 - The app can tell you when there is a new version, but you download and install it yourself.
 
 ## Keys
@@ -160,9 +160,9 @@ The message is plain text, so it can work the same way on other devices. How it 
 
 ## Syncing your devices
 
-It works between any of the versions: Windows, Mac, Linux, Android and iPhone. It is off until you turn it on. Tick what you want to use when you set up Daily Finds, or turn it on later with "Sync with other devices": in the File menu on a computer, and in Settings on a phone. You can use one way, or more than one at the same time.
+It works between any of the versions: Windows, Mac, Linux and Android. Every device needs at least this version: 1.1.0 on Windows, and 0.10.0 on the others. It is off until you turn it on. Tick what you want to use when you set up Daily Finds, or turn it on later with "Sync with other devices": in the File menu on a computer, and in Settings on a phone. You can use one way, or more than one at the same time.
 
-Once a device is connected, it syncs by itself while Daily Finds is running: when it opens, after each change, when you come back to it, and every five minutes. A phone only does this while Daily Finds is on the screen, and sends your last changes when you leave. If you set up a new device and connect it to one you already use, your music choices come from there.
+Once a device is connected, it syncs by itself while Daily Finds is running: when it opens, after each change, when you come back to it, and every five minutes. With only a sync code, it looks for changes from other devices about every 15 minutes. A phone only does this while Daily Finds is on the screen, and sends your last changes when you leave. If you set up a new device and connect it to one you already use, your music choices come from there.
 
 What becomes the same everywhere: your finds with their notes, your Never again list, your picks, your listening streak and your music choices. Notifications, appearance, language and updates stay as they are on each device. Picks that a device has already shown never change.
 
@@ -182,7 +182,7 @@ Keep the code somewhere safe, and only give it to your own devices. To see it ag
 After that, they sync whenever both have Daily Finds running on that Wi-Fi. The first time, your device can ask about the network:
 
 - On Windows, when it asks whether Daily Finds may use the network, choose Allow.
-- On a Mac or an iPhone, when it asks whether Daily Finds may find devices on your local networks, choose Allow.
+- On a Mac, when it asks whether Daily Finds may find devices on your local networks, choose Allow.
 - On Linux, a firewall may need the ports 47826 to 47828 opened, for both TCP and UDP.
 
 **Your Dropbox.** The devices do not have to be on at the same time.
