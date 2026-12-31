@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy - Daily Finds</title>
-<meta name="description" content="What the Daily Finds app keeps, where it keeps it, and how it uses Google Drive and Dropbox.">
+<meta name="description" content="What the Daily Finds app keeps, where it keeps it, and how syncing works.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#f2f1f6);--link:light-dark(#1d2bd8,#a9b2ff);--field:light-dark(#1d2bd8,#1a2170)}
 *{box-sizing:border-box}
@@ -33,9 +33,10 @@ header a.get{color:#1d2bd8}
 <main id="main">
 <h2>In short</h2>
 <ul>
-<li>We do not collect anything about you. There is no account with us, no advertising and no tracking.</li>
+<li>There is no account with us, no advertising and no tracking. We do not know who uses the app.</li>
 <li>What you save stays on your device, unless you turn on syncing.</li>
-<li>If you turn on syncing, it goes only to the devices, the Google account or the Dropbox that you connect. We never receive it.</li>
+<li>If you turn on syncing, it goes only where you choose: your own devices, your Google account, your Dropbox, or a locked copy on our syncing service.</li>
+<li>Only a sync code uses our service. The copy is locked on your device before it is sent, and we cannot open it.</li>
 </ul>
 <p>"We" are the makers of Daily Finds, an independent app published as shaysters on GitHub.</p>
 
@@ -54,6 +55,27 @@ header a.get{color:#1d2bd8}
 <p>To find music, the app sends genres, countries, dates and the names or numbers of music to MusicBrainz, ListenBrainz, Wikidata, Wikipedia, Deezer, Apple and the Internet Archive. To look for a new version, it asks GitHub. It sends nothing about who you are. As with every website, these services can see your internet address.</p>
 <p>When you open a link to a music platform, a shop or PayPal, that website's own privacy policy applies.</p>
 
+<h2>If you use more than one way to sync</h2>
+<p>All ways are off until you turn them on, and you can use several at once. What comes in through one of them then also goes out through the others you turned on. The parts below say what each way does by itself.</p>
+
+<h2>Sync code</h2>
+<p>This is only used if you make a sync code, or type one from another device. It is the only way to sync that uses a service of ours. The service runs at Cloudflare, a company that runs websites and services for others.</p>
+<h3>What is kept, and why</h3>
+<p>One copy is kept for each code. It holds your finds with their notes and the names of friends they came from, your Never again list, your picks, the days you opened the app and your music choices, including the name for messages to friends. The only use is to make these the same on your own devices.</p>
+<h3>Who can read it</h3>
+<p>Only a device that has the code. Your device locks the copy before sending it, and the code itself is never sent to us or to Cloudflare. We cannot open the copy, and neither can Cloudflare. Anyone you give the code to can open it, so keep it to yourself.</p>
+<h3>What we can see</h3>
+<p>We can see that a locked copy exists, how big it is, and when it was last changed or used. We do not know whose it is. Your internet address is used for about a minute, so that nobody can flood the service, and our service does not write it down. Cloudflare handles every request, so it can see your internet address, as <a href="https://www.cloudflare.com/privacypolicy/">its own privacy policy</a> describes. The copy can be stored in another country than yours.</p>
+<h3>How long it stays, and how to delete it</h3>
+<ul>
+<li>To delete it, choose Disconnect sync code in the app, and then Delete the copy.</li>
+<li>If you only disconnect, the copy stays for your other devices.</li>
+<li>When no device has used a copy for a year, it is deleted by itself.</li>
+<li>When you make a new code, the copy for the old code is deleted. Only a small mark stays, which says that the old code no longer works. It holds nothing of yours.</li>
+<li>After something is deleted, Cloudflare can still have it in its history for up to 30 days. It is locked there too.</li>
+</ul>
+<p>If you lose the code and no device is connected any more, nobody can open the copy, and we cannot find out which one is yours. It is deleted after a year.</p>
+
 <h2>Google Drive</h2>
 <p>This is only used if you choose to connect your Google account.</p>
 <h3>What the app can reach</h3>
@@ -61,7 +83,7 @@ header a.get{color:#1d2bd8}
 <h3>What it keeps there, and why</h3>
 <p>Each of your devices keeps one file in that folder. It holds your finds with their notes, your Never again list, your picks, the days you opened the app and your music choices, including the name for messages to friends. The only use is to make these the same on your own devices.</p>
 <h3>Who gets it</h3>
-<p>Nobody but you and Google, who stores it. It goes directly between your device and Google. We do not receive it and cannot read it. It is not sold, not shared with others, not used for advertising, and not used to train AI.</p>
+<p>Nobody but you and Google, who stores it. It goes directly between your device and Google, and we do not receive it. If you also turn on another way to sync, your own devices send the same things that way too, because you asked for it. With a sync code, that is a locked copy we cannot open. It is not sold, not shared with others, not used for advertising, and not used to train AI.</p>
 <h3>How it is protected</h3>
 <p>It is sent over a secure connection, and Google protects it as it does the rest of your Drive. The app does not lock these files with a code of its own. The key that Google gives the app is kept only on your device. You sign in on Google's own page, so the app never sees your password.</p>
 <h3>How long it stays, and how to delete it</h3>
@@ -75,7 +97,7 @@ header a.get{color:#1d2bd8}
 <p>Daily Finds' use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 
 <h2>Dropbox</h2>
-<p>This is only used if you choose to connect Dropbox. The app can only reach its own folder there, and none of your other files. It keeps one file in it with the same things as described for Google, for the same reason, and with the same promises. We never receive it. The key that Dropbox gives the app is kept only on your device.</p>
+<p>This is only used if you choose to connect Dropbox. The app can only reach its own folder there, and none of your other files. It keeps one file in it with the same things as described for Google, for the same reason, and with the same promises. It goes directly between your device and Dropbox. The key that Dropbox gives the app is kept only on your device.</p>
 <p>To stop on one device, choose Disconnect Dropbox in the app. To delete the file, delete the app's folder in your Dropbox. To take the permission away, remove Daily Finds from the connected apps in your Dropbox settings.</p>
 
 <h2>The same Wi-Fi</h2>
@@ -88,7 +110,7 @@ header a.get{color:#1d2bd8}
 <p>It has no cookies of ours and no tracking. It is hosted by GitHub, which can log internet addresses to keep its service safe, as its own privacy statement describes.</p>
 
 <h2>Children</h2>
-<p>The app collects nothing from anyone, and that includes children.</p>
+<p>The app does not ask anyone for their name, age or address, and that includes children. We cannot tell who uses it.</p>
 
 <h2>Changes</h2>
 <p>If this policy changes, the new version and its date appear here. If the app is ever to use your Google or Dropbox data in a new way, it will ask you first.</p>
