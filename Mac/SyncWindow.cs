@@ -21,10 +21,10 @@ internal sealed partial class SyncWindow
     {
         var box = Ui.Box(text, "", yes, no);
         (box.Buttons[0].KeyEquivalent, box.Buttons[1].KeyEquivalent) = ("", "\r");
-        // A button has only one key of its own, and that is Return.
+        // A button has only one key of its own, and in a box like this the Mac does not even listen to a Return that was moved.
         var keys = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, key =>
         {
-            if (key.KeyCode != 53 || !box.Window.IsVisible) return key;
+            if (key.KeyCode is not (53 or 36 or 76) || !box.Window.IsVisible) return key;
             box.Buttons[1].PerformClick(box.Buttons[1]);
             return null!;
         });
