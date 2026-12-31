@@ -35,7 +35,7 @@ public class CodeSyncTests : SyncDevices
         a.Library.Keep(Sample.Pick(title: "Very Secret Song"), a.Days.Today, "my secret note");
         string code = await Start(a);
         var sent = Assert.Single(service.Sent);
-        foreach (string hidden in new[] { "Secret", "secret", code, code.Replace(" ", ""), "\u001f\u008b" }) Assert.DoesNotContain(hidden, Encoding.Latin1.GetString(sent), StringComparison.Ordinal);
+        foreach (string hidden in new[] { "Secret", "secret", code, code.Replace(" ", ""), "\u001f\u008b\u0008\u0000" }) Assert.DoesNotContain(hidden, Encoding.Latin1.GetString(sent), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,6 +108,26 @@ public class CodeSyncTests : SyncDevices
         service.Stop = null;
         await a.Syncing.Now(true);
         Assert.Contains("changed", (await Fails(() => Join(b, old))).Message);
+    }
+
+    [Fact]
+    public async Task AnOldCodeStaysStoppedAlsoWhenItsCopyWasDeletedFirst()
+    {
+        var (a, b, d) = (Make("A"), Make("B"), Make("D"));
+        string old = await Start(a);
+        await Join(b, old); await Join(d, old);
+        service.Stop = "POST replaced";
+        Assert.Equal(OldCode.Later, await a.Syncing.ChangeCode(default));
+        service.Stop = null;
+        await b.Syncing.DisconnectCode(delete: true, default);
+        await a.Syncing.Now(true);
+        Assert.False(a.Syncing.Code.OldWorks);
+        // This one still has the old code, and must not bring it back.
+        d.Save("d"); await d.Syncing.Now(true);
+        Assert.True(d.Syncing.Code.Ended);
+        Assert.Contains("changed", (await Fails(() => Join(b, old))).Message);
+        await Join(d, a.Syncing.Code.Text!); await a.Syncing.Now(true);
+        Assert.Equal("d", a.Finds);
     }
 
     [Fact]

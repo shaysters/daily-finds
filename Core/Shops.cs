@@ -3,6 +3,8 @@ namespace DailyFinds;
 /// <summary>Where a pick can be bought. Paying always happens on the shop's own site.</summary>
 public static class Shops
 {
+    private static readonly Lazy<GenreCatalogue> families = new(GenreCatalogue.Load);
+
     public static IReadOnlyList<PlatformLink> For(Pick pick, ArtistMore? more = null)
     {
         // A slash would split the address on Qobuz.
@@ -23,6 +25,9 @@ public static class Shops
         links.Add(With(Of("Discogs") ?? Search("Discogs", $"https://www.discogs.com/search/?q={words}&type={(artist ? "artist" : "release")}"), Words.Of("CDs, vinyl and cassettes, new and used")));
         links.Add(With(Search("eBay", $"https://www.ebay.com/sch/i.html?_nkw={words}&_sacat=11233"), Words.Of("CDs, vinyl and cassettes, new and used")));
         if (pick.CountryCode?.StartsWith("JP", StringComparison.Ordinal) == true || Itunes.Home(pick.Title + pick.ArtistName) == "JP") links.Add(With(Search("CDJapan", $"https://www.cdjapan.co.jp/searchuni?q={words}"), Words.Of("CDs and vinyl from Japan")));
+        string? place = Country.Shop(pick.CountryCode);
+        if (place is "DE" or "AT" or "CH") links.Add(With(Search("jpc", $"https://www.jpc.de/s/{words}?lang=en"), Words.Of("CDs and vinyl from Germany")));
+        if (families.Value.Find(pick.GenreId)?.Family is ("Classical" or "Jazz") and var family) links.Add(With(Search("Presto Music", $"https://www.prestomusic.com/{family.ToLowerInvariant()}/search?search_query={words}"), Words.Of("downloads, CDs and vinyl of classical music and jazz")));
         string[] listed = ["Bandcamp", "Qobuz", "Apple Music", "Beatport", "Discogs"];
         links.AddRange(sites.Where(site => site.Kind == SiteKind.Shop && !listed.Contains(site.Name)).Take(8).Select(site => Go(site, Words.Of("Artist's page on {place}", site.Name), Paying(Words.Of("Opened the artist's page on {place}.", site.Name)))).OfType<PlatformLink>());
         return links;

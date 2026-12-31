@@ -20,7 +20,7 @@ public class CountryTests
     public void TheListIsCompleteAndSensible()
     {
         var all = CountryCatalogue.Load();
-        var (regions, whole) = (all.All.Where(country => country.Areas != null).ToArray(), all.All.Where(country => country.Areas == null).ToArray());
+        var (regions, whole) = (all.All.Where(country => country.Areas != null).ToArray(), all.All.Where(country => country is { Areas: null, IsLanguage: false }).ToArray());
         Assert.InRange(whole.Length, 240, 260);
         Assert.InRange(regions.Length, 60, 120);
         Assert.All(regions, region => Assert.True(region.Areas!.Count > 0 && region.Languages.Count > 0 && all.Find(Country.Whole(region.Code)) is { Areas: null }));

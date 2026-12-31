@@ -179,7 +179,8 @@ public abstract class SyncDevices : IDisposable
         {
             string place = request.RequestUri!.AbsolutePath.Split('/')[2], pass = request.Headers.Authorization!.Parameter!;
             string over = request.Headers.IfMatch.ToString(), none = request.Headers.IfNoneMatch.ToString();
-            if (!kept.TryGetValue(place, out var row)) return way != "PUT" ? new(HttpStatusCode.NotFound) : none != "*" ? new(HttpStatusCode.PreconditionFailed) : Keep();
+            if (!kept.TryGetValue(place, out var row) && way == "POST replaced") { kept[place] = (pass, "", null); return new(HttpStatusCode.NoContent); }
+            if (row.Pass == null) return way != "PUT" ? new(HttpStatusCode.NotFound) : none != "*" ? new(HttpStatusCode.PreconditionFailed) : Keep();
             if (row.Pass != pass) return new(HttpStatusCode.Unauthorized);
             if (row.Copy == null) return new(HttpStatusCode.Gone);
             if (way == "POST replaced") { kept[place] = (pass, "", null); return new(HttpStatusCode.NoContent); }

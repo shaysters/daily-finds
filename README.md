@@ -116,7 +116,7 @@ These are the keys on Windows and Linux. On a Mac, use Command in place of Ctrl.
 - **On this day:** an extra row with an old album that came out on the same date. Untick it on the Picks page if you do not want it.
 - **Surprise days:** on the weekdays you tick, every pick comes from genres you did not choose.
 - **Genres:** over 2,900, grouped into families.
-- **Countries:** every country gets turns. Many also have regions under them that you can tick on their own, such as Scotland or Catalonia. A country and its regions share one turn. Local artists, little known outside their area, are included unless you turn them off. You can also ask for only music in each country's own languages.
+- **Countries:** every country gets turns. Many also have regions under them that you can tick on their own, such as Scotland or Catalonia. A country and its regions share one turn. Local artists, little known outside their area, are included unless you turn them off. You can also ask for only music in each country's own languages. A group called Languages has 25 more that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. Together they share one turn.
 - **Eras:** any decades from before 1950 to now.
 - **Music:** hidden gems, balanced, well known or radio hits, and explicit or non-explicit songs. AI artists come with a warning before the name, or you can leave them out.
 - **Platforms:** Spotify, Apple Music, YouTube, YouTube Music, Deezer, Tidal, Amazon Music, Qobuz, Bandcamp, SoundCloud, Pandora, iHeart, Audiomack, Anghami, KKBOX, LINE Music, Melon, Yandex Music, Bilibili, Niconico and the Internet Archive. Some only work in certain countries or need an account.
@@ -166,6 +166,13 @@ Once a device is connected, it syncs by itself while Daily Finds is running: whe
 
 What becomes the same everywhere: your finds with their notes, your Never again list, your picks, your listening streak and your music choices. Notifications, appearance, language and updates stay as they are on each device. Picks that a device has already shown never change.
 
+**A sync code.** No account is needed, and the devices do not have to be on at the same time. A copy is kept on the internet. It is locked on your device first, so only your devices can open it.
+
+1. On your first device, choose "Make a code". It has 30 digits, in groups of five.
+2. On your other device, choose "Type a code from another device", and type or paste it. Spaces do not matter.
+
+Keep the code somewhere safe, and only give it to your own devices. To see it again, choose "Show my code" on a device that is connected. If you lost the code or a device, or someone else may have the code, choose "Make a new code". The old one then stops working, and your other devices ask for the new one. If no device is connected any more, nobody can open the copy, not even us. It is deleted after a year without use.
+
 **Same Wi-Fi.** No account is needed.
 
 1. Open Daily Finds on both devices, on the same Wi-Fi.
@@ -214,7 +221,7 @@ Versions before 1.0.0 cannot update themselves. Close the app and copy the new f
 
 - Artists come from open music databases that volunteers fill in. An artist nobody has added cannot come up. Anyone can add one at <https://musicbrainz.org>.
 - Local music and hidden gems often have no preview.
-- "Support the artist" starts with the artist's own website, when the music databases list one. After that come shops for downloads (Bandcamp, Qobuz, Apple, Amazon and Beatport), shops for CDs, vinyl and cassettes (Amazon, Discogs, eBay, and CDJapan for Japanese music), and any other shop listed for the artist. You pay on the shop's own site.
+- "Support the artist" starts with the artist's own website, when the music databases list one. After that come shops for downloads (Bandcamp, Qobuz, Apple, Amazon and Beatport), shops for CDs, vinyl and cassettes (Amazon, Discogs, eBay, CDJapan for Japanese music, jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz), and any other shop listed for the artist. You pay on the shop's own site.
 - Not every artist sells in every shop. Used copies, as on Discogs and eBay, pay the seller and not the artist. Qobuz, Apple, Amazon and eBay links go to their US sites unless the exact page is known.
 - "Open on" also lists the artist's pages on other services, such as Yandex Music, Melon, QQ Music or Anghami, when the music databases know them.
 - Names are matched in every alphabet, also when a service lists the artist under a name in Latin letters. Finding your saved music works with either name.
@@ -226,7 +233,7 @@ Versions before 1.0.0 cannot update themselves. Close the app and copy the new f
 
 ## Privacy
 
-Your choices, finds and history stay on your computer or phone, unless you turn on syncing. Then they go only to the devices you connect, or to the app's own folder in your Dropbox or Google Drive. We never see them. To find music, the app sends genres, countries, dates and music names to the services below, and nothing about you. Checking for updates asks GitHub for the list of versions.
+Your choices, finds and history stay on your computer or phone, unless you turn on syncing. Then they go only to the devices you connect, to the app's own folder in your Dropbox or Google Drive, or, with a sync code, to our syncing service, as a locked copy that only your devices can open. We can never read them. The [privacy policy](https://shaysters.github.io/daily-finds/privacy.html) has the details. To find music, the app sends genres, countries, dates and music names to the services below, and nothing about you. Checking for updates asks GitHub for the list of versions.
 
 ## Credits
 

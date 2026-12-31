@@ -89,13 +89,42 @@ internal sealed class MusicBrainz(Http http)
         if (Skip(count) is var better && (ask.Genres.Count > 0 && better > 0 || skip >= count && count > 0))
             answer = await Search(query, 100, c, "artist", better).ConfigureAwait(false);
         return [.. answer.Rows("artists").Where(row => row.Str("id") != null && row.Str("name") != null && row.Str("country") == whole && Here(row))
-            .Select(row => new CountryArtist(new(row.Str("id")!, row.Str("name")!, row.Str("type") == "Group" ? row.Year("life-span", "begin") : null),
-                [.. row.Rows("tags").OrderByDescending(tag => tag.Int("count") ?? 0).Select(tag => tag.Str("name")).OfType<string>()])).DistinctBy(artist => artist.Credit.Id)];
+            .Select(Artist).DistinctBy(artist => artist.Credit.Id)];
 
         // A search for Perth also finds East Perth.
         bool Here(JsonNode row) => areas == null || areas.Any(area => Names.Same(row.Str("area", "name"), area) || Names.Same(row.Str("begin-area", "name"), area));
         int Skip(int all) => (int)(Math.Clamp(all - 100, 0, 400) * start);
     }
+
+    // Filed under a language by mistake. In a small language one of these would come up often.
+    private static readonly HashSet<(string Language, string Artist)> Mistaken = [("liv", "Pearl Jam"), ("lld", "Baladino"), ("lld", "Bola de Nieve"), ("arg", "Lalo Schifrin"), ("cre", "Ney Évora"), ("moe", "YamikaDesu"), ("rom", "ROSALÍA"), ("epo", "Sonic Youth")];
+
+    /// <summary>Artists with something in this language, wherever they are from, and one such release of each.</summary>
+    internal async Task<(CountryArtist[] Artists, Dictionary<string, JsonNode> Releases)> InLanguage(CountryAsk ask, CancellationToken c)
+    {
+        string query = $"lang:({string.Join(" OR ", ask.Country.Languages)}) AND primarytype:({(ask.Kind == PickKind.Album ? "album OR ep" : "album OR ep OR single")})";
+        // Searches never reach past the first 500 results.
+        int skip = Skip(ask.Country.Size);
+        var answer = await Search(query, 100, c, "release", skip).ConfigureAwait(false);
+        if (answer.Int("count") is > 0 and var count && skip >= count) answer = await Search(query, 100, c, "release", Skip(count)).ConfigureAwait(false);
+        var releases = answer.Rows("releases")
+            .Where(row => row.Str("id") != null && row.Str("release-group", "id") != null && MainArtist(row) is { } main && !Placeholders.Lead([main])
+                && row.Str("text-representation", "language") is { } language && ask.Country.Languages.Contains(language)
+                && !row.Rows("artist-credit").Any(credit => Mistaken.Contains((language, credit.Str("artist", "name") ?? "")))
+                && row.Rows("release-group", "secondary-types").All(kind => kind.Str() is "Soundtrack" or "Mixtape/Street"))
+            .GroupBy(row => MainArtist(row)!).ToDictionary(group => group.Key, group => group.ElementAt((int)(ask.Start * group.Count())));
+        if (releases.Count == 0) return ([], []);
+        string who = $"arid:({string.Join(" OR ", releases.Keys)})";
+        if (ask.Genres.Count > 0) who += $" AND tag:({string.Join(" OR ", ask.Genres.Select(genre => $"\"{Quoted(genre)}\""))})";
+        var artists = (await Search(who, 100, c, "artist").ConfigureAwait(false)).Rows("artists")
+            .Where(row => row.Str("id") is { } id && row.Str("name") != null && releases.ContainsKey(id)).Select(Artist).DistinctBy(artist => artist.Credit.Id).ToArray();
+        return (artists, releases.Where(pair => artists.Any(artist => artist.Credit.Id == pair.Key)).ToDictionary());
+
+        int Skip(int all) => (int)(Math.Clamp(all - 100, 0, 400) * ask.Start);
+    }
+
+    private static CountryArtist Artist(JsonNode row) => new(new(row.Str("id")!, row.Str("name")!, row.Str("type") == "Group" ? row.Year("life-span", "begin") : null),
+        [.. row.Rows("tags").OrderByDescending(tag => tag.Int("count") ?? 0).Select(tag => tag.Str("name")).OfType<string>()]);
 
     /// <summary>What these artists released, at most one for each, by artist.</summary>
     internal async Task<Dictionary<string, JsonNode>> ReleasesBy(IReadOnlyList<CountryArtist> artists, CountryAsk ask, CancellationToken c)

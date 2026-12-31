@@ -1,0 +1,43 @@
+# Languages that no country in the list has: codes | name | countries they are spoken in.
+# Left out, because much of what is filed there is in another language: Dakota (dak), Ancient Greek (grc).
+# With five or more releases a language also gets a place of its own in the list.
+lat|Latin|
+epo|Esperanto|
+rom rmy rmn rmc|Romani|
+non|Old Norse|
+ang|Old English|
+chu|Church Slavic|
+got|Gothic|
+tlh|Klingon|
+qya sjn|Elvish|
+moe|Innu|CA
+cre crj csw cwd|Cree|CA
+atj|Atikamekw|CA
+oji ojs|Ojibwe|CA US
+mic|Mi'kmaq|CA
+moh|Mohawk|CA US
+nav|Navajo|US
+lkt|Lakota|US
+chr|Cherokee|US
+mus|Muscogee|US
+zun|Zuni|US
+lou|Louisiana Creole|US
+sma smj smn sju|Smaller Sami languages|NO SE FI
+fur|Friulian|IT
+lld|Ladin|IT
+arg|Aragonese|ES
+liv|Livonian|LV
+vep|Veps|RU
+chv|Chuvash|RU
+sah|Yakut|RU
+alt|Altai|RU
+xal|Kalmyk|RU
+lzz|Laz|TR GE
+sva|Svan|GE
+raj|Rajasthani|IN
+mni|Manipuri|IN
+hmn|Hmong|LA VN CN
+gyn|Guyanese Creole|GY
+cab|Garifuna|HN BZ GT
+rap|Rapa Nui|CL
+pjt wbp|Australian desert languages|AU

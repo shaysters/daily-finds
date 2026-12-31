@@ -38,8 +38,7 @@ public sealed class SyncPageTests : SyncDevices
     {
         Assert.Equal([SyncWay.Google, SyncWay.Dropbox, SyncWay.Code, SyncWay.Wifi], SyncPage.SetupWays(google: true, code: true).Select(row => row.Way));
         Assert.Equal([SyncWay.Dropbox, SyncWay.Wifi], SyncPage.SetupWays(google: false).Select(row => row.Way));
-        // Until the real one is there, nobody gets to see codes.
-        Assert.Null(CodeSync.Service);
+        Assert.Equal(Environment.GetEnvironmentVariable("DAILYFINDS_SERVICE") ?? "https://dailyfinds.shaysters.workers.dev/", CodeSync.Service.AbsoluteUri);
     }
 
     private SyncPage Page(Device device) => new(device.Syncing, clock);

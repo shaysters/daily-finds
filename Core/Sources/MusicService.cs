@@ -31,8 +31,14 @@ public sealed class MusicService(Http http, TimeProvider? time = null) : IMusicS
 
     public async Task<IReadOnlyList<Candidate>> ByCountry(CountryAsk ask, CancellationToken c)
     {
-        var artists = await musicBrainz.ArtistsOf(ask, c).ConfigureAwait(false);
-        var releases = await musicBrainz.ReleasesBy(artists, ask, c).ConfigureAwait(false);
+        CountryArtist[] artists;
+        Dictionary<string, System.Text.Json.Nodes.JsonNode> releases;
+        if (ask.Country.IsLanguage) (artists, releases) = await musicBrainz.InLanguage(ask, c).ConfigureAwait(false);
+        else
+        {
+            artists = await musicBrainz.ArtistsOf(ask, c).ConfigureAwait(false);
+            releases = await musicBrainz.ReleasesBy(artists, ask, c).ConfigureAwait(false);
+        }
         var heard = await listenBrainz.Listeners(releases.Keys, c).ConfigureAwait(false);
         bool Local(string artist) => heard[artist] < LocalListeners;
         // The service always lists them in the same order. Another start each time lets everyone have a turn.

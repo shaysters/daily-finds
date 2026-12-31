@@ -28,12 +28,8 @@ public sealed class CodeSync : IDisposable
     private readonly HttpClient client;
     private (string Place, EntityTagHeaderValue Version, byte[] Copy)? last;
 
-    /// <summary>Where the service is. While this is empty, codes are not offered. For trying it, one on this computer can be used.</summary>
-#if TRY_CODES
-    public static Uri? Service => Trying(Environment.GetEnvironmentVariable("DAILYFINDS_SERVICE")) ?? online;
-#else
-    public static Uri? Service => Trying(Environment.GetEnvironmentVariable("DAILYFINDS_SERVICE"));
-#endif
+    /// <summary>Where the service is. For trying it, one on this computer can be used.</summary>
+    public static Uri Service => Trying(Environment.GetEnvironmentVariable("DAILYFINDS_SERVICE")) ?? online;
     private static readonly Uri online = new("https://dailyfinds.shaysters.workers.dev/");
     internal static Uri? Trying(string? address) => Uri.TryCreate(address, UriKind.Absolute, out var there) && (there.IsLoopback || there == online) ? there : null;
 
