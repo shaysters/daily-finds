@@ -528,6 +528,8 @@ internal sealed class IosTests(UIWindow window)
         _ = two.Syncing.Wake();
         await Tab(3);
         await Press("Sync with other devices: off");
+        await Press("Privacy policy");
+        Same(AppInfo.Privacy.AbsoluteUri, opened[^1]);
         Line(Now, SyncPage.NoDevice);
         True(Line(Now, "Sync now").Run == null, "It can sync with nothing");
         // A number that is not right first, then the right one, typed on the real page.

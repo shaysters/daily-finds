@@ -15,6 +15,7 @@ The first version for iPhone and iPad, with iOS 15 or newer. It does what the An
 - The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
 - "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
 - Links to Juno Download and Napster, which have closed, are gone.
+- "Sync with other devices" has a button for the privacy policy, and connecting Google says first what is kept there.
 
 ## Mac 0.10.0 - 2026-12-31
 
@@ -25,6 +26,7 @@ The first version for iPhone and iPad, with iOS 15 or newer. It does what the An
 - The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
 - "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
 - Links to Juno Download and Napster, which have closed, are gone.
+- "Sync with other devices" has a button for the privacy policy, and connecting Google says first what is kept there.
 
 ## Linux 0.10.0 - 2026-12-31
 
@@ -35,6 +37,7 @@ The first version for iPhone and iPad, with iOS 15 or newer. It does what the An
 - The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
 - "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
 - Links to Juno Download and Napster, which have closed, are gone.
+- "Sync with other devices" has a button for the privacy policy, and connecting Google says first what is kept there.
 
 ## Android 0.10.0 - 2026-12-31
 
@@ -45,6 +48,7 @@ The first version for iPhone and iPad, with iOS 15 or newer. It does what the An
 - The list of countries has a new group, Languages, with 25 languages that belong to no one country or are rarely heard, such as Latin, Esperanto, Romani, Innu and Chuvash. You can tick them on their own.
 - "Support the artist" also has jpc for music from Germany, Austria and Switzerland, and Presto Music for classical music and jazz.
 - Links to Juno Download and Napster, which have closed, are gone.
+- "Sync with other devices" has a button for the privacy policy, and connecting Google says first what is kept there.
 
 ## 1.0.3 - 2026-12-28
 

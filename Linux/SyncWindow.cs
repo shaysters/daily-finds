@@ -35,7 +35,7 @@ internal sealed partial class SyncWindow
         newCode = Ui.Button(SyncPage.NewCode, () => _ = ChangeCode());
         stopCode = Ui.Button(SyncPage.StopCode, () => _ = DisconnectCode());
         now = Ui.Button(SyncPage.SyncAtOnce, () => _ = SyncNow());
-        List<Widget> parts = [about, Ui.Heading(SyncPage.WifiTitle),
+        List<Widget> parts = [about, Ui.Row(Ui.Button(SyncPage.PrivacyButton, OpenPrivacy)), Ui.Heading(SyncPage.WifiTitle),
             Ui.Note("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. If this computer has a firewall and the other device cannot find it, allow the ports 47826 to 47828 in the firewall, for both TCP and UDP."),
             Ui.Row(show, Ui.Button(SyncPage.TypeHere, TypeHere)), new Label(Ui.Keyed(SyncPage.DevicesTitle)) { UseUnderline = true, Xalign = 0, MnemonicWidget = list }, Ui.Scroll(list, 80), Ui.Row(forget)];
         void Cloud(SyncWay way, Label line, Button button) => parts.AddRange([Ui.Heading(SyncPage.CloudTitle(way)), Ui.Note(SyncPage.CloudNote(way)), line, Ui.Row(button)]);

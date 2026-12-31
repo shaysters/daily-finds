@@ -29,6 +29,7 @@ internal sealed partial class SyncWindow
     internal Action ShowCode;
     internal Action<string> Copy = CopyText;
     internal Action<string> Speak = Ui.Announce;
+    internal Action OpenPrivacy { get; }
 
     /// <summary>The devices as they are listed, or one row that says there are none.</summary>
     internal IReadOnlyList<string> Texts { get; private set; } = [];
@@ -47,6 +48,7 @@ internal sealed partial class SyncWindow
         Choose = AskBetween;
         ConnectCode = () => ConnectBox.TypeCode(syncing, Speak).Run();
         ShowCode = () => ConnectBox.ShowCode(page, text => Copy(text), Speak).Run();
+        OpenPrivacy = () => Say(SyncPage.ReadPrivacy(open));
         last = this;
         Build();
         syncing.Told += Told;
