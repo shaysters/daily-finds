@@ -139,7 +139,7 @@ internal sealed class SyncScreen : Screen
             Say(SyncPage.MakingCode);
             await page.MakeCode();
             Refresh();
-            Say(SyncPage.Joined(SyncWay.Code));
+            Say(page.JoinedCode);
         }
         await ShowCode();
     }
@@ -177,7 +177,7 @@ internal sealed class SyncScreen : Screen
     {
         var next = new ConnectScreen(App, SyncPage.CodeTypeTitle, SyncPage.CodeTypeHow, SyncPage.CodeTypeName, SyncPage.Connect) { Digits = true, Long = true };
         next.Work = c => App.Syncing.TypeCode(next.Text, c);
-        if (await Show(next)) Say(SyncPage.Joined(SyncWay.Code));
+        if (await Show(next)) Say(page.JoinedCode);
     }
 
     // ---- The pages that connect ----

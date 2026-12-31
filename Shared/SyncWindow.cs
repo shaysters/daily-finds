@@ -135,14 +135,14 @@ internal sealed partial class SyncWindow
             await page.MakeCode();
             if (closed) return;
             Reload();
-            Say(SyncPage.Joined(SyncWay.Code));
+            Say(page.JoinedCode);
         }
         ShowCode();
     });
 
     internal Task TypeCode() => Do(() =>
     {
-        if (ConnectCode()) Say(SyncPage.Joined(SyncWay.Code));
+        if (ConnectCode()) Say(page.JoinedCode);
         return Task.CompletedTask;
     });
 

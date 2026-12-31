@@ -4,8 +4,10 @@ using System.Net.Http.Headers;
 namespace DailyFinds;
 
 /// <summary>Syncing by code did not work, with words for the user.</summary>
-public sealed class CodeException(string message, bool offline = false, bool lasting = false) : Exception(message)
+public sealed class CodeException(string message, bool offline = false, bool lasting = false, bool again = false) : Exception(message)
 {
+    /// <summary>Works later without anything else. Who tries again depends on who asked.</summary>
+    public bool Again => again;
     /// <summary>Trying again changes nothing until the user does something.</summary>
     public bool Lasting => lasting;
     /// <summary>Nothing got as far as the service.</summary>
@@ -50,6 +52,7 @@ public sealed class CodeSync : IDisposable
     public string? Text => Mine?.ToString();
     /// <summary>The code was changed on another device, and this one needs the new one.</summary>
     public bool Ended => vault.Ways.CodeEnded && Connected;
+    internal static string EndedText => Words.Of("The code was changed on another device. Type the new code here.");
     /// <summary>An old code still works, because nobody could tell the service yet.</summary>
     public bool OldWorks => vault.Ways.OldCodes is { Length: > 0 };
     private SyncCode? Mine => SyncCode.Read(vault.Ways.Code);
@@ -68,22 +71,40 @@ public sealed class CodeSync : IDisposable
     }
 
     /// <summary>Uses the code of another device.</summary>
-    /// <returns>False when what this device has could not be sent yet.</returns>
-    public async Task<bool> Join(string text, CancellationToken c)
+    /// <returns>Null, or why what this device has could not be sent yet.</returns>
+    public async Task<Exception?> Join(string text, CancellationToken c)
     {
         if (text.Count(char.IsDigit) != 30) throw new CodeException(Words.Of("The code has 30 digits, in six groups of five."));
         var code = SyncCode.Read(text) ?? throw new CodeException(Words.Of("The code is not right. One or more digits are different. Check it group by group."));
-        var there = await Download(code, c).ConfigureAwait(false) ?? throw new CodeException(Words.Of("Nothing is kept for this code. Open Daily Finds on the device that has it, choose Sync now there, and try again."));
+        (EntityTagHeaderValue Version, byte[] Copy)? found;
+        try { found = await Download(code, c).ConfigureAwait(false); }
+        catch (UnreadableCopyException) { throw Damaged(); }
+        var there = found ?? throw new CodeException(Words.Of("Nothing is kept for this code. Open Daily Finds on the device that has it, choose Sync now there, and try again."));
         c.ThrowIfCancellationRequested();
+        var before = vault.Ways;
         bool began = await data.Begin(joining: true).ConfigureAwait(false), used = false;
         try
         {
             // As soon as something came in, this device is connected. What it has itself can also go out later.
             await Exchange(code, there, () => { Use(code); used = true; }, c).ConfigureAwait(false);
-            return true;
+            // It can have been stopped at the very end.
+            c.ThrowIfCancellationRequested();
+            return null;
         }
-        catch (Exception error) when (used && error is (CodeException or OperationCanceledException)) { return false; }
-        catch when (began && !vault.Ways.Any) { await data.End().ConfigureAwait(false); throw; }
+        catch (Exception error) when (used && !c.IsCancellationRequested) { return error; }
+        catch when (used)
+        {
+            // Whoever stops it is not connected.
+            vault.Change(ways => ways with { Code = before.Code, CodeEnded = before.CodeEnded, OldCodes = before.OldCodes });
+            if (began && !vault.Ways.Any) await data.End().ConfigureAwait(false);
+            throw;
+        }
+        catch (Exception error)
+        {
+            if (began && !vault.Ways.Any) await data.End().ConfigureAwait(false);
+            if (error is UnreadableCopyException) throw Damaged();
+            throw;
+        }
     }
 
     // A code in use must never be stopped as an old one.
@@ -112,7 +133,7 @@ public sealed class CodeSync : IDisposable
         await First(code, c).ConfigureAwait(false);
         // Both at once, so there is never a moment without a code that works.
         vault.Change(ways => ways with { Code = code.ToString(), OldCodes = [.. ways.OldCodes ?? [], old.ToString()] });
-        return await Retire(c).ConfigureAwait(false);
+        return await Retire(c, old.ToString()).ConfigureAwait(false);
     }
 
     /// <param name="delete">Also takes away the copy, for when no other device uses it.</param>
@@ -134,7 +155,8 @@ public sealed class CodeSync : IDisposable
     }
 
     /// <summary>Stops the codes that were changed for a new one.</summary>
-    private async Task<OldCode> Retire(CancellationToken c)
+    /// <param name="now">The one that was changed just now. That another one is stopped already says nothing about other devices.</param>
+    private async Task<OldCode> Retire(CancellationToken c, string? now = null)
     {
         var became = OldCode.Stopped;
         foreach (string text in vault.Ways.OldCodes ?? [])
@@ -144,7 +166,7 @@ public sealed class CodeSync : IDisposable
                 if (SyncCode.Read(text) is { } old)
                 {
                     using var answer = await Send(HttpMethod.Post, old, "/replaced", c, null, HttpStatusCode.NotFound, HttpStatusCode.Gone).ConfigureAwait(false);
-                    if (answer.StatusCode == HttpStatusCode.Gone) became = OldCode.ChangedElsewhere;
+                    if (answer.StatusCode == HttpStatusCode.Gone && text == now) became = OldCode.ChangedElsewhere;
                 }
             }
             catch (CodeException) { return OldCode.Later; }
@@ -161,7 +183,7 @@ public sealed class CodeSync : IDisposable
             cameIn?.Invoke();
             if (next == null || await Upload(code, next, there?.Version, c).ConfigureAwait(false)) return;
             // Another device was first. Its changes are taken in before trying again.
-            if (turn == MostTries) throw new CodeException(Words.Of("Another device is syncing right now. Daily Finds will try again."));
+            if (turn == MostTries) throw new CodeException(Words.Of("Another device is syncing right now."), again: true);
             await Task.Delay(TimeSpan.FromMilliseconds(200 * turn), c).ConfigureAwait(false);
             there = await Download(code, c).ConfigureAwait(false);
         }
@@ -209,7 +231,7 @@ public sealed class CodeSync : IDisposable
             {
                 HttpStatusCode.Gone => Gone(),
                 HttpStatusCode.RequestEntityTooLarge => TooMuch(),
-                HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError => new CodeException(Words.Of("The service for sync codes is busy. Daily Finds will try again.")),
+                HttpStatusCode.TooManyRequests or >= HttpStatusCode.InternalServerError => new CodeException(Words.Of("The service for sync codes is busy."), again: true),
                 _ => Strange()
             };
         }
@@ -224,9 +246,10 @@ public sealed class CodeSync : IDisposable
         }
     }
 
-    private static CodeException Gone() => new(Words.Of("The code was changed on another device. Type the new code here."), lasting: true);
+    private static CodeException Damaged() => new(Words.Of("The copy for this code could not be read. Make a new code on the device that has it, and type that one here."));
+    private static CodeException Gone() => new(EndedText, lasting: true);
     private static CodeException TooMuch() => new(Words.Of("You have saved more than fits with a sync code. Use another way to sync."), lasting: true);
-    private static CodeException Strange() => new(Words.Of("The service for sync codes gave an answer that Daily Finds does not understand. It will try again."));
+    private static CodeException Strange() => new(Words.Of("The service for sync codes gave an answer that Daily Finds does not understand."), again: true);
 
     public void Dispose() => client.Dispose();
 }

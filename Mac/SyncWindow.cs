@@ -16,11 +16,20 @@ internal sealed partial class SyncWindow
 
     private static bool AskFirst(string text) => Ui.Ask(Ui.Box(text, "", "Disconnect", "Cancel"));
 
-    private static bool AskBetween(string text, string yes, string no) 
+    /// <summary>Return and Escape both choose the careful answer.</summary>
+    internal static bool AskBetween(string text, string yes, string no)
     {
         var box = Ui.Box(text, "", yes, no);
         (box.Buttons[0].KeyEquivalent, box.Buttons[1].KeyEquivalent) = ("", "\r");
-        return Ui.Ask(box);
+        // A button has only one key of its own, and that is Return.
+        var keys = NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, key =>
+        {
+            if (key.KeyCode != 53 || !box.Window.IsVisible) return key;
+            box.Buttons[1].PerformClick(box.Buttons[1]);
+            return null!;
+        });
+        try { return Ui.Ask(box); }
+        finally { NSEvent.RemoveMonitor(keys); }
     }
     private static void CopyText(string text) { NSPasteboard.GeneralPasteboard.ClearContents(); NSPasteboard.GeneralPasteboard.SetStringForType(text, NSPasteboardType.String.GetConstant()!); }
 
