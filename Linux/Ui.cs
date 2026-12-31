@@ -136,14 +136,14 @@ internal static class Ui
 
     /// <summary>Asks something. Escape is the same as the last button.</summary>
     /// <returns>True when the first button was chosen.</returns>
-    internal static bool Ask(string title, string text, string yes, string? no = null, Widget? inside = null, Widget? first = null)
+    internal static bool Ask(string title, string text, string yes, string? no = null, Widget? inside = null, Widget? first = null, bool safe = false)
     {
         // Run closes it.
         var box = new MessageDialog(Front, DialogFlags.Modal, MessageType.Other, ButtonsType.None, false, "{0}", title) { Title = title };
         if (text != "") box.SecondaryText = text.ReplaceLineEndings("\n");
         box.SecondaryUseMarkup = false;
         if (inside != null) ((Box)box.ContentArea).PackStart(inside, false, false, 0);
-        return Run(box, yes, no, first);
+        return Run(box, yes, no, first, safe: safe);
     }
 
     /// <summary>Asks something with two answers and Cancel.</summary>
@@ -185,15 +185,17 @@ internal static class Ui
         return done && path != "";
     }
 
-    internal static bool Run(Dialog box, string yes, string? no, Widget? first, Action? before = null, string? other = null)
+    internal static bool Run(Dialog box, string yes, string? no, Widget? first, Action? before = null, string? other = null, bool safe = false)
     {
-        if (no != null) box.AddButton(Keyed(no), ResponseType.Cancel);
+        var back = no != null ? box.AddButton(Keyed(no), ResponseType.Cancel) : null;
         if (other != null) box.AddButton(Keyed(other), ResponseType.No);
         var main = box.AddButton(Keyed(yes), ResponseType.Accept);
-        box.DefaultResponse = ResponseType.Accept;
+        // For what cannot be undone, Enter alone goes back.
+        safe &= back != null;
+        box.DefaultResponse = safe ? ResponseType.Cancel : ResponseType.Accept;
         box.ContentArea.BorderWidth = 12;
         box.ContentArea.ShowAll();
-        if (box is not FileChooserDialog) (first ?? main).GrabFocus();
+        if (box is not FileChooserDialog) (first ?? (safe ? back! : main)).GrabFocus();
         Opened(box);
         try { bool done = box.Run() == (int)ResponseType.Accept; if (done) before?.Invoke(); return done; }
         finally { Gone(box); Finish(box); }

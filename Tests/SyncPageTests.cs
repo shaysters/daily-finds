@@ -6,6 +6,42 @@ namespace DailyFinds;
 /// <summary>The page for syncing as every app shows it, and what phones need: sleeping, waking, and Google without a secret.</summary>
 public sealed class SyncPageTests : SyncDevices
 {
+    [Fact]
+    public async Task ACodeIsMadeShownChangedAndStopped()
+    {
+        Device one = Make("One"), two = Make("Two");
+        SyncPage page = Page(one), other = Page(two);
+        Assert.Equal(("Not connected.", "Make a code...", false, null), (page.Line(SyncWay.Code), SyncPage.Plain(page.CodeButton), page.CanChangeCode, page.CodeText));
+        await page.MakeCode();
+        Assert.Equal(("Show my code...", true), (SyncPage.Plain(page.CodeButton), page.CanChangeCode));
+        Assert.StartsWith("Connected, synced at ", page.Line(SyncWay.Code));
+        // Each digit is said, and what is shown can be typed or pasted as it is.
+        Assert.Matches(@"^\d( \d){4}(, \d( \d){4}){5}$", page.CodeText);
+        await two.Syncing.TypeCode(page.CodeText!, default);
+        Assert.Equal(page.CodeToCopy, other.CodeToCopy);
+        Assert.Equal("Synced with your sync code.", await page.SyncNow());
+        service.Stop = "POST replaced";
+        Assert.Contains("could not be stopped yet", await page.ChangeCode());
+        Assert.Contains("could not be stopped yet", page.CodeShownHow);
+        service.Stop = null;
+        Assert.DoesNotContain("could not", await page.ChangeCode());
+        Assert.DoesNotContain("could not", page.CodeShownHow);
+        Assert.Equal("The code was changed on another device. Type the new code here.", await other.SyncNow());
+        Assert.False(other.CanChangeCode);
+        Assert.Equal("Your sync code is disconnected.", await other.DisconnectCode(false));
+        Assert.Equal("Your sync code is disconnected, and the copy is deleted.", await page.DisconnectCode(true));
+        Assert.Null(page.CodeText);
+    }
+
+    [Fact]
+    public void SetupOffersACodeOnlyWhenThereIsAService()
+    {
+        Assert.Equal([SyncWay.Google, SyncWay.Dropbox, SyncWay.Code, SyncWay.Wifi], SyncPage.SetupWays(google: true, code: true).Select(row => row.Way));
+        Assert.Equal([SyncWay.Dropbox, SyncWay.Wifi], SyncPage.SetupWays(google: false).Select(row => row.Way));
+        // Until the real one is there, nobody gets to see codes.
+        Assert.Null(CodeSync.Service);
+    }
+
     private SyncPage Page(Device device) => new(device.Syncing, clock);
 
     [Fact]
@@ -217,6 +253,16 @@ public sealed class SyncPageTests : SyncDevices
     {
         Assert.Null(GoogleApp.Of(""));
         Assert.Equal("1.apps.googleusercontent.com", GoogleApp.Of("1.apps.googleusercontent.com")!.Id);
+    }
+
+    [Fact]
+    public void AppleDevicesHaveAnIdOfTheirOwn()
+    {
+        var phone = Make("Phone", GoogleApp.Apple);
+        Assert.True(phone.Syncing.Google.Available);
+        Assert.Null(GoogleApp.Apple.Secret);
+        // The id that Google gave out for io.github.shaysters.dailyfinds, and the kind of address that belongs to it.
+        Assert.Equal("com.googleusercontent.apps.607984612134-orvnvnl7og47tebsvbqsdcjnpd6rosds", phone.Syncing.Google.Scheme);
     }
 
     // ---- The keys ----

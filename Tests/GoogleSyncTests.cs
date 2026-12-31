@@ -267,7 +267,7 @@ public class GoogleSyncTests : SyncDevices
     {
         var a = Make("A");
         await ConnectGoogle(a);
-        using var without = new Syncing(a.Library, a.Days, a.Vault, (work, _) => { work(); return Task.CompletedTask; }, "A", clock, WifiPlaces.Here, new Pass(cloud, google));
+        using var without = new Syncing(a.Library, a.Days, a.Vault, (work, _) => { work(); return Task.CompletedTask; }, "A", clock, WifiPlaces.Here, new Pass(cloud, google, service));
         await without.Start(); a.Save("q"); await without.Now(false);
         Assert.Contains("cannot use Google", without.GoogleProblem);
         Assert.False(without.Waiting);

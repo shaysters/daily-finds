@@ -7,14 +7,22 @@ internal sealed partial class SyncWindow
 {
     private readonly NSTextField status = Ui.Note("", 620);
     private readonly PickTable list = new() { HeaderView = null, AllowsMultipleSelection = false, AllowsEmptySelection = false, RowHeight = 24, Style = NSTableViewStyle.FullWidth };
-    private readonly NSTextField dropboxLine = Ui.Note("", 600), googleLine = Ui.Note("", 600);
-    private NSButton forget = null!, dropbox = null!, google = null!, now = null!;
+    private readonly NSTextField dropboxLine = Ui.Note("", 600), googleLine = Ui.Note("", 600), codeLine = Ui.Note("", 600);
+    private NSButton forget = null!, dropbox = null!, google = null!, code = null!, newCode = null!, stopCode = null!, now = null!;
 
     internal AnswerWindow Window { get; } = new(new(0, 0, 680, 640)) { Title = SyncPage.Title, ContentMinSize = new(660, 420) };
     internal string Status { get => status.StringValue; private set => status.StringValue = value; }
     private int Row => (int)list.SelectedRow;
 
     private static bool AskFirst(string text) => Ui.Ask(Ui.Box(text, "", "Disconnect", "Cancel"));
+
+    private static bool AskBetween(string text, string yes, string no) 
+    {
+        var box = Ui.Box(text, "", yes, no);
+        (box.Buttons[0].KeyEquivalent, box.Buttons[1].KeyEquivalent) = ("", "\r");
+        return Ui.Ask(box);
+    }
+    private static void CopyText(string text) { NSPasteboard.GeneralPasteboard.ClearContents(); NSPasteboard.GeneralPasteboard.SetStringForType(text, NSPasteboardType.String.GetConstant()!); }
 
     private void Build()
     {
@@ -32,6 +40,9 @@ internal sealed partial class SyncWindow
         forget = Ui.Button(Ui.Plain(SyncPage.ForgetDevice), () => _ = Forget());
         dropbox = Ui.Button(" ", () => _ = Change(SyncWay.Dropbox));
         google = Ui.Button(" ", () => _ = Change(SyncWay.Google));
+        code = Ui.Button(" ", () => _ = MakeOrShowCode());
+        newCode = Ui.Button(Ui.Plain(SyncPage.NewCode), () => _ = ChangeCode());
+        stopCode = Ui.Button(Ui.Plain(SyncPage.StopCode), () => _ = DisconnectCode());
         now = Ui.Button(Ui.Plain(SyncPage.SyncAtOnce), () => _ = SyncNow());
         var devices = Ui.Scroll(list);
         devices.HeightAnchor.ConstraintEqualTo(80).Active = true;
@@ -41,6 +52,7 @@ internal sealed partial class SyncWindow
         void Cloud(SyncWay way, NSTextField line, NSButton button) => parts.AddRange([Ui.Heading(SyncPage.CloudTitle(way)), Ui.Note(SyncPage.CloudNote(way), 600), line, button]);
         Cloud(SyncWay.Dropbox, dropboxLine, dropbox);
         if (page.HasGoogle) Cloud(SyncWay.Google, googleLine, google);
+        if (page.HasCode) parts.AddRange([Ui.Heading(SyncPage.CodeTitle), Ui.Note(SyncPage.CodeNote, 600), codeLine, Ui.Row(code, Ui.Button(Ui.Plain(SyncPage.TypeCodeHere), () => _ = TypeCode())), Ui.Row(newCode, stopCode)]);
         var column = Ui.Column([.. parts]);
         Ui.Wide(column, about, devices);
         var body = new TopView { TranslatesAutoresizingMaskIntoConstraints = false };
@@ -71,6 +83,11 @@ internal sealed partial class SyncWindow
         now.Enabled = page.CanSync;
         Show(dropboxLine, dropbox, SyncWay.Dropbox);
         Show(googleLine, google, SyncWay.Google);
+        if (page.Line(SyncWay.Code) is var line && codeLine.StringValue != line) codeLine.StringValue = line;
+        if (Ui.Plain(page.CodeButton) is var name && code.Title != name) code.Title = name;
+        bool on = page.Connected(SyncWay.Code);
+        if (!on && Window.FirstResponder == stopCode || !page.CanChangeCode && Window.FirstResponder == newCode) Window.MakeFirstResponder(code);
+        (newCode.Enabled, stopCode.Enabled) = (page.CanChangeCode, on);
     }
 
     private void Show(NSTextField line, NSButton button, SyncWay way)
@@ -121,20 +138,20 @@ internal sealed partial class ConnectBox
         {
             entry = new NSTextField { Editable = !fixedText, Selectable = true };
             Ui.Name(entry, field);
-            entry.WidthAnchor.ConstraintEqualTo(420).Active = true;
+            entry.WidthAnchor.ConstraintEqualTo(540).Active = true;
             parts.Add(Ui.Label(field + ":"));
             parts.Add(entry);
             if (fixedText) announced = field;
         }
         parts.Add(status);
-        var cancel = Ui.Button("Cancel", () => Window.PerformClose(null));
+        var cancel = Ui.Button(go == null && open != null ? "Close" : "Cancel", () => Window.PerformClose(null));
         main = go == null ? cancel : Ui.Button(Ui.Plain(go), () => _ = Try());
         if (go != null) main.KeyEquivalent = "\r";
         parts.Add(go == null ? cancel : Ui.Row(main, cancel));
         var all = Ui.Column([.. parts]);
         Ui.Wide(all, status);
         Ui.Fill(Window.ContentView!, all);
-        Window.InitialFirstResponder = page ?? entry ?? (NSView)main;
+        Window.InitialFirstResponder = (fixedText ? entry : page ?? (NSView?)entry) ?? main;
     }
 
     private void Focus() => Window.MakeFirstResponder(entry ?? (NSView)main);

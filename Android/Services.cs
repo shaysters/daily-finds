@@ -27,7 +27,7 @@ internal sealed class Services
         // Only this app can read this place, and Android never copies it anywhere else.
         var vault = new SyncVault(context.NoBackupFilesDir!.AbsolutePath, keys => keys, keys => keys);
         string name = Android.Provider.Settings.Global.GetString(context.ContentResolver, "device_name") is { Length: > 0 } own ? own : Build.Model ?? "Android";
-        Syncing = new(Library, Days, vault, turns.Run, name, TimeProvider.System, google: GoogleActivity.App);
+        Syncing = new(Library, Days, vault, turns.Run, name, TimeProvider.System, phone: new GooglePhone(context), codes: CodeSync.Service);
         // Nobody can find this phone until the app is on the screen.
         Syncing.Sleep();
         Syncing.Received += _ => Keeper.Plan();

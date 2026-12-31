@@ -13,7 +13,7 @@ grep -q "All iPhone tests passed." "inside-$name.txt" || failed=1
 
 echo "== The app from outside, $1"
 rm -rf /tmp/dailyfinds-*
-for n in "" 2 3; do SIMCTL_CHILD_SEED=/tmp/dailyfinds-seed$n xcrun simctl launch --console-pty "$id" io.github.shaysters.dailyfinds.tests; done
+for n in "" 2 3 4; do SIMCTL_CHILD_SEED=/tmp/dailyfinds-seed$n xcrun simctl launch --console-pty "$id" io.github.shaysters.dailyfinds.tests; done
 ls /tmp/dailyfinds-seed*
 command -v xcodegen > /dev/null || brew install xcodegen > /dev/null
 (cd IosTests/Outside && xcodegen)

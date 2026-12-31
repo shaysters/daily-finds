@@ -207,6 +207,32 @@ final class Outside: XCTestCase {
         try check("Where to start")
     }
 
+    /// Goes as far as anyone can without an account: Google's own page, which knows the app, and back again.
+    func testGooglePage() throws {
+        start("/tmp/dailyfinds-seed4")
+        see("Song: Blue Song by Anna")
+        page("Settings")
+        tap("Sync with other devices")
+        tap("Connect Google")
+        try check("Connect Google")
+        button("Open Google")
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let go = system.buttons["Continue"]
+        XCTAssertTrue(go.waitForExistence(timeout: 10), "Apple did not ask about signing in\n\(app.debugDescription)")
+        let question = system.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: " ")
+        print("FOUND sign-in question: \(question)")
+        XCTAssertTrue(question.contains("Daily Finds"), "Apple asks with the wrong name: \(question)")
+        go.tap()
+        let known = NSPredicate(format: "label CONTAINS 'Daily Finds'")
+        let web = app.webViews.descendants(matching: .any).matching(known).firstMatch
+        let there = web.waitForExistence(timeout: 40)
+        picture("Google")
+        XCTAssertTrue(there, "Google's page did not come, or does not know the app\n\(app.debugDescription)")
+        print("FOUND Google page: \(web.label)")
+        app.buttons["Cancel"].firstMatch.tap()
+        see("Daily Finds was not allowed to use your Google account", 10)
+    }
+
     func testLargestText() throws {
         app.launchArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         start("/tmp/dailyfinds-seed3")

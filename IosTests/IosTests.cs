@@ -56,7 +56,7 @@ internal sealed class IosTests(UIWindow window)
             (nameof(SettingsAreSavedWhenLeft), SettingsAreSavedWhenLeft), (nameof(NothingChosenIsNotSaved), NothingChosenIsNotSaved), (nameof(GenresCanBeSearchedAndTicked), GenresCanBeSearchedAndTicked),
             (nameof(ANewDayIsOffered), ANewDayIsOffered), (nameof(TheNeverAgainListIsShown), TheNeverAgainListIsShown), (nameof(SetupKeepsWhatIsChosenFirst), SetupKeepsWhatIsChosenFirst),
             (nameof(AMissingPickFillsInWhereItIs), AMissingPickFillsInWhereItIs), (nameof(WhatWasWrittenIsNotLost), WhatWasWrittenIsNotLost), (nameof(EveryLineOfALongListIsRight), EveryLineOfALongListIsRight), (nameof(LeavingTicksThroughTheTabIsTold), LeavingTicksThroughTheTabIsTold),
-            (nameof(TheSyncPageConnectsTwoCopies), TheSyncPageConnectsTwoCopies), (nameof(WhatComesInIsShown), WhatComesInIsShown), (nameof(SetupConnectsWhatWasTicked), SetupConnectsWhatWasTicked),
+            (nameof(TheSyncPageConnectsTwoCopies), TheSyncPageConnectsTwoCopies), (nameof(ASyncCodeIsMadeShownAndChanged), ASyncCodeIsMadeShownAndChanged), (nameof(WhatComesInIsShown), WhatComesInIsShown), (nameof(SetupConnectsWhatWasTicked), SetupConnectsWhatWasTicked),
             (nameof(KeysAreNotInTheBackup), KeysAreNotInTheBackup)
         })
         {
@@ -567,6 +567,55 @@ internal sealed class IosTests(UIWindow window)
         three.Syncing.Dispose();
     }
 
+    private async Task ASyncCodeIsMadeShownAndChanged()
+    {
+        using TempFolder folder = new(), other = new();
+        Environment.SetEnvironmentVariable("DAILYFINDS_SERVICE", "http://127.0.0.1:1/");
+        var shelf = new PretendShelf();
+        app = new(folder.Path, shelf.Door(), clock, WifiPlaces.Here) { Speak = said.Add };
+        Services two = new(other.Path, shelf.Door(), null, WifiPlaces.Here);
+        Environment.SetEnvironmentVariable("DAILYFINDS_SERVICE", null);
+        Fill(app.Library, app.Days.Today);
+        Fill(two.Library, two.Days.Today);
+        app.Library.SaveFinds([new(Sample.Pick(PickKind.Song, "x", "From One", "Tom"), app.Days.Today, "")]);
+        window.RootViewController = tabs = new Tabs(app);
+        string copied = "";
+        var before = SyncScreen.ToClipboard;
+        SyncScreen.ToClipboard = text => copied = text;
+        try
+        {
+            await Wait();
+            await Tab(3);
+            await Press("Sync with other devices: off");
+            await Press("Make a code...");
+            await Until(() => Front is UINavigationController { TopViewController: ConnectScreen }, "The code was not shown");
+            var shown = Top<ConnectScreen>();
+            Named(shown);
+            string first = shown.Text;
+            shown.Page!.Value.Run();
+            Same(SyncPage.CodeCopied, shown.Status);
+            True(System.Text.RegularExpressions.Regex.IsMatch(copied, @"^\d{5}( \d{5}){5}$"), "Copied: " + copied);
+            shown.Close(false);
+            await Until(() => Front == null, "It does not close");
+            await two.Syncing.TypeCode(first, default);
+            True(two.Library.Finds.Any(find => find.Pick.Title == "From One"), "The find did not come over");
+            await Wait();
+            await Press("Type a code from another device...");
+            var typing = Top<ConnectScreen>();
+            Named(typing);
+            typing.Text = "12";
+            await typing.Try();
+            True(typing.Status.Contains("30 digits"), typing.Status);
+            typing.Close(false);
+            await Until(() => Front == null, "It does not close");
+            await Wait();
+            await Press("Disconnect sync code...");
+            True(Front is UIAlertController, "It does not ask first");
+            await tabs.DismissViewControllerAsync(false);
+        }
+        finally { SyncScreen.ToClipboard = before; two.Syncing.Dispose(); }
+    }
+
     private async Task WhatComesInIsShown()
     {
         using var folder = new TempFolder();
@@ -612,7 +661,7 @@ internal sealed class IosTests(UIWindow window)
         window.RootViewController = way;
         await Wait();
         var setup = (Screen)way.TopViewController!;
-        True(!Lines(setup).Any(row => row.Text.Contains("Google")), "Google is offered, but it cannot be used yet");
+        True(Lines(setup).Any(row => row.Text.Contains("Google")), "Google is not offered");
         Line(setup, "My Dropbox").Run!();
         Line(setup, "The same Wi-Fi").Run!();
         Lines(setup).Single(row => row.Text == "Start").Run!();

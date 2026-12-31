@@ -17,6 +17,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Core.csproj" />
+    <!-- Google's own sign-in for Android. It is only used when someone connects their Google account. -->
+    <PackageReference Include="Xamarin.GooglePlayServices.Auth" Version="122.0.0.1" />
     <TrimmerRootAssembly Include="System.Collections.Immutable" RootMode="library" />
     <Using Include="Android.App" />
     <Using Include="Android.Content" />

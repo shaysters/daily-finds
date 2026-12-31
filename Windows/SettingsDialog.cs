@@ -47,7 +47,7 @@ internal sealed class SettingsDialog : ChoiceDialog
     internal Func<bool> OfferStartup;
     internal Choices Result { get; private set; }
 
-    internal SettingsDialog(Choices choices, GenreCatalogue catalogue, CountryCatalogue countries, bool firstRun, Action? showBlocked = null, IReadOnlyList<Language>? languages = null, Language? language = null, bool googleWorks = false)
+    internal SettingsDialog(Choices choices, GenreCatalogue catalogue, CountryCatalogue countries, bool firstRun, Action? showBlocked = null, IReadOnlyList<Language>? languages = null, Language? language = null, bool googleWorks = false, bool codeWorks = false)
         : base(firstRun ? Words.Of("Set up Daily Finds") : Words.Of("Settings"), new(720, 520))
     {
         before = Result = choices;
@@ -121,7 +121,7 @@ internal sealed class SettingsDialog : ChoiceDialog
         Page(Words.Of("App"), Ui.Column([.. app]));
         if (firstRun)
         {
-            foreach (var (way, text) in SyncPage.SetupWays(googleWorks)) SyncBoxes[way] = Ui.Check(text);
+            foreach (var (way, text) in SyncPage.SetupWays(googleWorks, codeWorks)) SyncBoxes[way] = Ui.Check(text);
             string why = SyncPage.SetupWhy;
             var ways = Ui.Group(SyncPage.SetupTitle, [.. SyncBoxes.Values]);
             // Read when someone comes to the first box with Tab.

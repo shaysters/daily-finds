@@ -107,7 +107,7 @@ internal sealed class SettingsWindow : IDisposable
         Page("App", [.. last]);
         if (first)
         {
-            foreach (var (way, text) in SyncPage.SetupWays(app.Syncing.Google.Available)) syncs[way] = Ui.Check(text, false);
+            foreach (var (way, text) in SyncPage.SetupWays(app.Syncing.Google.Available, app.Syncing.Code.Available)) syncs[way] = Ui.Check(text, false);
             Page("Sync", [Ui.Note(SyncPage.SetupWhy), Ui.Heading(SyncPage.SetupTitle), .. syncs.Values, Ui.Note(SyncPage.SetupAfter)]);
         }
 
