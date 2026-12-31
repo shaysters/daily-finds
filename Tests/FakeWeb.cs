@@ -9,7 +9,7 @@ internal sealed class FakeWeb : HttpMessageHandler
     internal List<string> Asked { get; } = [];
     internal Action? OnRequest = null;
     /// <summary>It takes every question and never answers.</summary>
-    internal bool Silent;
+    internal bool Silent { get; set; }
 
     internal FakeWeb File(string part, string name) => Text(part, System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Recorded", name + ".json")));
 

@@ -27,7 +27,7 @@ internal sealed class SyncScreen : Screen
         Row Does(string key, string text, Func<Task> work) => new(key, Plain(text), RowKind.Button, () => _ = Do(work));
         List<Part> all =
         [
-            new("", [new("about", SyncPage.AboutOnPhone)]),
+            new("", [new("about", SyncPage.AboutOnPhone), new("privacy", Plain(SyncPage.PrivacyButton), RowKind.Button, async () => Say(SyncPage.PrivacyOpened(await Browse(AppInfo.Privacy))))]),
             new(SyncPage.WifiTitle,
             [
                 new("wifi", "Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. If you are asked whether Daily Finds may find devices on your local networks, allow it."),

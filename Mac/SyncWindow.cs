@@ -55,7 +55,7 @@ internal sealed partial class SyncWindow
         now = Ui.Button(Ui.Plain(SyncPage.SyncAtOnce), () => _ = SyncNow());
         var devices = Ui.Scroll(list);
         devices.HeightAnchor.ConstraintEqualTo(80).Active = true;
-        List<NSView> parts = [about, Ui.Heading(SyncPage.WifiTitle),
+        List<NSView> parts = [about, Ui.Button(Ui.Plain(SyncPage.PrivacyButton), OpenPrivacy), Ui.Heading(SyncPage.WifiTitle),
             Ui.Note("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. macOS may ask whether Daily Finds may find devices on your local network, and whether it may accept connections. Choose Allow, or the devices cannot find each other.", 600),
             Ui.Row(showHere, Ui.Button(Ui.Plain(SyncPage.TypeHere), TypeHere)), Ui.Label(Ui.Plain(SyncPage.DevicesTitle)), devices, forget];
         void Cloud(SyncWay way, NSTextField line, NSButton button) => parts.AddRange([Ui.Heading(SyncPage.CloudTitle(way)), Ui.Note(SyncPage.CloudNote(way), 600), line, button]);

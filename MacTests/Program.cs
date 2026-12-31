@@ -271,6 +271,8 @@ namespace DailyFinds
                     }
                     True(window.Status == SyncPage.WifiNext, "The next step was not said: " + window.Status);
                     Named(window.Window, "Sync");
+                    window.OpenPrivacy();
+                    True(opened == AppInfo.Privacy.Host && window.Status == SyncPage.ReadPrivacy(_ => true), "The privacy policy was not opened: " + window.Status);
                     Picture(window.Window, "sync");
                 }
                 catch (Exception error) { trouble = error.Message; }

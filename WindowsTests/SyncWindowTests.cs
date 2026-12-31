@@ -136,6 +136,22 @@ public class SyncWindowTests
     });
 
     [Fact]
+    public void ThePrivacyPolicyOpensFromTheSyncWindow() => Sta.Run(() =>
+    {
+        using var a = new Device("A", Port());
+        var opened = new List<Uri>();
+        using var window = new SyncDialog(a.Syncing, opened.Add, TimeProvider.System);
+        // A window that is not on the screen does not let its buttons be pressed in the normal way.
+        static void Press(Button button) => typeof(Button).GetMethod("OnClick", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(button, [EventArgs.Empty]);
+        Press(window.Privacy);
+        Assert.Equal(AppInfo.Privacy, Assert.Single(opened));
+        Assert.Contains("Opened the privacy policy", window.Status.Text);
+        using var without = new SyncDialog(a.Syncing, _ => throw new System.ComponentModel.Win32Exception(2), TimeProvider.System);
+        Press(without.Privacy);
+        Assert.Contains(AppInfo.Privacy.AbsoluteUri, without.Status.Text);
+    });
+
+    [Fact]
     public void ABrowserThatDoesNotOpenIsExplained() => Sta.Run(() =>
     {
         using var a = new Device("A", Port());
