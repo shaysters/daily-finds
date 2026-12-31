@@ -9,6 +9,8 @@
     <UpdateKey Condition="'$(UpdateKey)' == ''">UpdatePublicKey.xml</UpdateKey>
     <GoogleFile Condition="'$(GoogleFile)' == ''">$(MSBuildThisFileDirectory)../../DailyFinds-google-key/google.json</GoogleFile>
     <DefineConstants Condition="'$(UpdateTest)' == 'true'">$(DefineConstants);UPDATE_TEST</DefineConstants>
+    <!-- Only for a copy to try sync codes with, never for a release. -->
+    <DefineConstants Condition="'$(TryCodes)' == 'true'">$(DefineConstants);TRY_CODES</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Vendor/Onj.SignedUpdater/Onj.SignedUpdater.csproj" />

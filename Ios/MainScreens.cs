@@ -10,7 +10,7 @@ internal sealed class SetupScreen(Services app) : Screen(app, "Welcome to " + Ap
         new("", [new("what", "Each day you get a song, an artist and an album to discover, from any genre, any country and any era. You get what the day gives you, and you can save what you like."),
             new("how", "Start with everything now, or choose what you want first. You can change it later in Settings."), new("start", "Start", RowKind.Button, Start)]),
         new("Choose first, if you like", SettingsScreen.Rows(this)),
-        new(SyncPage.SetupTitle, [new("sync", SyncPage.SetupWhy), .. SyncPage.SetupWays(App.Syncing.Google.Available).Select(row =>
+        new(SyncPage.SetupTitle, [new("sync", SyncPage.SetupWhy), .. SyncPage.SetupWays(App.Syncing.Google.Available, App.Syncing.Code.Available).Select(row =>
             new Row(row.Way.ToString(), Plain(row.Text), RowKind.Switch, () => { if (!sync.Remove(row.Way)) sync.Add(row.Way); Refresh(); }, sync.Contains(row.Way)))], SyncPage.SetupAfterOnPhone)
     ];
 

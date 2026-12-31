@@ -101,13 +101,15 @@ public class ForeignTests
         using var edit = new NoteDialog("‹", "‹");
         using var send = new SendDialog("‹", "", "");
         using var text = new TextDialog("‹", "‹");
-        using var device = new SyncWindowTests.Device("‹", SyncWindowTests.Port());
+        using var device = new SyncWindowTests.Device("‹", SyncWindowTests.Port(), codes: new("https://codes.example/"));
         using var sync = new SyncDialog(device.Syncing, _ => { }, TimeProvider.System);
         using var shows = new ShowNumberDialog(device.Syncing);
         using var types = new TypeNumberDialog(device.Syncing);
+        using var showsCode = new ShowCodeDialog(new SyncPage(device.Syncing, TimeProvider.System), _ => { });
+        using var typesCode = new TypeCodeDialog(device.Syncing);
         using var dropbox = new DropboxDialog(device.Syncing, _ => { });
         using var google = new GoogleDialog(device.Syncing, _ => { });
-        var left = new Form[] { sync, shows, types, dropbox, google, desk.Form, settings, setup, start, never, blocked, note, edit, send, text }.SelectMany(window => Left(window).Select(row => $"{window.GetType().Name}, {row}")).Distinct().ToList();
+        var left = new Form[] { sync, shows, types, showsCode, typesCode, dropbox, google, desk.Form, settings, setup, start, never, blocked, note, edit, send, text }.SelectMany(window => Left(window).Select(row => $"{window.GetType().Name}, {row}")).Distinct().ToList();
         Assert.True(left.Count == 0, string.Join('\n', left));
         Assert.DoesNotContain(MainForm.KeyboardHelp.Split('\n'), line => !line.Contains('‹'));
         Assert.Contains("‹Translated into polski by Kewin Wysocki.›", AppInfo.About);

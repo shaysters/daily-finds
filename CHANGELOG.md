@@ -25,7 +25,7 @@ The first version for iPhone and iPad, with iOS 15 or newer. It does what the An
 
 ## Android, next version - not published yet
 
-- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in Settings. Use the same Wi-Fi, your own Dropbox, or both. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
+- Keep your finds, Never again list, picks, listening streak and music choices the same on all your devices, with "Sync with other devices" in Settings. Use the same Wi-Fi, your own Dropbox, your Google account, or any mix of them at once. It is off until you turn it on, and works with the Windows, Mac, Linux, Android and iPhone versions.
 - Once a device is connected, syncing happens by itself. The ways to sync can be chosen in setup.
 
 ## 1.0.3 - 2026-12-28

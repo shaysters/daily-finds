@@ -219,7 +219,9 @@ final class Outside: XCTestCase {
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let go = system.buttons["Continue"]
         XCTAssertTrue(go.waitForExistence(timeout: 10), "Apple did not ask about signing in\n\(app.debugDescription)")
-        for text in system.alerts.firstMatch.staticTexts.allElementsBoundByIndex { print("FOUND sign-in question: \(text.label)") }
+        let question = system.alerts.firstMatch.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: " ")
+        print("FOUND sign-in question: \(question)")
+        XCTAssertTrue(question.contains("Daily Finds"), "Apple asks with the wrong name: \(question)")
         go.tap()
         let known = NSPredicate(format: "label CONTAINS 'Daily Finds'")
         let web = app.webViews.descendants(matching: .any).matching(known).firstMatch

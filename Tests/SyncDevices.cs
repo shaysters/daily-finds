@@ -14,6 +14,7 @@ public abstract class SyncDevices : IDisposable
     private protected readonly List<Device> made = [];
     private protected readonly PretendDropbox cloud = new();
     private protected readonly PretendGoogle google = new();
+    private protected readonly PretendService service = new();
     private protected readonly Clock clock = new();
     private protected static readonly GenreCatalogue Genres = new([new("g1", "dream pop", "Rock", [], 100, null)]);
 
@@ -31,7 +32,9 @@ public abstract class SyncDevices : IDisposable
         private readonly PretendDropbox cloud;
         private readonly PretendGoogle google;
         private readonly Clock clock;
-        private readonly GoogleApp app;
+        private readonly GoogleApp? app;
+        private readonly IGooglePhone? phone;
+        private readonly PretendService service;
         // Stands in for the thread of the window: one thing at a time.
         private readonly SemaphoreSlim window = new(1);
         internal Library Library;
@@ -40,9 +43,9 @@ public abstract class SyncDevices : IDisposable
         internal Syncing Syncing;
         internal bool Busy;
 
-        internal Device(string name, WifiPlaces places, PretendDropbox cloud, PretendGoogle google, Clock clock, GoogleApp app)
+        internal Device(string name, WifiPlaces places, PretendDropbox cloud, PretendGoogle google, Clock clock, GoogleApp? app, PretendService service, IGooglePhone? phone = null)
         {
-            (Name, this.places, this.cloud, this.google, this.clock, this.app) = (name, places, cloud, google, clock, app);
+            (Name, this.places, this.cloud, this.google, this.clock, this.app, this.phone, this.service) = (name, places, cloud, google, clock, app, phone, service);
             Restart();
         }
 
@@ -53,7 +56,7 @@ public abstract class SyncDevices : IDisposable
             Library = new(Folder.Path);
             Days = new(Library, null!, Genres, clock);
             Vault = new(Folder.Path, Turn, Turn);
-            Syncing = new(Library, Days, Vault, Window, Name, clock, places, new Pass(cloud, google), app);
+            Syncing = new(Library, Days, Vault, Window, Name, clock, places, new Pass(cloud, google, service), app, phone, PretendService.Address);
         }
 
         private static byte[] Turn(byte[] bytes) => [.. bytes.Select(one => (byte)(one ^ 0x5A))];
@@ -72,10 +75,10 @@ public abstract class SyncDevices : IDisposable
     }
 
     /// <summary>Lets several devices use the same pretend Dropbox and Google.</summary>
-    private protected sealed class Pass(PretendDropbox cloud, PretendGoogle google) : HttpMessageHandler
+    private protected sealed class Pass(PretendDropbox cloud, PretendGoogle google, PretendService service) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken c) =>
-            request.RequestUri!.Host.EndsWith(".googleapis.com", StringComparison.Ordinal) ? google.Answer(request) : cloud.Answer(request);
+            request.RequestUri!.Host == PretendService.Address.Host ? service.Answer(request, c) : request.RequestUri!.Host.EndsWith(".googleapis.com", StringComparison.Ordinal) ? google.Answer(request) : cloud.Answer(request);
     }
 
     private protected sealed class PretendDropbox
@@ -124,6 +127,65 @@ public abstract class SyncDevices : IDisposable
         }
 
         private static HttpResponseMessage Say(HttpStatusCode code, string text) => new(code) { Content = new StringContent(text) };
+    }
+
+    /// <summary>The service for sync codes. With DAILYFINDS_SERVICE, everything goes to the real one that runs on this computer.</summary>
+    private protected sealed class PretendService
+    {
+        private static readonly string? Real = Environment.GetEnvironmentVariable("DAILYFINDS_SERVICE");
+        internal static readonly Uri Address = new(Real ?? "https://codes.example/");
+        private static readonly HttpClient there = new(new SocketsHttpHandler { UseCookies = false });
+        private readonly Dictionary<string, (string Pass, string Version, byte[]? Copy)> kept = [];
+        private readonly string who = $"10.{Random.Shared.Next(256)}.{Random.Shared.Next(256)}.{Random.Shared.Next(256)}";
+        private readonly Lock gate = new();
+        private int last;
+        internal bool Offline, Busy, LoseAnswer;
+        internal int Most = 7_000_000;
+        internal Action? BeforeUpload, BeforeReplace;
+        /// <summary>Which request does not get there, by its kind.</summary>
+        internal string? Stop;
+        internal readonly ConcurrentQueue<string> Asked = [];
+        internal readonly ConcurrentQueue<byte[]> Sent = [];
+
+        internal async Task<HttpResponseMessage> Answer(HttpRequestMessage request, CancellationToken c)
+        {
+            string way = request.Method.Method + (request.RequestUri!.AbsolutePath.EndsWith("/replaced", StringComparison.Ordinal) ? " replaced" : "");
+            Asked.Enqueue(way);
+            Assert.NotEmpty(request.Headers.UserAgent);
+            if (Offline || Stop == way) throw new HttpRequestException("offline");
+            if (Busy) return new(HttpStatusCode.TooManyRequests);
+            byte[] body = request.Content == null ? [] : await request.Content.ReadAsByteArrayAsync(c);
+            if (way == "PUT") { Sent.Enqueue(body); var before = BeforeUpload; BeforeUpload = null; before?.Invoke(); }
+            if (way == "POST replaced") { var before = BeforeReplace; BeforeReplace = null; before?.Invoke(); }
+            if (body.Length > Most) return new(HttpStatusCode.RequestEntityTooLarge);
+            HttpResponseMessage answer;
+            if (Real != null)
+            {
+                using var same = new HttpRequestMessage(request.Method, request.RequestUri) { Content = request.Content == null ? null : new ByteArrayContent(body) };
+                foreach (var (name, values) in request.Headers) same.Headers.TryAddWithoutValidation(name, values);
+                // Only on this computer can a test say who it is.
+                if (Address.IsLoopback) same.Headers.TryAddWithoutValidation("CF-Connecting-IP", who);
+                answer = await there.SendAsync(same, c);
+            }
+            else lock (gate) answer = Own(way, request, body);
+            if (LoseAnswer && way == "PUT") { LoseAnswer = false; throw new HttpRequestException("lost"); }
+            return answer;
+        }
+
+        private HttpResponseMessage Own(string way, HttpRequestMessage request, byte[] body)
+        {
+            string place = request.RequestUri!.AbsolutePath.Split('/')[2], pass = request.Headers.Authorization!.Parameter!;
+            string over = request.Headers.IfMatch.ToString(), none = request.Headers.IfNoneMatch.ToString();
+            if (!kept.TryGetValue(place, out var row)) return way != "PUT" ? new(HttpStatusCode.NotFound) : none != "*" ? new(HttpStatusCode.PreconditionFailed) : Keep();
+            if (row.Pass != pass) return new(HttpStatusCode.Unauthorized);
+            if (row.Copy == null) return new(HttpStatusCode.Gone);
+            if (way == "POST replaced") { kept[place] = (pass, "", null); return new(HttpStatusCode.NoContent); }
+            if (way == "DELETE") { kept.Remove(place); return new(HttpStatusCode.NoContent); }
+            if (way == "GET") return none == row.Version ? new(HttpStatusCode.NotModified) : Tagged(row.Version, row.Copy);
+            return none == "*" || over != row.Version ? new(HttpStatusCode.PreconditionFailed) : Keep();
+            HttpResponseMessage Keep() { string version = $"\"v{++last}\""; kept[place] = (pass, version, body); return Tagged(version, []); }
+            static HttpResponseMessage Tagged(string version, byte[] copy) { var answer = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(copy) }; answer.Headers.ETag = new(version); return answer; }
+        }
     }
 
     /// <summary>One account at Google, with the app's hidden folder.</summary>
@@ -216,6 +278,26 @@ public abstract class SyncDevices : IDisposable
         private static HttpResponseMessage Say(HttpStatusCode code, string text) => new(code) { Content = new StringContent(text) };
     }
 
+    /// <summary>Google's own part of a phone, which signs in without a browser.</summary>
+    private protected sealed class PretendPhone : IGooglePhone
+    {
+        internal bool Allowed, SaysNo, Unticked, Lost;
+        internal Exception? Fails;
+        internal string Pass = "a";
+        internal readonly List<string> Said = [];
+        public bool Available => !Lost;
+
+        public Task<GooglePass?> Access(bool ask, CancellationToken c)
+        {
+            Said.Add(ask ? "ask" : "quiet");
+            if (Fails != null) throw Fails;
+            if (ask && !SaysNo) Allowed = true;
+            return Task.FromResult(Allowed ? new GooglePass(Pass, Unticked ? ["openid"] : ["https://www.googleapis.com/auth/drive.appdata"]) : null);
+        }
+
+        public Task Refused(string pass) { Said.Add("refused " + pass); Pass = "a"; return Task.CompletedTask; }
+    }
+
     private protected static Dictionary<string, string> Asked(Uri page) => page.Query[1..].Split('&').Select(part => part.Split('=')).ToDictionary(part => part[0], part => Uri.UnescapeDataString(part[1]));
 
     /// <summary>Stands in for the browser: the user allows it, and Google sends the browser back to the app.</summary>
@@ -236,10 +318,10 @@ public abstract class SyncDevices : IDisposable
         Assert.Contains("Daily Finds", await browser!);
     }
 
-    private protected Device Make(string name, GoogleApp? app = null)
+    private protected Device Make(string name, GoogleApp? app = null, IGooglePhone? phone = null)
     {
         List<IPEndPoint> here = [.. ports.Select(port => new IPEndPoint(IPAddress.Loopback, port))];
-        var device = new Device(name, new(IPAddress.Loopback, ports, () => here, () => here), cloud, google, clock, app ?? GoogleApp.Desktop(PretendGoogle.Secret));
+        var device = new Device(name, new(IPAddress.Loopback, ports, () => here, () => here), cloud, google, clock, phone != null ? null : app ?? GoogleApp.Desktop(PretendGoogle.Secret), service, phone);
         made.Add(device);
         return device;
     }

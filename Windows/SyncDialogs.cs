@@ -18,16 +18,24 @@ internal sealed class SyncDialog : AppearanceForm
     internal Button Cloud { get; }
     internal Button Google { get; }
     internal Button Now { get; }
+    internal TextBox CodeLine { get; } = new() { AccessibleName = Words.Of("Sync code"), ReadOnly = true, BorderStyle = BorderStyle.None, Width = 580 };
+    internal Button CodeButton { get; }
+    internal Button TypeCode { get; }
+    internal Button NewCode { get; }
+    internal Button StopCode { get; }
 
     // Tests answer these.
     internal Func<string, bool> Ask;
+    /// <summary>For what cannot be undone. Enter alone does not do it.</summary>
+    internal Func<string, bool> AskCarefully;
     internal Func<SyncPeer?> ShowNumber, TypeNumber;
-    internal Func<bool> ConnectDropbox, ConnectGoogle;
+    internal Func<bool> ConnectDropbox, ConnectGoogle, ConnectCode;
+    internal Action ShowCode;
 
     private sealed record Row(SyncPeer Peer, string Text) { public override string ToString() => Text; }
 
     /// <param name="connect">What was ticked in setup, to be connected at once.</param>
-    internal SyncDialog(Syncing syncing, Action<Uri> open, TimeProvider time, IReadOnlyList<SyncWay>? connect = null)
+    internal SyncDialog(Syncing syncing, Action<Uri> open, TimeProvider time, IReadOnlyList<SyncWay>? connect = null, Action<string>? copy = null)
     {
         (this.syncing, page) = (syncing, new(syncing, time));
         Text = SyncPage.Title;
@@ -36,10 +44,17 @@ internal sealed class SyncDialog : AppearanceForm
         StartPosition = FormStartPosition.CenterParent;
         ShowInTaskbar = MinimizeBox = MaximizeBox = false;
         Ask = text => MessageBox.Show(this, text, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        AskCarefully = text => MessageBox.Show(this, text, AppInfo.Name, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         ShowNumber = () => { using var dialog = new ShowNumberDialog(syncing); return dialog.ShowDialog(this) == DialogResult.OK ? dialog.Connected : null; };
         TypeNumber = () => { using var dialog = new TypeNumberDialog(syncing); return dialog.ShowDialog(this) == DialogResult.OK ? dialog.Connected : null; };
         ConnectDropbox = () => { using var dialog = new DropboxDialog(syncing, open); return dialog.ShowDialog(this) == DialogResult.OK; };
         ConnectGoogle = () => { using var dialog = new GoogleDialog(syncing, open); return dialog.ShowDialog(this) == DialogResult.OK; };
+        ConnectCode = () => { using var dialog = new TypeCodeDialog(syncing); return dialog.ShowDialog(this) == DialogResult.OK; };
+        ShowCode = () => { using var dialog = new ShowCodeDialog(page, copy ?? Clipboard.SetText); dialog.ShowDialog(this); };
+        CodeButton = Ui.Button("", () => _ = Do(MakeOrShowCode));
+        TypeCode = Ui.Button(SyncPage.TypeCodeHere, () => { if (busy) Say(SyncPage.Busy); else if (ConnectCode()) { Reload(); Say(SyncPage.Joined(SyncWay.Code)); } });
+        NewCode = Ui.Button(SyncPage.NewCode, () => _ = Do(ChangeCode));
+        StopCode = Ui.Button(SyncPage.StopCode, () => _ = Do(DisconnectCode));
         ShowHere = Ui.Button(SyncPage.ShowHere, () => Connected(ShowNumber()));
         TypeHere = Ui.Button(SyncPage.TypeHere, () => Connected(TypeNumber()));
         Forget = Ui.Button(SyncPage.ForgetDevice, () => _ = Do(ForgetSelected));
@@ -55,6 +70,8 @@ internal sealed class SyncDialog : AppearanceForm
             Ui.Group(SyncPage.CloudTitle(SyncWay.Dropbox), Ui.Label(SyncPage.CloudNote(SyncWay.Dropbox)), DropboxLine, Cloud)];
         if (page.HasGoogle)
             ways.Add(Ui.Group(SyncPage.CloudTitle(SyncWay.Google), Ui.Label(SyncPage.CloudNote(SyncWay.Google)), GoogleLine, Google));
+        if (page.HasCode)
+            ways.Add(Ui.Group(SyncPage.CodeTitle, Ui.Label(SyncPage.CodeNote), CodeLine, Ui.Row(CodeButton, TypeCode), Ui.Row(NewCode, StopCode)));
         var body = Ui.Column([.. ways]);
         Controls.Add(Ui.Stack(body, body, Status, Ui.Row(Now, close)));
         syncing.Told += Told;
@@ -66,8 +83,14 @@ internal sealed class SyncDialog : AppearanceForm
     {
         if (ways.Contains(SyncWay.Google) && !syncing.Google.Connected) await Change(SyncWay.Google);
         if (ways.Contains(SyncWay.Dropbox) && !syncing.Dropbox.Connected) await Change(SyncWay.Dropbox);
-        if (IsDisposed || !ways.Contains(SyncWay.Wifi)) return;
-        ShowHere.Focus();
+        if (IsDisposed) return;
+        if (ways.Contains(SyncWay.Code) && page.HasCode && !syncing.Code.Connected)
+        {
+            CodeButton.Focus();
+            Say((Status.Text + " " + SyncPage.CodeNext).Trim());
+        }
+        if (!ways.Contains(SyncWay.Wifi)) return;
+        if (!CodeButton.Focused) ShowHere.Focus();
         Say((Status.Text + " " + SyncPage.WifiNext).Trim());
     }
 
@@ -94,6 +117,11 @@ internal sealed class SyncDialog : AppearanceForm
         Forget.Enabled = any;
         Show(DropboxLine, Cloud, SyncWay.Dropbox);
         Show(GoogleLine, Google, SyncWay.Google);
+        if (page.Line(SyncWay.Code) is var code && CodeLine.Text != code) CodeLine.Text = code;
+        if (CodeButton.Text != page.CodeButton) CodeButton.Text = page.CodeButton;
+        bool on = page.Connected(SyncWay.Code);
+        if (!on && StopCode.Focused || !page.CanChangeCode && NewCode.Focused) CodeButton.Focus();
+        (NewCode.Enabled, StopCode.Enabled) = (page.CanChangeCode, on);
         Now.Enabled = page.CanSync;
     }
 
@@ -140,6 +168,41 @@ internal sealed class SyncDialog : AppearanceForm
         Say(SyncPage.Disconnecting);
         string said = await page.Stop(way);
         if (!IsDisposed) Say(said);
+    }
+
+    internal async Task MakeOrShowCode()
+    {
+        if (!page.Connected(SyncWay.Code))
+        {
+            Say(SyncPage.MakingCode);
+            await page.MakeCode();
+            if (IsDisposed) return;
+            Reload();
+            Say(SyncPage.Joined(SyncWay.Code));
+        }
+        ShowCode();
+    }
+
+    internal async Task ChangeCode()
+    {
+        if (!AskCarefully(SyncPage.AskNewCode)) return;
+        Say(SyncPage.MakingCode);
+        string said = await page.ChangeCode();
+        if (IsDisposed) return;
+        Reload();
+        Say(said);
+        ShowCode();
+    }
+
+    internal async Task DisconnectCode()
+    {
+        if (!Ask(SyncPage.AskStopCode)) return;
+        bool delete = !syncing.Code.Ended && AskCarefully(SyncPage.AskDelete);
+        Say(SyncPage.Disconnecting);
+        string said = await page.DisconnectCode(delete);
+        if (IsDisposed) return;
+        Reload();
+        Say(said);
     }
 
     internal async Task SyncNow()
@@ -261,6 +324,52 @@ internal sealed class TypeNumberDialog : ConnectDialog
 
     protected override async Task Connect(CancellationToken c) =>
         Connected = await SyncPage.TypeNumber(syncing, Number.Text, c);
+}
+
+/// <summary>The code, to be typed or pasted on other devices.</summary>
+internal sealed class ShowCodeDialog : AppearanceForm
+{
+    internal TextBox Code { get; } = new() { AccessibleName = SyncPage.CodeShownName, ReadOnly = true, Width = 600 };
+    internal TextBox Status { get; } = new() { AccessibleName = Words.Of("Status"), ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, Width = 600 };
+    internal Button Copy { get; }
+
+    internal ShowCodeDialog(SyncPage page, Action<string> copy)
+    {
+        Text = SyncPage.CodeShownTitle;
+        ClientSize = new(660, 300);
+        StartPosition = FormStartPosition.CenterParent;
+        ShowInTaskbar = MinimizeBox = MaximizeBox = false;
+        Code.Text = page.CodeText;
+        string how = page.CodeShownHow;
+        AccessibleDescription = how;
+        Copy = Ui.Button(SyncPage.CopyCode, () =>
+        {
+            try { copy(page.CodeToCopy); Ui.Say(Status, SyncPage.CodeCopied); }
+            catch (System.Runtime.InteropServices.ExternalException) { Ui.Say(Status, Words.Of("Another program is using the clipboard. Try again.")); }
+        });
+        var close = new Button { Text = Words.Of("Close"), AutoSize = true, DialogResult = DialogResult.Cancel };
+        CancelButton = close;
+        Controls.Add(Ui.Column(Ui.Label(how), Code, Ui.Row(Copy, close), Status));
+        Shown += (_, _) => { Code.Focus(); Code.Select(0, 0); };
+    }
+}
+
+internal sealed class TypeCodeDialog : ConnectDialog
+{
+    private readonly Syncing syncing;
+    internal TextBox Code { get; } = new() { AccessibleName = SyncPage.CodeTypeName, MaxLength = 200 };
+    protected override TextBox Box => Code;
+
+    internal TypeCodeDialog(Syncing syncing) : base(SyncPage.CodeTypeTitle, new(660, 260))
+    {
+        this.syncing = syncing;
+        string how = SyncPage.CodeTypeHow;
+        AccessibleDescription = how;
+        Fill(Ui.Stack(Code, Ui.Label(how), Ui.Label(Words.Of("Sync &code, 30 digits:")), Code, Status));
+        Shown += (_, _) => Code.Focus();
+    }
+
+    protected override Task Connect(CancellationToken c) => syncing.TypeCode(Code.Text, c);
 }
 
 internal sealed class DropboxDialog : ConnectDialog

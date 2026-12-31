@@ -24,7 +24,7 @@ internal sealed partial class Services
         Lists = new(Library);
         Finder = new(http, Guide);
         turns = new(Post, () => Harmless || !Unanswered);
-        Syncing = new(Library, Days, Vault(folder), turns.Run, System.Environment.MachineName, time, places ?? (System.Environment.GetEnvironmentVariable("DAILYFINDS_ONLY_HERE") == "1" ? WifiPlaces.Here : null), web, google ?? GoogleHere);
+        Syncing = new(Library, Days, Vault(folder), turns.Run, System.Environment.MachineName, time, places ?? (System.Environment.GetEnvironmentVariable("DAILYFINDS_ONLY_HERE") == "1" ? WifiPlaces.Here : null), web, google ?? GoogleHere, codes: CodeSync.Service);
     }
 
     internal Library Library { get; }

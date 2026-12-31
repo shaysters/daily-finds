@@ -6,14 +6,17 @@ internal sealed partial class SyncWindow
     private readonly Label status = new("") { Xalign = 0, UseUnderline = false, Wrap = true, MaxWidthChars = 80 };
     private readonly ListStore store = new(typeof(string));
     private readonly TreeView list = Ui.Named(new TreeView { HeadersVisible = false, EnableSearch = false }, "Connected devices");
-    private readonly Label dropboxLine = Ui.Note(""), googleLine = Ui.Note("");
-    private Button show = null!, forget = null!, dropbox = null!, google = null!, now = null!;
+    private readonly Label dropboxLine = Ui.Note(""), googleLine = Ui.Note(""), codeLine = Ui.Note("");
+    private Button show = null!, forget = null!, dropbox = null!, google = null!, code = null!, newCode = null!, stopCode = null!, now = null!;
 
     internal Dialog Window { get; } = new() { Title = SyncPage.Title, TransientFor = Ui.Front, Modal = true };
     internal string Status { get => status.Text; private set => status.Text = value; }
     private int Row => list.Selection.GetSelected(out var at) ? store.GetPath(at).Indices[0] : -1;
 
     private static bool AskFirst(string text) => Ui.Ask(text, "", "&Disconnect", "&Cancel");
+
+    private static bool AskBetween(string text, string yes, string no) => Ui.Ask(text, "", yes, no, safe: true);
+    private static void CopyText(string text) { var board = Clipboard.Get(Gdk.Selection.Clipboard); board.Text = text; board.Store(); }
 
     private void Build()
     {
@@ -28,6 +31,9 @@ internal sealed partial class SyncWindow
         forget = Ui.Button(SyncPage.ForgetDevice, () => _ = Forget());
         dropbox = Ui.Button(" ", () => _ = Change(SyncWay.Dropbox));
         google = Ui.Button(" ", () => _ = Change(SyncWay.Google));
+        code = Ui.Button(" ", () => _ = MakeOrShowCode());
+        newCode = Ui.Button(SyncPage.NewCode, () => _ = ChangeCode());
+        stopCode = Ui.Button(SyncPage.StopCode, () => _ = DisconnectCode());
         now = Ui.Button(SyncPage.SyncAtOnce, () => _ = SyncNow());
         List<Widget> parts = [about, Ui.Heading(SyncPage.WifiTitle),
             Ui.Note("Both devices are on the same Wi-Fi, with Daily Finds open. No account is needed. If this computer has a firewall and the other device cannot find it, allow the ports 47826 to 47828 in the firewall, for both TCP and UDP."),
@@ -35,6 +41,7 @@ internal sealed partial class SyncWindow
         void Cloud(SyncWay way, Label line, Button button) => parts.AddRange([Ui.Heading(SyncPage.CloudTitle(way)), Ui.Note(SyncPage.CloudNote(way)), line, Ui.Row(button)]);
         Cloud(SyncWay.Dropbox, dropboxLine, dropbox);
         if (page.HasGoogle) Cloud(SyncWay.Google, googleLine, google);
+        if (page.HasCode) parts.AddRange([Ui.Heading(SyncPage.CodeTitle), Ui.Note(SyncPage.CodeNote), codeLine, Ui.Row(code, Ui.Button(SyncPage.TypeCodeHere, () => _ = TypeCode())), Ui.Row(newCode, stopCode)]);
         var body = Ui.Column([.. parts]);
         body.BorderWidth = 8;
         var all = Ui.Column(new ScrolledWindow { Child = body, HscrollbarPolicy = PolicyType.Never, ShadowType = ShadowType.None }, status, Ui.Row(now));
@@ -64,6 +71,11 @@ internal sealed partial class SyncWindow
         now.Sensitive = page.CanSync;
         Show(dropboxLine, dropbox, SyncWay.Dropbox);
         Show(googleLine, google, SyncWay.Google);
+        if (page.Line(SyncWay.Code) is var line && codeLine.Text != line) codeLine.Text = line;
+        if (Ui.Keyed(page.CodeButton) is var name && code.Label != name) code.Label = name;
+        bool on = page.Connected(SyncWay.Code);
+        if (!on && stopCode.HasFocus || !page.CanChangeCode && newCode.HasFocus) code.GrabFocus();
+        (newCode.Sensitive, stopCode.Sensitive) = (page.CanChangeCode, on);
     }
 
     private void Show(Label line, Button button, SyncWay way)
@@ -86,6 +98,7 @@ internal sealed partial class ConnectBox
     private readonly Entry? entry;
     private readonly Button? page;
     private readonly Widget main;
+    private readonly bool fixedText;
     private bool done;
 
     internal Dialog Window { get; }
@@ -95,7 +108,7 @@ internal sealed partial class ConnectBox
     /// <param name="open">A button that opens a page, before something can be put in the field.</param>
     private ConnectBox(string title, string how, string? field, string? go, string? open, Action<string> speak, bool fixedText = false)
     {
-        this.speak = speak;
+        (this.speak, this.fixedText) = (speak, fixedText);
         Last = this;
         Window = new() { Title = title, TransientFor = Ui.Front, Modal = true };
         Window.SetDefaultSize(600, 260);
@@ -113,7 +126,7 @@ internal sealed partial class ConnectBox
         parts.Add(status);
         ((Box)Window.ContentArea).PackStart(Ui.Column([.. parts]), true, true, 0);
         Window.ContentArea.BorderWidth = 12;
-        var cancel = Window.AddButton(Ui.Keyed("&Cancel"), ResponseType.Cancel);
+        var cancel = Window.AddButton(Ui.Keyed(go == null && open != null ? "&Close" : "&Cancel"), ResponseType.Cancel);
         main = go == null ? cancel : Window.AddButton(Ui.Keyed(go), ResponseType.Accept);
         Window.FocusInEvent += (_, _) => SyncWindow.SayMissed();
         Window.DefaultResponse = go == null ? ResponseType.Cancel : ResponseType.Accept;
@@ -137,7 +150,7 @@ internal sealed partial class ConnectBox
     {
         Window.ContentArea.ShowAll();
         first?.Invoke();
-        (page ?? (Widget?)entry ?? main).GrabFocus();
+        ((fixedText ? entry : page ?? (Widget?)entry) ?? main).GrabFocus();
         Ui.Opened(Window);
         try
         {

@@ -24,15 +24,70 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
         ? Words.Of("The devices do not have to be on at the same time. Daily Finds only sees its own hidden folder in your Google Drive, and none of your files.")
         : Words.Of("The devices do not have to be on at the same time. Daily Finds only sees its own folder in your Dropbox.");
 
+    // ---- Sync codes ----
+
+    /// <summary>Codes are only offered when there is a service for them, but what is connected can always be stopped.</summary>
+    public bool HasCode => syncing.Code.Available || syncing.Code.Connected;
+    public static string CodeTitle => Words.Of("Sync code");
+    public static string CodeNote => Words.Of("No account is needed, and the devices do not have to be on at the same time. A copy is kept on the internet for you. It is locked on your device first, so only your devices can open it. Make a code on one device, and type it on the others. Daily Finds looks about every 15 minutes whether other devices changed something, and sends your own changes at once.");
+    /// <summary>What the first button does: make a code, or show the one there is.</summary>
+    public string CodeButton => syncing.Code.Connected ? Words.Of("Show m&y code...") : Words.Of("&Make a code...");
+    public static string TypeCodeHere => Words.Of("Type a &code from another device...");
+    public static string NewCode => Words.Of("Make a &new code...");
+    public static string StopCode => Words.Of("Disconnect sync cod&e...");
+    public static string CodeNext => Words.Of("For a sync code, choose Make a code on your first device. On the others, choose Type a code from another device.");
+
+    public static string CodeShownTitle => Words.Of("Your sync code");
+    public string CodeShownHow => string.Join("\n", [.. Old is { } old ? new[] { old } : [], Words.Of("On your other device, open Sync with other devices, choose Type a code from another device, and type or paste these 30 digits."), Words.Of("Keep the code somewhere safe. Anyone who has it can open your copy."), Words.Of("If you lose it, a connected device can show it again or make a new one. With no code and no connected device, nobody can open the copy, not even us.")]);
+    /// <summary>What has to be known about the code from before. It is in the box with the new one, because what is said while a box opens gets lost.</summary>
+    private string? Old => syncing.Code.OldWorks ? Words.Of("Your old code could not be stopped yet, so it still works. Daily Finds will try that again.")
+        : elsewhere ? Words.Of("Another device made a new code at the same time. To keep them together, type this code on that device.") : null;
+    private bool elsewhere;
+    public static string CodeShownName => Words.Of("Your code, 30 digits");
+    public static string CopyCode => Words.Of("&Copy code");
+    public static string CodeCopied => Words.Of("The code is copied.");
+    public static string CodeTypeTitle => Words.Of("Type a sync code");
+    public static string CodeTypeHow => Words.Of("On the device that has the code, open Sync with other devices and choose Show my code. Then type or paste the code here. Spaces do not matter. If this device does not sync with anything yet, your music choices become those of the devices that do.");
+    public static string CodeTypeName => Words.Of("Sync code, 30 digits");
+
+    public static string MakingCode => Words.Of("Making a code. This can take a few seconds.");
+    public static string AskNewCode => Words.Of("Make a new code? The old code stops working, and your other devices ask for the new one. Do this when someone else may have your code, or when you lost a device. What is already on a lost device stays on it.");
+    public static string AskNewYes => Words.Of("Make a new code");
+    public static string AskStopCode => Words.Of("Stop syncing with your sync code on this device? Everything stays on this device. To connect again later, you need the code.");
+    public static string AskDelete => Words.Of("Also delete the locked copy from the internet? Do this only when no other device uses the code.");
+    public static string AskDeleteYes => Words.Of("Delete the copy");
+    public static string AskDeleteNo => Words.Of("Keep the copy");
+
+    /// <summary>The code in a way that is easy to hear, or null when there is none.</summary>
+    public string? CodeText => syncing.Code.Text is { } text ? SyncCode.Spaced(text) : null;
+    /// <summary>The code as it is copied.</summary>
+    public string CodeToCopy => syncing.Code.Text ?? "";
+    /// <summary>Only a code that still works can be changed for a new one.</summary>
+    public bool CanChangeCode => syncing.Code.Connected && syncing.Code.Available && !syncing.Code.Ended;
+
+    public Task MakeCode() => syncing.MakeCode(default);
+    public async Task<string> ChangeCode()
+    {
+        elsewhere = await syncing.ChangeCode(default) == OldCode.ChangedElsewhere;
+        string ready = Words.Of("Your new code is ready. Type it on your other devices.");
+        return Old is { } old ? ready + " " + old : ready;
+    }
+    public async Task<string> DisconnectCode(bool delete)
+    {
+        await syncing.DisconnectCode(delete, default);
+        return delete ? Words.Of("Your sync code is disconnected, and the copy is deleted.") : Words.Of("Your sync code is disconnected.");
+    }
+
     // ---- In the first setup ----
 
     public static string SetupWhy => Words.Of("Do you use Daily Finds on more than one device? It can keep your finds, picks and music choices the same on all of them. Tick one way or more, or leave this empty.");
     public static string SetupAfter => Words.Of("After you choose Start, Daily Finds helps you connect. From then on it syncs by itself. If another device is connected already, your music choices come from there. You can change this later with Sync with other devices, in the File menu.");
     public static string SetupAfterOnPhone => Words.Of("After you choose Start, Daily Finds helps you connect. From then on it syncs by itself. If another device is connected already, your music choices come from there. You can change this later with Sync with other devices, in Settings.");
     public static string SetupTitle => Words.Of("Sync my devices with");
-    public static IReadOnlyList<(SyncWay Way, string Text)> SetupWays(bool google)
+    public static IReadOnlyList<(SyncWay Way, string Text)> SetupWays(bool google, bool code = false)
     {
-        (SyncWay, string)[] ways = [(SyncWay.Google, Words.Of("My &Google account")), (SyncWay.Dropbox, Words.Of("My &Dropbox")), (SyncWay.Wifi, Words.Of("The same &Wi-Fi, without an account"))];
+        List<(SyncWay, string)> ways = [(SyncWay.Google, Words.Of("My &Google account")), (SyncWay.Dropbox, Words.Of("My &Dropbox")), (SyncWay.Wifi, Words.Of("The same &Wi-Fi, without an account"))];
+        if (code) ways.Insert(2, (SyncWay.Code, Words.Of("A sync &code, without an account")));
         // A copy that cannot sign in at Google does not offer it.
         return google ? ways : ways[1..];
     }
@@ -47,11 +102,16 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public bool CanSync => syncing.Any;
     public IReadOnlyList<(SyncPeer Peer, string Text)> Devices =>
         [.. syncing.Peers.Select(peer => (peer, syncing.Met(peer.Id) is { } at ? Words.Of("{name}, synced at {time}", peer.Name, At(at)) : Words.Of("{name}, not met since Daily Finds was opened", peer.Name)))];
-    public bool Connected(SyncWay way) => way == SyncWay.Google ? syncing.Google.Connected : syncing.Dropbox.Connected;
+    public bool Connected(SyncWay way) => way switch { SyncWay.Google => syncing.Google.Connected, SyncWay.Code => syncing.Code.Connected, _ => syncing.Dropbox.Connected };
 
     public string Line(SyncWay way)
     {
-        var (problem, synced) = way == SyncWay.Google ? (syncing.GoogleProblem, syncing.GoogleAt) : (syncing.DropboxProblem, syncing.DropboxAt);
+        var (problem, synced) = way switch
+        {
+            SyncWay.Google => (syncing.GoogleProblem, syncing.GoogleAt),
+            SyncWay.Code => (syncing.CodeProblem, syncing.CodeAt),
+            _ => (syncing.DropboxProblem, syncing.DropboxAt)
+        };
         return !Connected(way) ? Words.Of("Not connected.") : problem ?? (synced is { } at ? Words.Of("Connected, synced at {time}.", At(at)) : Words.Of("Connected."));
     }
 
@@ -74,7 +134,12 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     public static string Disconnecting => Words.Of("Disconnecting.");
     public static string SyncingNow => Words.Of("Syncing.");
     public static string Joined(SyncPeer peer) => Words.Of("Connected with {name}, and synced.", peer.Name);
-    public static string Joined(SyncWay way) => way == SyncWay.Google ? Words.Of("Google is connected, and synced.") : Words.Of("Dropbox is connected, and synced.");
+    public static string Joined(SyncWay way) => way switch
+    {
+        SyncWay.Google => Words.Of("Google is connected, and synced."),
+        SyncWay.Code => Words.Of("Your sync code is connected, and synced."),
+        _ => Words.Of("Dropbox is connected, and synced.")
+    };
 
     public static string AskForget(SyncPeer peer) => Words.Of("Stop syncing with {name}? Everything stays on both devices.", peer.Name);
     public async Task<string> Forget(SyncPeer peer)
@@ -101,6 +166,7 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
         foreach (var peer in syncing.Peers)
             said.Add(syncing.Met(peer.Id) >= start ? Words.Of("Synced with {name}.", peer.Name) : syncing.WifiProblem ?? Words.Of("{name} was not found. Open Daily Finds on it, on the same Wi-Fi.", peer.Name));
         if (syncing.Dropbox.Connected) said.Add(syncing.DropboxProblem ?? Words.Of("Synced with Dropbox."));
+        if (syncing.Code.Connected) said.Add(syncing.CodeProblem ?? Words.Of("Synced with your sync code."));
         if (syncing.Google.Connected) said.Add(syncing.GoogleProblem ?? Words.Of("Synced with Google."));
         return string.Join(" ", said.Distinct());
     }
@@ -150,6 +216,9 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
 
     public static string GoogleTitle => Words.Of("Connect Google");
     public static string GoogleHow => string.Join("\n", Words.Of("1. Choose Open Google. Your browser opens, and you may have to sign in."), Words.Of("2. Choose your account there, and let Daily Finds use its own folder."), Words.Of("3. Come back here. This closes by itself when it worked."));
+    public static string GoogleHowOnPhone => string.Join("\n", Words.Of("1. Choose Open Google. Google asks which account to use."), Words.Of("2. Choose your account, and let Daily Finds use its own folder."), Words.Of("3. Wait a moment. This closes by itself when it worked."));
+    public static string GoogleAgain => Words.Of("Google is not connected yet. Choose Connect Google again.");
+    public static string GoogleOpensOnPhone => Words.Of("Google opens now.");
     public static string OpenGoogle => Words.Of("&Open Google");
     public static string GoogleOpens => Words.Of("Google opens in your browser. Come back here when you are done there. To open the page again, choose Open Google.");
 }

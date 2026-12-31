@@ -18,6 +18,7 @@
     <TrimmerRootAssembly Include="DailyFinds.Core" RootMode="all" />
     <Compile Include="../Ios/*.cs" Exclude="../Ios/Program.cs" LinkBase="Ios" />
     <Compile Include="../Tests/Sample.cs" />
+    <Compile Include="../Tests/PretendShelf.cs" />
     <Using Include="CoreGraphics" />
     <Using Include="Foundation" />
     <Using Include="UIKit" />

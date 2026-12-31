@@ -16,11 +16,11 @@ public class SyncWindowTests
     {
         internal readonly TempLibrary Saved = new();
         internal readonly Syncing Syncing;
-        internal Device(string name, int port, string? google = "secret")
+        internal Device(string name, int port, string? google = "secret", Uri? codes = null, HttpMessageHandler? web = null)
         {
             List<IPEndPoint> here = [new(IPAddress.Loopback, port), new(IPAddress.Loopback, port + 1)];
             Syncing = new(Saved.Library, new DayService(Saved.Library, null!, Desk.Genres, TimeProvider.System), new SyncVault(Saved.Folder, bytes => bytes, bytes => bytes),
-                (work, _) => { lock (Saved) work(); return Task.CompletedTask; }, name, TimeProvider.System, new(IPAddress.Loopback, [port, port + 1], () => here, () => here), new NoWeb(), google == null ? null : GoogleApp.Desktop(google));
+                (work, _) => { lock (Saved) work(); return Task.CompletedTask; }, name, TimeProvider.System, new(IPAddress.Loopback, [port, port + 1], () => here, () => here), web ?? new NoWeb(), google == null ? null : GoogleApp.Desktop(google), codes: codes);
         }
         public void Dispose() { Syncing.Dispose(); Saved.Dispose(); }
     }
