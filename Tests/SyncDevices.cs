@@ -139,13 +139,15 @@ public abstract class SyncDevices : IDisposable
         private readonly string who = $"10.{Random.Shared.Next(256)}.{Random.Shared.Next(256)}.{Random.Shared.Next(256)}";
         private readonly Lock gate = new();
         private int last;
-        internal bool Offline, Busy, LoseAnswer;
+        internal bool Offline, Busy, LoseAnswer, LoseReplaced;
         internal int Most = 7_000_000;
         internal Action? BeforeUpload, BeforeReplace;
         /// <summary>Which request does not get there, by its kind.</summary>
         internal string? Stop;
         internal readonly ConcurrentQueue<string> Asked = [];
         internal readonly ConcurrentQueue<byte[]> Sent = [];
+
+        internal void Damage() { lock (gate) foreach (var (place, row) in kept.ToArray()) kept[place] = (row.Pass, $"\"v{++last}\"", [.. row.Copy!.Select((one, at) => at == 40 ? (byte)(one ^ 1) : one)]); }
 
         internal async Task<HttpResponseMessage> Answer(HttpRequestMessage request, CancellationToken c)
         {
@@ -169,6 +171,7 @@ public abstract class SyncDevices : IDisposable
             }
             else lock (gate) answer = Own(way, request, body);
             if (LoseAnswer && way == "PUT") { LoseAnswer = false; throw new HttpRequestException("lost"); }
+            if (LoseReplaced && way == "POST replaced") { LoseReplaced = false; throw new HttpRequestException("lost"); }
             return answer;
         }
 

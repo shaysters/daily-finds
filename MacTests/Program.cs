@@ -35,13 +35,15 @@ namespace DailyFinds
             int failed = 0;
             foreach (var (name, test) in new (string, Action)[]
             {
-                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(ASyncCodeIsMadeShownAndChanged), ASyncCodeIsMadeShownAndChanged), (nameof(WhatComesInIsShown), WhatComesInIsShown),
+                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(ASyncCodeIsMadeShownAndChanged), ASyncCodeIsMadeShownAndChanged), (nameof(EscapeIsTheCarefulAnswer), EscapeIsTheCarefulAnswer), 
                 (nameof(SetupAsksAboutSyncing), SetupAsksAboutSyncing), (nameof(KeysStayOnThisComputer), KeysStayOnThisComputer),
                 (nameof(TodayIsListed), TodayIsListed), (nameof(EverythingHasAName), EverythingHasAName), (nameof(KeysWork), KeysWork), (nameof(FindsCanBeSavedAndRemoved), FindsCanBeSavedAndRemoved),
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
                 (nameof(MenusForPicksAreFilled), MenusForPicksAreFilled), (nameof(SettingsCanBeChanged), SettingsCanBeChanged), (nameof(SettingsRefuseNothing), SettingsRefuseNothing),
                 (nameof(LongListsCanBeSearchedAndTicked), LongListsCanBeSearchedAndTicked), (nameof(TheNeverAgainListCanBeEmptied), TheNeverAgainListCanBeEmptied), (nameof(ASoundPlaysAndStops), ASoundPlaysAndStops),
-                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered)
+                (nameof(WhereToStartOpensAndCloses), WhereToStartOpensAndCloses), (nameof(TabMovesOn), TabMovesOn), (nameof(NamesKeepTheirSigns), NamesKeepTheirSigns), (nameof(ClosingIsAChoice), ClosingIsAChoice), (nameof(AProblemIsSaidOnce), AProblemIsSaidOnce), (nameof(AskingTwiceForUpdatesIsAnswered), AskingTwiceForUpdatesIsAnswered),
+                // On GitHub's Intel Mac, Apple's own icon service can hang here, so nothing comes after it.
+                (nameof(WhatComesInIsShown), WhatComesInIsShown)
             })
             {
                 // A box that never closes must not stop everything without a word.
@@ -225,6 +227,20 @@ namespace DailyFinds
             Same("Your sync code is disconnected, and the copy is deleted.", window.Status);
             over = true;
             window.Closed();
+        }
+
+        private static void EscapeIsTheCarefulAnswer()
+        {
+            foreach (var (text, code) in new[] { ("\u001b", (ushort)53), ("\r", (ushort)36) })
+            {
+                bool late = false, over = false;
+                After(0.6, () => { if (NSApplication.SharedApplication.ModalWindow is { } box) NSApplication.SharedApplication.PostEvent(Key(box, text, code), false); });
+                After(5, () => { if (over) return; late = true; NSApplication.SharedApplication.AbortModal(); });
+                bool yes = SyncWindow.AskBetween("Make a new code?", "Make a new code", "Cancel");
+                over = true;
+                True(!late, $"Key {code} does not close it");
+                True(!yes, $"Key {code} chose the other answer");
+            }
         }
 
         private static void TheSyncWindowIsReadWell()

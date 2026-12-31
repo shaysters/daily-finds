@@ -52,7 +52,7 @@ internal sealed class SyncDialog : AppearanceForm
         ConnectCode = () => { using var dialog = new TypeCodeDialog(syncing); return dialog.ShowDialog(this) == DialogResult.OK; };
         ShowCode = () => { using var dialog = new ShowCodeDialog(page, copy ?? Clipboard.SetText); dialog.ShowDialog(this); };
         CodeButton = Ui.Button("", () => _ = Do(MakeOrShowCode));
-        TypeCode = Ui.Button(SyncPage.TypeCodeHere, () => { if (busy) Say(SyncPage.Busy); else if (ConnectCode()) { Reload(); Say(SyncPage.Joined(SyncWay.Code)); } });
+        TypeCode = Ui.Button(SyncPage.TypeCodeHere, () => { if (busy) Say(SyncPage.Busy); else if (ConnectCode()) { Reload(); Say(page.JoinedCode); } });
         NewCode = Ui.Button(SyncPage.NewCode, () => _ = Do(ChangeCode));
         StopCode = Ui.Button(SyncPage.StopCode, () => _ = Do(DisconnectCode));
         ShowHere = Ui.Button(SyncPage.ShowHere, () => Connected(ShowNumber()));
@@ -178,7 +178,7 @@ internal sealed class SyncDialog : AppearanceForm
             await page.MakeCode();
             if (IsDisposed) return;
             Reload();
-            Say(SyncPage.Joined(SyncWay.Code));
+            Say(page.JoinedCode);
         }
         ShowCode();
     }

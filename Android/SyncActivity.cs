@@ -178,7 +178,7 @@ public sealed class SyncActivity : Screen
             await page.MakeCode();
             if (IsDestroyed) return;
             Fill();
-            Say(SyncPage.Joined(SyncWay.Code));
+            Say(page.JoinedCode);
         }
         await ShowCode();
     }
@@ -218,7 +218,7 @@ public sealed class SyncActivity : Screen
     {
         var box = open = new SyncBox(this, SyncPage.CodeTypeTitle, SyncPage.CodeTypeHow, SyncPage.CodeTypeName, SyncPage.Connect) { Digits = true };
         box.Work = c => App.Syncing.TypeCode(box.Text, c);
-        if (await box.Show()) Say(SyncPage.Joined(SyncWay.Code));
+        if (await box.Show()) Say(page.JoinedCode);
     }
 
     // ---- The boxes that connect ----
