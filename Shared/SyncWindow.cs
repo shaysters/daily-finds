@@ -23,7 +23,11 @@ internal sealed partial class SyncWindow
     // Tests answer these.
     internal Func<string, bool> Ask;
     internal Func<SyncPeer?> ShowNumber, TypeNumber;
-    internal Func<bool> ConnectDropbox, ConnectGoogle;
+    internal Func<bool> ConnectDropbox, ConnectGoogle, ConnectCode;
+    /// <summary>A question with the names of its two buttons, for what cannot be undone. Enter alone does not do it.</summary>
+    internal Func<string, string, string, bool> Choose;
+    internal Action ShowCode;
+    internal Action<string> Copy = CopyText;
     internal Action<string> Speak = Ui.Announce;
 
     /// <summary>The devices as they are listed, or one row that says there are none.</summary>
@@ -40,6 +44,9 @@ internal sealed partial class SyncWindow
         TypeNumber = () => { var box = ConnectBox.TypeNumber(syncing, Speak); return box.Run() ? box.Peer : null; };
         ConnectDropbox = () => ConnectBox.Dropbox(syncing, open, Speak).Run();
         ConnectGoogle = () => ConnectBox.Google(syncing, open, Speak).Run();
+        Choose = AskBetween;
+        ConnectCode = () => ConnectBox.TypeCode(syncing, Speak).Run();
+        ShowCode = () => ConnectBox.ShowCode(page, text => Copy(text), Speak).Run();
         last = this;
         Build();
         syncing.Told += Told;
@@ -88,6 +95,7 @@ internal sealed partial class SyncWindow
     {
         if (connect.Contains(SyncWay.Google) && page.HasGoogle && !page.Connected(SyncWay.Google)) await Toggle(SyncWay.Google);
         if (connect.Contains(SyncWay.Dropbox) && !page.Connected(SyncWay.Dropbox)) await Toggle(SyncWay.Dropbox);
+        if (!closed && connect.Contains(SyncWay.Code) && page.HasCode && !page.Connected(SyncWay.Code)) Say((Status + " " + SyncPage.CodeNext).Trim());
         if (!closed && connect.Contains(SyncWay.Wifi)) Say((Status + " " + SyncPage.WifiNext).Trim());
     }
 
@@ -118,6 +126,44 @@ internal sealed partial class SyncWindow
         Say(SyncPage.Disconnecting);
         Say(await page.Stop(way));
     }
+
+    internal Task MakeOrShowCode() => Do(async () =>
+    {
+        if (!page.Connected(SyncWay.Code))
+        {
+            Say(SyncPage.MakingCode);
+            await page.MakeCode();
+            if (closed) return;
+            Reload();
+            Say(SyncPage.Joined(SyncWay.Code));
+        }
+        ShowCode();
+    });
+
+    internal Task TypeCode() => Do(() =>
+    {
+        if (ConnectCode()) Say(SyncPage.Joined(SyncWay.Code));
+        return Task.CompletedTask;
+    });
+
+    internal Task ChangeCode() => Do(async () =>
+    {
+        if (!Choose(SyncPage.AskNewCode, SyncPage.AskNewYes, "Cancel")) return;
+        Say(SyncPage.MakingCode);
+        string said = await page.ChangeCode();
+        if (closed) return;
+        Reload();
+        Say(said);
+        ShowCode();
+    });
+
+    internal Task DisconnectCode() => Do(async () =>
+    {
+        if (!Ask(SyncPage.AskStopCode)) return;
+        bool delete = !syncing.Code.Ended && Choose(SyncPage.AskDelete, SyncPage.AskDeleteYes, SyncPage.AskDeleteNo);
+        Say(SyncPage.Disconnecting);
+        Say(await page.DisconnectCode(delete));
+    });
 
     internal Task SyncNow() => Do(async () =>
     {
@@ -203,6 +249,21 @@ internal sealed partial class ConnectBox
     {
         var box = new ConnectBox(SyncPage.ConnectTitle, SyncPage.TypeHow, SyncPage.TypeName, SyncPage.Connect, null, speak);
         box.work = async c => box.Peer = await SyncPage.TypeNumber(syncing, box.Text, c);
+        return box;
+    }
+
+    internal static ConnectBox TypeCode(Syncing syncing, Action<string> speak)
+    {
+        var box = new ConnectBox(SyncPage.CodeTypeTitle, SyncPage.CodeTypeHow, SyncPage.CodeTypeName, SyncPage.Connect, null, speak);
+        box.work = c => syncing.TypeCode(box.Text, c);
+        return box;
+    }
+
+    /// <summary>The code, to be typed or pasted on other devices.</summary>
+    internal static ConnectBox ShowCode(SyncPage page, Action<string> copy, Action<string> speak)
+    {
+        var box = new ConnectBox(SyncPage.CodeShownTitle, page.CodeShownHow, SyncPage.CodeShownName, null, SyncPage.CopyCode, speak, fixedText: true) { Text = page.CodeText ?? "" };
+        box.OpenPage = () => { copy(page.CodeToCopy); box.Say(SyncPage.CodeCopied); };
         return box;
     }
 

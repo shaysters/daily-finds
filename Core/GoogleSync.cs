@@ -52,12 +52,37 @@ public sealed record GoogleApp(string Id, string? Secret = null)
     }
 }
 
+/// <summary>What lets the app in for a short while.</summary>
+/// <param name="Scopes">What the user allowed.</param>
+public sealed record GooglePass(string Access, IReadOnlyList<string> Scopes);
+
+/// <summary>Google's own part of an Android phone went wrong.</summary>
+public sealed class GooglePhoneException(bool offline, string message, Exception? inner = null) : Exception(message, inner)
+{
+    public bool Offline => offline;
+}
+
+/// <summary>Google's own part of an Android phone. It signs in, remembers the account, and gives the app a pass whenever it needs one.</summary>
+public interface IGooglePhone
+{
+    /// <summary>False on phones without Google.</summary>
+    bool Available { get; }
+    /// <param name="ask">True when the user just asked for it, so Google may show its own box.</param>
+    /// <returns>Null when the user said no, or would have to be asked.</returns>
+    Task<GooglePass?> Access(bool ask, CancellationToken c);
+    /// <summary>Google did not accept this one, so it must not be given again.</summary>
+    Task Refused(string access);
+}
+
 /// <summary>Keeps one file for each device in the app's hidden folder in the user's Google Drive. Each device writes only its own, so none can write over another.</summary>
-/// <param name="app">Without it, Google is not offered.</param>
-public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, HttpMessageHandler? web = null) : IDisposable
+/// <param name="app">Who signs in through a browser. Without this and <paramref name="phone"/>, Google is not offered.</param>
+/// <param name="phone">Signs in instead of a browser.</param>
+public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, HttpMessageHandler? web = null, IGooglePhone? phone = null) : IDisposable
 {
     private const string Scope = "https://www.googleapis.com/auth/drive.appdata";
     private const string Files = "https://www.googleapis.com/drive/v3/files", Sending = "https://www.googleapis.com/upload/drive/v3/files";
+    // Kept in place of a key, because the phone keeps the real one.
+    private const string OnPhone = "phone";
     private const int MostBytes = 100_000_000, DaysToKeep = 180;
     private readonly HttpClient client = new(web ?? new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromMinutes(2), MaxResponseContentBufferSize = MostBytes };
     // The files as they were when they were last taken in.
@@ -75,15 +100,20 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
     /// <param name="Sum">Changes whenever what is in the file does.</param>
     private sealed record Row(string Id, string Name, string Sum, DateTimeOffset At);
 
-    public bool Available => app != null;
+    public bool Available => phone?.Available ?? app != null;
     public string? Scheme => app?.Scheme;
     public bool Connected => vault.Ways.Google != null;
     private string OwnName => $"device-{vault.Ways.Id:N}.sync";
 
-    /// <summary>Opens Google in the browser, and waits until the user has chosen there.</summary>
+    /// <summary>Opens Google in the browser or the phone's own box, and waits until the user has chosen there.</summary>
     /// <returns>What lets this device in from now on.</returns>
     public async Task<string> SignIn(Action<Uri> open, CancellationToken c)
     {
+        if (phone != null)
+        {
+            if (await Pass(ask: true, c).ConfigureAwait(false) == null) throw NotAllowed();
+            return OnPhone;
+        }
         if (app == null) throw new InvalidOperationException("This copy cannot use Google.");
         string verifier = Url(RandomNumberGenerator.GetBytes(48)), state = Url(RandomNumberGenerator.GetBytes(24));
         using var door = app.Scheme == null ? new BrowserDoor(state) : null;
@@ -91,13 +121,32 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
         var mine = new Asked(state, new(TaskCreationOptions.RunContinuationsAsynchronously));
         if (door == null) asked = mine;
         open(new($"https://accounts.google.com/o/oauth2/v2/auth?client_id={app.Id}&redirect_uri={Uri.EscapeDataString(back)}&response_type=code&scope={Uri.EscapeDataString(Scope)}&state={state}&access_type=offline&prompt=consent&code_challenge_method=S256&code_challenge={Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))}"));
-        string code = await (door?.Answer(c) ?? mine.Code.Task.WaitAsync(c)).ConfigureAwait(false) ?? throw new GoogleException(Words.Of("Daily Finds was not allowed to use your Google account, so nothing was connected."));
+        string code = await (door?.Answer(c) ?? mine.Code.Task.WaitAsync(c)).ConfigureAwait(false) ?? throw NotAllowed();
         using var answer = await Token(new() { ["grant_type"] = "authorization_code", ["code"] = code, ["code_verifier"] = verifier, ["redirect_uri"] = back }, c).ConfigureAwait(false)
             ?? throw new GoogleException(Words.Of("Google did not finish the sign-in. Try again."));
-        if (!answer.RootElement.TryGetProperty("scope", out var scope) || scope.GetString()?.Split(' ').Contains(Scope) != true)
-            throw new GoogleException(Words.Of("Google did not let Daily Finds use its own folder. Try again, and tick the box about Google Drive if there is one."));
+        if (!answer.RootElement.TryGetProperty("scope", out var scope) || scope.GetString()?.Split(' ').Contains(Scope) != true) throw NoFolder();
         return answer.RootElement.TryGetProperty("refresh_token", out var row) && row.GetString() is { } refresh ? refresh : throw Strange();
     }
+
+    /// <summary>Asks the phone for a pass, and keeps it for a moment.</summary>
+    private async Task<string?> Pass(bool ask, CancellationToken c)
+    {
+        access = null;
+        GooglePass? pass;
+        try { pass = await phone!.Access(ask, c).ConfigureAwait(false); }
+        catch (GooglePhoneException error)
+        {
+            throw new GoogleException(error.Offline ? Words.Of("Google could not be reached. Check your internet connection.") : Words.Of("Google's sign-in on this phone did not work. Try again later."), error);
+        }
+        if (pass == null) return null;
+        if (!pass.Scopes.Contains(Scope)) throw NoFolder();
+        // The phone knows how long it lasts and has a new one in time, so it is soon asked again.
+        accessEnds = DateTime.UtcNow.AddMinutes(1);
+        return access = pass.Access;
+    }
+
+    private static GoogleException NotAllowed() => new(Words.Of("Daily Finds was not allowed to use your Google account, so nothing was connected."));
+    private static GoogleException NoFolder() => new(Words.Of("Google did not let Daily Finds use its own folder. Try again, and tick the box about Google Drive if there is one."));
 
     /// <summary>The browser went back to the app.</summary>
     /// <param name="address">Null when the user closed the page.</param>
@@ -121,7 +170,10 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
         try
         {
             // Whoever syncs already keeps their choices, and that includes devices that are there.
-            var there = await List(refresh, c).ConfigureAwait(false);
+            IReadOnlyList<Row> there;
+            try { there = await List(refresh, c).ConfigureAwait(false); }
+            // The phone gave an old pass, and that one is thrown away now.
+            catch (GoogleException) when (phone != null && access == null) { there = await List(refresh, c).ConfigureAwait(false); }
             began = await data.Begin(joining: there.Count > 0).ConfigureAwait(false);
             await Exchange(refresh, there, c).ConfigureAwait(false);
             vault.Change(ways => ways with { Google = refresh });
@@ -238,7 +290,8 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
     /// <summary>Success, or something that is not there.</summary>
     private async Task<HttpResponseMessage> Send(HttpRequestMessage request, string refresh, CancellationToken c)
     {
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await Access(refresh, c).ConfigureAwait(false));
+        string used = await Access(refresh, c).ConfigureAwait(false);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", used);
         var answer = await Guard(() => client.SendAsync(request, c), c).ConfigureAwait(false);
         if (answer.IsSuccessStatusCode || answer.StatusCode == HttpStatusCode.NotFound) return answer;
         using (answer)
@@ -246,6 +299,7 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
             if (answer.StatusCode == HttpStatusCode.Unauthorized)
             {
                 access = null;
+                if (phone != null) await phone.Refused(used).ConfigureAwait(false);
                 throw new GoogleException(Words.Of("Google could not be used this time. Daily Finds will try again."));
             }
             string why = await Guard(() => answer.Content.ReadAsStringAsync(c), c).ConfigureAwait(false);
@@ -257,7 +311,8 @@ public sealed class GoogleSync(SyncVault vault, ISyncData data, GoogleApp? app, 
     private async Task<string> Access(string refresh, CancellationToken c)
     {
         if (access is { } ready && DateTime.UtcNow < accessEnds) return ready;
-        using var answer = await Token(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, c).ConfigureAwait(false);
+        if (phone != null) await Pass(ask: false, c).ConfigureAwait(false);
+        else (await Token(new() { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, c).ConfigureAwait(false))?.Dispose();
         return access ?? throw new GoogleException(Words.Of("Google no longer lets this device in. Disconnect Google and connect it again."));
     }
 

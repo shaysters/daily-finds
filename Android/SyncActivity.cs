@@ -9,6 +9,7 @@ public sealed class SyncActivity : Screen
     private SyncPage page = null!;
     private LinearLayout devices = null!;
     private Button now = null!;
+    private (TextView Line, Button Code, Button New, Button Stop)? codes;
     private Guid[] shown = [];
     private bool busy;
     private SyncBox? open;
@@ -38,6 +39,17 @@ public sealed class SyncActivity : Screen
             column.AddView(button);
             clouds[way] = (line, button);
         }
+        if (page.HasCode)
+        {
+            column.AddView(Heading(SyncPage.CodeTitle));
+            column.AddView(Text(SyncPage.CodeNote));
+            codes = (Text(""), Button("", () => _ = Do(MakeOrShowCode)), Button(Plain(SyncPage.NewCode), () => _ = Do(ChangeCode)), Button(Plain(SyncPage.StopCode), () => _ = Do(DisconnectCode)));
+            column.AddView(codes.Value.Line);
+            column.AddView(codes.Value.Code);
+            column.AddView(Button(Plain(SyncPage.TypeCodeHere), () => _ = Do(TypeCode)));
+            column.AddView(codes.Value.New);
+            column.AddView(codes.Value.Stop);
+        }
         column.AddView(Heading("All of them"));
         column.AddView(now = Button(Plain(SyncPage.SyncAtOnce), () => _ = Do(async () =>
         {
@@ -45,6 +57,7 @@ public sealed class SyncActivity : Screen
             Say(await page.SyncNow());
         })));
         App.Syncing.Told += Told;
+        GooglePhone.Over(this);
         Fill();
         // Also when Android made this screen again, because the box that was open is gone then. TalkBack reads the screen first.
         if (App.Connecting) main.PostDelayed(() => { if (!IsDestroyed) _ = Do(() => Connect(App.Syncing.Planned)); }, SyncBox.Moment);
@@ -55,9 +68,17 @@ public sealed class SyncActivity : Screen
         if (Shown) App.Syncing.Told -= Told;
         // Without the box, nobody could see the number that others may still type.
         open?.Close();
+        GooglePhone.Gone(this);
         // New picks waited for this, because another device may have them.
         if (IsFinishing && Shown && App.Connecting) App.Connected();
         base.OnDestroy();
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        // Android had closed this screen under Google's box. Setup asks again by itself.
+        if (!GooglePhone.Returned(requestCode, resultCode, data)) main.PostDelayed(() => { if (!IsDestroyed && Shown && !App.Connecting) Say(SyncPage.GoogleAgain); }, 2 * SyncBox.Moment);
     }
 
     private void Told() => main.Post(() => { if (!IsDestroyed) Fill(); });
@@ -85,6 +106,12 @@ public sealed class SyncActivity : Screen
             if (page.Line(way) is var text && line.Text != text) line.Text = text;
             if (Plain(page.Button(way)) is var name && button.Text != name) button.Text = name;
         }
+        if (codes is var (codeLine, code, fresh, stop))
+        {
+            if (page.Line(SyncWay.Code) is var said && codeLine.Text != said) codeLine.Text = said;
+            if (Plain(page.CodeButton) is var name && code.Text != name) code.Text = name;
+            (fresh.Enabled, stop.Enabled) = (page.CanChangeCode, page.Connected(SyncWay.Code));
+        }
         now.Enabled = page.CanSync;
     }
 
@@ -109,13 +136,14 @@ public sealed class SyncActivity : Screen
             // Nobody is asked twice for what they connected or closed.
             Services.Try(() => App.Syncing.Plan([.. App.Syncing.Planned.Where(one => one != way)]));
         }
+        if (ways.Contains(SyncWay.Code) && page.HasCode && !page.Connected(SyncWay.Code)) Say((Line + " " + SyncPage.CodeNext).Trim());
         if (ways.Contains(SyncWay.Wifi)) Say((Line + " " + SyncPage.WifiNext).Trim());
     }
 
-    private Task<bool> Ask(string text)
+    private Task<bool> Ask(string text, string yes = "Disconnect", string no = "Cancel")
     {
         var answer = new TaskCompletionSource<bool>();
-        var box = Box(SyncPage.Title, text).SetPositiveButton("Disconnect", (_, _) => answer.TrySetResult(true))!.SetNegativeButton("Cancel", (_, _) => { })!.Create()!;
+        var box = Box(SyncPage.Title, text).SetPositiveButton(yes, (_, _) => answer.TrySetResult(true))!.SetNegativeButton(no, (_, _) => { })!.Create()!;
         box.DismissEvent += (_, _) => answer.TrySetResult(false);
         box.Show();
         return answer.Task;
@@ -138,6 +166,59 @@ public sealed class SyncActivity : Screen
         if (!await Ask(SyncPage.AskStop(way))) return;
         Say(SyncPage.Disconnecting);
         Say(await page.Stop(way));
+    }
+
+    // ---- Sync codes ----
+
+    private async Task MakeOrShowCode()
+    {
+        if (!page.Connected(SyncWay.Code))
+        {
+            Say(SyncPage.MakingCode);
+            await page.MakeCode();
+            if (IsDestroyed) return;
+            Fill();
+            Say(SyncPage.Joined(SyncWay.Code));
+        }
+        await ShowCode();
+    }
+
+    private async Task ChangeCode()
+    {
+        if (!await Ask(SyncPage.AskNewCode, SyncPage.AskNewYes)) return;
+        Say(SyncPage.MakingCode);
+        string said = await page.ChangeCode();
+        if (IsDestroyed) return;
+        Fill();
+        Say(said);
+        await ShowCode();
+    }
+
+    private async Task DisconnectCode()
+    {
+        if (!await Ask(SyncPage.AskStopCode)) return;
+        bool delete = !App.Syncing.Code.Ended && await Ask(SyncPage.AskDelete, SyncPage.AskDeleteYes, SyncPage.AskDeleteNo);
+        if (IsDestroyed) return;
+        Say(SyncPage.Disconnecting);
+        Say(await page.DisconnectCode(delete));
+    }
+
+    private async Task ShowCode()
+    {
+        var box = open = new SyncBox(this, SyncPage.CodeShownTitle, page.CodeShownHow, SyncPage.CodeShownName, null) { Text = page.CodeText ?? "" };
+        box.Page = (Plain(SyncPage.CopyCode), () =>
+        {
+            ((ClipboardManager)GetSystemService(ClipboardService)!).PrimaryClip = ClipData.NewPlainText(SyncPage.CodeTitle, page.CodeToCopy);
+            box.Say(SyncPage.CodeCopied);
+        });
+        await box.Show();
+    }
+
+    private async Task TypeCode()
+    {
+        var box = open = new SyncBox(this, SyncPage.CodeTypeTitle, SyncPage.CodeTypeHow, SyncPage.CodeTypeName, SyncPage.Connect) { Digits = true };
+        box.Work = c => App.Syncing.TypeCode(box.Text, c);
+        if (await box.Show()) Say(SyncPage.Joined(SyncWay.Code));
     }
 
     // ---- The boxes that connect ----
@@ -176,16 +257,8 @@ public sealed class SyncActivity : Screen
 
     private Task<bool> Google()
     {
-        var box = open = new SyncBox(this, SyncPage.GoogleTitle, SyncPage.GoogleHow, null, Plain(SyncPage.OpenGoogle)) { Starting = SyncPage.GoogleOpens };
-        Uri? opened = null;
-        void Show(Uri address) { if (!Browse(address)) throw new GoogleException(SyncPage.NoBrowser); }
-        // The same page once more, when the first got lost.
-        box.Again = () => { if (opened != null) Show(opened); };
-        box.Work = async c =>
-        {
-            try { await App.Syncing.ConnectGoogle(address => { opened = address; Show(address); }, c); }
-            finally { opened = null; }
-        };
+        var box = open = new SyncBox(this, SyncPage.GoogleTitle, SyncPage.GoogleHowOnPhone, null, Plain(SyncPage.OpenGoogle)) { Starting = SyncPage.GoogleOpensOnPhone };
+        box.Work = c => App.Syncing.ConnectGoogle(_ => { }, c);
         return box.Show();
     }
 }
@@ -251,7 +324,7 @@ internal sealed class SyncBox(Screen screen, string title, string how, string? f
         status.AccessibilityLiveRegion = AccessibilityLiveRegion.Polite;
         var scroll = new ScrollView(screen);
         scroll.AddView(column);
-        var box = screen.Box(title).SetView(scroll)!.SetNegativeButton("Cancel", (_, _) => { })!;
+        var box = screen.Box(title).SetView(scroll)!.SetNegativeButton(go == null && Page != null ? "Close" : "Cancel", (_, _) => { })!;
         if (go != null) box.SetPositiveButton(go, (_, _) => { });
         dialog = box.Create()!;
         // A touch beside it would lose a number that is showing.
@@ -292,25 +365,5 @@ internal sealed class SyncBox(Screen screen, string title, string how, string? f
         if (stop.IsCancellationRequested) return;
         done = true;
         dialog?.Dismiss();
-    }
-}
-
-/// <summary>Google sends the browser back here, by a kind of address that only this app has.</summary>
-[Activity(Exported = true, NoHistory = true, Theme = "@android:style/Theme.NoDisplay")]
-[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = Scheme, DataPath = "/signed-in")]
-public sealed class GoogleActivity : Activity
-{
-    // What Google knows the Android app by. While it is not there yet, Google is not offered.
-    private const string None = "none", Number = None;
-    private const string Scheme = "com.googleusercontent.apps." + Number;
-    internal static GoogleApp? App => Number == None ? null : GoogleApp.Of(Number + ".apps.googleusercontent.com");
-
-    protected override void OnCreate(Bundle? saved)
-    {
-        base.OnCreate(saved);
-        if (MainApp.Ready.IsCompletedSuccessfully && Intent?.DataString is { } text && Uri.TryCreate(text, UriKind.Absolute, out var address)) MainApp.Ready.Result.Syncing.Google.Returned(address);
-        // The app comes back as it was, with the box that waits for this.
-        StartActivity(PackageManager!.GetLaunchIntentForPackage(PackageName!)!);
-        Finish();
     }
 }

@@ -40,6 +40,13 @@ internal sealed class SyncScreen : Screen
         // Always the same number of parts, so lines can be changed where they are.
         foreach (var way in page.HasGoogle ? new[] { SyncWay.Google, SyncWay.Dropbox } : [SyncWay.Dropbox])
             all.Add(new(SyncPage.CloudTitle(way), [new("line", page.Line(way)), Does("change", page.Button(way), () => Change(way))], SyncPage.CloudNote(way)));
+        if (page.HasCode)
+        {
+            List<Row> rows = [new("line", page.Line(SyncWay.Code)), Does("code", page.CodeButton, MakeOrShowCode), Does("type", SyncPage.TypeCodeHere, TypeCode)];
+            if (page.CanChangeCode) rows.Add(Does("new", SyncPage.NewCode, ChangeCode));
+            if (page.Connected(SyncWay.Code)) rows.Add(Does("stop", SyncPage.StopCode, DisconnectCode));
+            all.Add(new(SyncPage.CodeTitle, rows, SyncPage.CodeNote));
+        }
         all.Add(new("All of them", [page.CanSync ? Does("now", SyncPage.SyncAtOnce, SyncNow) : new("now", Plain(SyncPage.SyncAtOnce) + ", when a device or an account is connected")]));
         return all;
     }
@@ -88,15 +95,16 @@ internal sealed class SyncScreen : Screen
             // Nobody is asked twice for what they connected or closed.
             Services.Try(() => App.Syncing.Plan([.. App.Syncing.Planned.Where(one => one != way)]));
         }
+        if (ways.Contains(SyncWay.Code) && page.HasCode && !page.Connected(SyncWay.Code)) Say((Line + " " + SyncPage.CodeNext).Trim());
         if (ways.Contains(SyncWay.Wifi)) Say((Line + " " + SyncPage.WifiNext).Trim());
     }
 
-    private Task<bool> Ask(string text)
+    private Task<bool> Ask(string text, string yes = "Disconnect", string no = "Cancel")
     {
         var answer = new TaskCompletionSource<bool>();
         var box = UIAlertController.Create(SyncPage.Title, text, UIAlertControllerStyle.Alert);
-        box.AddAction(UIAlertAction.Create("Cancel", UIAlertActionStyle.Cancel, _ => answer.TrySetResult(false)));
-        box.AddAction(UIAlertAction.Create("Disconnect", UIAlertActionStyle.Default, _ => answer.TrySetResult(true)));
+        box.AddAction(UIAlertAction.Create(no, UIAlertActionStyle.Cancel, _ => answer.TrySetResult(false)));
+        box.AddAction(UIAlertAction.Create(yes, UIAlertActionStyle.Default, _ => answer.TrySetResult(true)));
         Show(box);
         return answer.Task;
     }
@@ -120,6 +128,56 @@ internal sealed class SyncScreen : Screen
     {
         Say(SyncPage.SyncingNow);
         Say(await page.SyncNow());
+    }
+
+    // ---- Sync codes ----
+
+    private async Task MakeOrShowCode()
+    {
+        if (!page.Connected(SyncWay.Code))
+        {
+            Say(SyncPage.MakingCode);
+            await page.MakeCode();
+            Refresh();
+            Say(SyncPage.Joined(SyncWay.Code));
+        }
+        await ShowCode();
+    }
+
+    private async Task ChangeCode()
+    {
+        if (!await Ask(SyncPage.AskNewCode, SyncPage.AskNewYes)) return;
+        Say(SyncPage.MakingCode);
+        string said = await page.ChangeCode();
+        Refresh();
+        Say(said);
+        await ShowCode();
+    }
+
+    private async Task DisconnectCode()
+    {
+        if (!await Ask(SyncPage.AskStopCode)) return;
+        bool delete = !App.Syncing.Code.Ended && await Ask(SyncPage.AskDelete, SyncPage.AskDeleteYes, SyncPage.AskDeleteNo);
+        Say(SyncPage.Disconnecting);
+        Say(await page.DisconnectCode(delete));
+    }
+
+    private async Task ShowCode()
+    {
+        var next = new ConnectScreen(App, SyncPage.CodeShownTitle, page.CodeShownHow, SyncPage.CodeShownName, null) { Text = page.CodeText ?? "" };
+        next.NavigationItem.LeftBarButtonItem = new(UIBarButtonSystemItem.Done, (_, _) => next.Close(false));
+        next.Page = (Plain(SyncPage.CopyCode), () => { ToClipboard(page.CodeToCopy); next.Say(SyncPage.CodeCopied); });
+        await Show(next);
+    }
+
+    /// <summary>Tests take the place of this.</summary>
+    internal static Action<string> ToClipboard { get; set; } = text => UIPasteboard.General.String = text;
+
+    private async Task TypeCode()
+    {
+        var next = new ConnectScreen(App, SyncPage.CodeTypeTitle, SyncPage.CodeTypeHow, SyncPage.CodeTypeName, SyncPage.Connect) { Digits = true, Long = true };
+        next.Work = c => App.Syncing.TypeCode(next.Text, c);
+        if (await Show(next)) Say(SyncPage.Joined(SyncWay.Code));
     }
 
     // ---- The pages that connect ----
@@ -215,6 +273,8 @@ internal sealed class ConnectScreen : UIViewController
     internal (string Text, Action Run)? Page { get; set; }
     internal string Starting { get; set; } = SyncPage.Connecting;
     internal bool Digits { get; set; }
+    /// <summary>Not a number that a message could bring.</summary>
+    internal bool Long { get; set; }
     internal string Status => status.Text ?? "";
 
     internal string Text
@@ -252,7 +312,7 @@ internal sealed class ConnectScreen : UIViewController
                 // The box says its own name.
                 label.IsAccessibilityElement = false;
                 entry.AccessibilityLabel = called;
-                if (Digits) { entry.KeyboardType = UIKeyboardType.NumberPad; entry.TextContentType = UITextContentType.OneTimeCode; }
+                if (Digits) { entry.KeyboardType = UIKeyboardType.NumberPad; if (!Long) entry.TextContentType = UITextContentType.OneTimeCode; }
                 entry.HeightAnchor.ConstraintGreaterThanOrEqualTo(48).Active = true;
                 column.AddArrangedSubview(entry);
             }

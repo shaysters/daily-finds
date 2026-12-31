@@ -12,9 +12,12 @@ public sealed record SyncPeer(Guid Id, string Name, byte[] Key, string? Address 
 /// <param name="Dropbox">What lets this device into its own folder in the user's Dropbox.</param>
 /// <param name="Google">The same for its hidden folder in the user's Google Drive.</param>
 /// <param name="Planned">What was ticked in setup and has not been gone through yet.</param>
-public sealed record SyncWays(Guid Id, ImmutableArray<SyncPeer> Peers, string? Dropbox = null, string? Google = null, SyncWay[]? Planned = null)
+/// <param name="Code">The sync code.</param>
+/// <param name="OldCodes">Those that were changed for a new one, and still have to be stopped.</param>
+/// <param name="CodeEnded">The code was changed on another device.</param>
+public sealed record SyncWays(Guid Id, ImmutableArray<SyncPeer> Peers, string? Dropbox = null, string? Google = null, SyncWay[]? Planned = null, string? Code = null, string[]? OldCodes = null, bool CodeEnded = false)
 {
-    internal bool Any => Peers.Length > 0 || Dropbox != null || Google != null;
+    internal bool Any => Peers.Length > 0 || Dropbox != null || Google != null || Code != null;
 }
 
 /// <summary>Keeps the keys for syncing, locked by the system. On another computer they cannot be read, and syncing starts as new.</summary>

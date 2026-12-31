@@ -120,7 +120,7 @@ public sealed class MainActivity : Screen
         foreach (string page in SettingsActivity.Pages) column.AddView(SettingsRow(page));
         column.AddView(Heading(SyncPage.SetupTitle));
         column.AddView(Text(SyncPage.SetupWhy));
-        foreach (var (way, text) in SyncPage.SetupWays(App.Syncing.Google.Available)) column.AddView(Check(Plain(text), sync.Contains(way), on => { if (on) sync.Add(way); else sync.Remove(way); }));
+        foreach (var (way, text) in SyncPage.SetupWays(App.Syncing.Google.Available, App.Syncing.Code.Available)) column.AddView(Check(Plain(text), sync.Contains(way), on => { if (on) sync.Add(way); else sync.Remove(way); }));
         column.AddView(Text(SyncPage.SetupAfterOnPhone));
     }
 

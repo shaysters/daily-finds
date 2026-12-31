@@ -7,3 +7,6 @@ User/
 client_secret*.json
 google.json
 Tools/GenreBuilder/cache/
+
+# Left by trying the service for sync codes
+.wrangler/

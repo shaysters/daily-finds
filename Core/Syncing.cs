@@ -6,12 +6,14 @@ namespace DailyFinds;
 /// <param name="whenFree">Waits until no other window of the app is open, because that could still save what it showed.</param>
 public delegate Task OnWindow(Action work, bool whenFree);
 
-public enum SyncWay { Google, Dropbox, Wifi }
+public enum SyncWay { Google, Dropbox, Wifi, Code }
 
 /// <summary>Every way of syncing that the user turned on, side by side. What comes in one way goes out the others.</summary>
 public sealed class Syncing : ISyncData, IDisposable
 {
-    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(2), Often = TimeSpan.FromMinutes(5), JustNow = TimeSpan.FromSeconds(30), MostWait = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(2), Often = TimeSpan.FromMinutes(5), JustNow = TimeSpan.FromSeconds(30), MostWait = TimeSpan.FromSeconds(8),
+        // Our own service is free up to so many questions a day, for everyone together.
+        CodeRest = TimeSpan.FromMinutes(14);
     private readonly Library library;
     private readonly Sync sync;
     private readonly SyncVault vault;
@@ -23,15 +25,20 @@ public sealed class Syncing : ISyncData, IDisposable
     private readonly Dictionary<Guid, DateTimeOffset> met = [];
     private bool started, linking;
     private volatile bool asleep;
-    private int changes, sent, taking = -1;
+    private int changes, came, taking = -1;
+    /// <summary>How many of the changes each way has sent.</summary>
+    private readonly int[] sent = new int[Enum.GetValues<SyncWay>().Length];
+    private DateTimeOffset? codeTried;
     private Task? waiting;
     private long lastAt;
 
     public WifiSync Wifi { get; }
     public DropboxSync Dropbox { get; }
     public GoogleSync Google { get; }
+    public CodeSync Code { get; }
     /// <summary>Whether something was changed here that has not been sent yet.</summary>
-    public bool Waiting => Volatile.Read(ref changes) != Volatile.Read(ref sent);
+    public bool Waiting => Waits(SyncWay.Wifi) || Dropbox.Connected && Waits(SyncWay.Dropbox) || Google.Connected && Google.Available && Waits(SyncWay.Google) || Code.Connected && Code.Available && Waits(SyncWay.Code);
+    private bool Waits(SyncWay way) => Volatile.Read(ref changes) != Volatile.Read(ref sent[(int)way]);
     public IReadOnlyList<SyncPeer> Peers => vault.Ways.Peers;
     public bool Any => vault.Ways.Any;
     /// <summary>What was ticked in setup, until someone has gone through it. A phone can end the app before that.</summary>
@@ -39,22 +46,25 @@ public sealed class Syncing : ISyncData, IDisposable
     public void Plan(IReadOnlyCollection<SyncWay> ways) => vault.Change(now => now with { Planned = ways.Count == 0 ? null : [.. ways] });
     public DateTimeOffset? DropboxAt { get; private set; }
     public DateTimeOffset? GoogleAt { get; private set; }
+    public DateTimeOffset? CodeAt { get; private set; }
     public string? WifiProblem { get; private set; }
     public string? DropboxProblem { get; private set; }
     public string? GoogleProblem { get; private set; }
+    public string? CodeProblem { get; private set; }
 
     /// <summary>Something came in. True when today's picks changed. Raised where the windows run.</summary>
     public event Action<bool>? Received;
     /// <summary>What the window for syncing shows is different now. Raised on any thread.</summary>
     public event Action? Told;
 
-    public Syncing(Library library, DayService days, SyncVault vault, OnWindow window, string name, TimeProvider time, WifiPlaces? places = null, HttpMessageHandler? web = null, GoogleApp? google = null)
+    public Syncing(Library library, DayService days, SyncVault vault, OnWindow window, string name, TimeProvider time, WifiPlaces? places = null, HttpMessageHandler? web = null, GoogleApp? google = null, IGooglePhone? phone = null, Uri? codes = null)
     {
         (this.library, this.vault, this.window, this.time) = (library, vault, window, time);
         sync = new(library, days);
         Wifi = new(vault, this, name, places);
         Dropbox = new(vault, this, web);
-        Google = new(vault, this, google, web);
+        Google = new(vault, this, google, web, phone);
+        Code = new(vault, this, codes, web);
         Wifi.Synced += id =>
         {
             bool first;
@@ -83,6 +93,7 @@ public sealed class Syncing : ISyncData, IDisposable
     {
         started = true;
         soon.Change(Again, Again);
+        if (!Any && Code.OldWorks) _ = Now(true);
         if (!Any) return;
         await Now(false).ConfigureAwait(false);
         // Looking everywhere takes longer, and nothing has to wait for it.
@@ -99,6 +110,7 @@ public sealed class Syncing : ISyncData, IDisposable
             // A problem with it is told when syncing is tried.
             try { Wifi.Wake(); } catch (IOException) { }
         }
+        Volatile.Write(ref came, 1);
         return started && Any && time.GetUtcNow().UtcTicks - Volatile.Read(ref lastAt) > JustNow.Ticks ? Now(false) : Task.CompletedTask;
     }
 
@@ -113,6 +125,7 @@ public sealed class Syncing : ISyncData, IDisposable
     /// <summary>Another device may have today's picks already, so it is asked before new ones are looked for. That never takes long.</summary>
     public async Task Before(bool missing)
     {
+        if (missing) Volatile.Write(ref came, 1);
         var asking = !started ? Start() : missing ? Now(false) : Task.CompletedTask;
         if (missing && Any) await Task.WhenAny(asking, Task.Delay(MostWait, time)).ConfigureAwait(false);
     }
@@ -137,13 +150,10 @@ public sealed class Syncing : ISyncData, IDisposable
             try
             {
                 if (!thorough) lock (met) waiting = null;
-                int before = Volatile.Read(ref changes);
                 // The list of what was removed got lost. It starts again, and nothing is taken away.
                 if (Any && !On) await Problem(() => Begin(joining: true)).ConfigureAwait(false);
                 // At the same time, because a device that is off takes seconds to give up on.
-                await Task.WhenAll(ByWifi(thorough), ByDropbox(), ByGoogle()).ConfigureAwait(false);
-                // A copy that cannot use Google at all has nothing to wait for.
-                if (DropboxProblem == null && (GoogleProblem == null || !Google.Available)) Volatile.Write(ref sent, before);
+                await Task.WhenAll(ByWifi(thorough), ByDropbox(), ByGoogle(), ByCode(Interlocked.Exchange(ref came, 0) == 1 || thorough)).ConfigureAwait(false);
             }
             finally { turn.Release(); }
             Told?.Invoke();
@@ -153,6 +163,8 @@ public sealed class Syncing : ISyncData, IDisposable
 
     private async Task ByWifi(bool thorough)
     {
+        // Devices that are off get it when they come back, so nothing waits for them.
+        Volatile.Write(ref sent[(int)SyncWay.Wifi], Volatile.Read(ref changes));
         if (vault.Ways.Peers.Length == 0) return;
         WifiProblem = await Problem(() => Wifi.SyncAll(thorough, closing.Token)).ConfigureAwait(false);
     }
@@ -160,15 +172,43 @@ public sealed class Syncing : ISyncData, IDisposable
     private async Task ByDropbox()
     {
         if (vault.Ways.Dropbox == null) return;
-        DropboxProblem = await Problem(() => Dropbox.Sync(closing.Token)).ConfigureAwait(false);
+        DropboxProblem = await Send(SyncWay.Dropbox, () => Dropbox.Sync(closing.Token)).ConfigureAwait(false);
         if (DropboxProblem == null) DropboxAt = time.GetUtcNow();
     }
 
     private async Task ByGoogle()
     {
         if (vault.Ways.Google == null) return;
-        GoogleProblem = await Problem(() => Google.Sync(closing.Token)).ConfigureAwait(false);
+        GoogleProblem = await Send(SyncWay.Google, () => Google.Sync(closing.Token)).ConfigureAwait(false);
         if (GoogleProblem == null) GoogleAt = time.GetUtcNow();
+    }
+
+    /// <param name="look">Someone may be waiting for what other devices sent.</param>
+    private async Task ByCode(bool look)
+    {
+        if (!Code.Connected && !Code.OldWorks || !look && !Waits(SyncWay.Code) && time.GetUtcNow() - codeTried < CodeRest) return;
+        codeTried = time.GetUtcNow();
+        string? problem = await Send(SyncWay.Code, async () =>
+        {
+            try { await Code.Sync(closing.Token).ConfigureAwait(false); }
+            catch (CodeException error) when (error.Offline) { codeTried = null; throw; }
+        }).ConfigureAwait(false);
+        // Without a code there was only an old one to stop, and that is no problem of the user.
+        if (!Code.Connected) return;
+        CodeProblem = problem;
+        if (problem == null) CodeAt = time.GetUtcNow();
+    }
+
+    /// <summary>Remembers what this way has sent. What only the user can solve is not tried again and again.</summary>
+    private Task<string?> Send(SyncWay way, Func<Task> work)
+    {
+        int before = Volatile.Read(ref changes);
+        return Problem(async () =>
+        {
+            try { await work().ConfigureAwait(false); }
+            catch (Exception error) when (error is not (CodeException { Lasting: true } or DropboxException { Ended: true })) { before = Volatile.Read(ref sent[(int)way]); throw; }
+            finally { Volatile.Write(ref sent[(int)way], before); }
+        });
     }
 
     private async Task<string?> Problem(Func<Task> work)
@@ -196,7 +236,7 @@ public sealed class Syncing : ISyncData, IDisposable
         Told?.Invoke();
     }
 
-    /// <summary>Opens Google in the browser, and connects when the user allowed it there.</summary>
+    /// <summary>Opens Google in the browser or the phone's own box, and connects when the user allowed it there.</summary>
     public async Task ConnectGoogle(Action<Uri> open, CancellationToken c)
     {
         // Someone can take minutes in the browser, and the other ways go on meanwhile.
@@ -216,6 +256,35 @@ public sealed class Syncing : ISyncData, IDisposable
         Told?.Invoke();
     }
 
+    /// <summary>Makes a code to type on other devices.</summary>
+    public Task MakeCode(CancellationToken c) => ByCode(Code.Make, c);
+    /// <summary>Connects with the code of another device.</summary>
+    public Task TypeCode(string text, CancellationToken c) => ByCode(async cancel => { if (!await Code.Join(text, cancel).ConfigureAwait(false)) Soon(); }, c);
+    /// <returns>Whether the old code could be stopped.</returns>
+    public async Task<OldCode> ChangeCode(CancellationToken c)
+    {
+        var old = OldCode.Stopped;
+        await ByCode(async cancel => old = await Code.Change(cancel).ConfigureAwait(false), c).ConfigureAwait(false);
+        return old;
+    }
+
+    private async Task ByCode(Func<CancellationToken, Task> work, CancellationToken c)
+    {
+        await turn.WaitAsync(c).ConfigureAwait(false);
+        linking = !Code.Connected;
+        try { await work(c).ConfigureAwait(false); codeTried = CodeAt = time.GetUtcNow(); CodeProblem = null; }
+        finally { linking = false; turn.Release(); }
+        Told?.Invoke();
+    }
+
+    public async Task DisconnectCode(bool delete, CancellationToken c)
+    {
+        await turn.WaitAsync(c).ConfigureAwait(false);
+        try { await Code.Disconnect(delete, c).ConfigureAwait(false); (CodeAt, CodeProblem) = (null, null); await EndIfLast().ConfigureAwait(false); }
+        finally { turn.Release(); }
+        Told?.Invoke();
+    }
+
     public async Task Forget(Guid id, CancellationToken c)
     {
         await turn.WaitAsync(c).ConfigureAwait(false);
@@ -229,7 +298,8 @@ public sealed class Syncing : ISyncData, IDisposable
     public static string Explain(Exception error) => error switch
     {
         IOException { InnerException: SocketException } => Words.Of("The other device could not be reached, or the connection broke."),
-        SyncTooNewException or SyncNotFoundException or DropboxException or GoogleException or InvalidDataException or IOException and not EndOfStreamException { InnerException: null } => error.Message,
+        SyncTooNewException or SyncNotFoundException or DropboxException or GoogleException or CodeException or InvalidDataException or IOException and not EndOfStreamException { InnerException: null } => error.Message,
+        UnreadableCopyException => Words.Of("The copy for your sync code could not be read, so it was left as it is. Choose Make a new code to start with a new copy."),
         SyncRefusedException => Words.Of("The number was not right. Each number works once, so show a new one on the other device and type that."),
         HttpRequestException or TaskCanceledException => Words.Of("Dropbox could not be reached. Check your internet connection."),
         SocketException or IOException or TimeoutException or OperationCanceledException => Words.Of("The other device could not be reached, or the connection broke."),
@@ -278,7 +348,7 @@ public sealed class Syncing : ISyncData, IDisposable
     /// <summary>Whether there is a way besides the one that something just came in by.</summary>
     private bool Others(bool ofDevice)
     {
-        int clouds = (Dropbox.Connected ? 1 : 0) + (Google.Connected ? 1 : 0);
+        int clouds = (Dropbox.Connected ? 1 : 0) + (Google.Connected ? 1 : 0) + (Code.Connected ? 1 : 0);
         return ofDevice ? clouds > 0 || Peers.Count > 1 : Peers.Count + clouds + (linking ? 1 : 0) > 1;
     }
 
@@ -304,5 +374,6 @@ public sealed class Syncing : ISyncData, IDisposable
         Wifi.Dispose();
         Dropbox.Dispose();
         Google.Dispose();
+        Code.Dispose();
     }
 }

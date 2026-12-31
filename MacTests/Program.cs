@@ -35,7 +35,7 @@ namespace DailyFinds
             int failed = 0;
             foreach (var (name, test) in new (string, Action)[]
             {
-                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(WhatComesInIsShown), WhatComesInIsShown),
+                (nameof(TheSyncWindowConnectsTwoCopies), TheSyncWindowConnectsTwoCopies), (nameof(TheSyncWindowIsReadWell), TheSyncWindowIsReadWell), (nameof(ASyncCodeIsMadeShownAndChanged), ASyncCodeIsMadeShownAndChanged), (nameof(WhatComesInIsShown), WhatComesInIsShown),
                 (nameof(SetupAsksAboutSyncing), SetupAsksAboutSyncing), (nameof(KeysStayOnThisComputer), KeysStayOnThisComputer),
                 (nameof(TodayIsListed), TodayIsListed), (nameof(EverythingHasAName), EverythingHasAName), (nameof(KeysWork), KeysWork), (nameof(FindsCanBeSavedAndRemoved), FindsCanBeSavedAndRemoved),
                 (nameof(AChangedRowKeepsThePlace), AChangedRowKeepsThePlace), (nameof(AFriendsFindIsAdded), AFriendsFindIsAdded), (nameof(NeverAgainAsksHowFar), NeverAgainAsksHowFar),
@@ -191,6 +191,39 @@ namespace DailyFinds
             Ui.Missed = window.Status;
             SyncWindow.SayMissed();
             Same(window.Status, one.Said.Single());
+            window.Closed();
+        }
+
+        private static void ASyncCodeIsMadeShownAndChanged()
+        {
+            Environment.SetEnvironmentVariable("DAILYFINDS_SERVICE", "http://127.0.0.1:1/");
+            var shelf = new PretendShelf();
+            using var one = Open(library => library.SaveFinds([new(Sample.Pick(id: "x", title: "From One"), new(2026, 12, 1), "")]), web: shelf.Door());
+            using var two = Open(web: shelf.Door());
+            Environment.SetEnvironmentVariable("DAILYFINDS_SERVICE", null);
+            one.Services.Harmless = two.Services.Harmless = true;
+            string copied = "";
+            List<string> shown = [];
+            bool over = false;
+            var window = new SyncWindow(one.Services.Syncing, _ => true, []) { Speak = one.Said.Add, Copy = text => copied = text, Ask = _ => true, Choose = (_, _, _) => true };
+            // The real box comes up, is looked at, copied from and closed.
+            void Look() { if (over) return; After(0.4, Look); if (ConnectBox.Last is { IsOpen: true } box) { shown.Add(box.Text); Named(box.Window, "Code"); box.OpenPage(); box.Window.PerformClose(null); } }
+            After(0.4, Look);
+            var making = window.MakeOrShowCode();
+            Until(() => making.IsCompleted && shown.Count == 1, "The code was not shown: " + window.Status);
+            True(System.Text.RegularExpressions.Regex.IsMatch(copied, @"^\d{5}( \d{5}){5}$"), "Copied: " + copied);
+            True(one.Said.Contains(SyncPage.CodeCopied), "It does not say that it is copied");
+            Named(window.Window, "Sync");
+            var typing = two.Services.Syncing.TypeCode(shown[0], default);
+            Until(() => typing.IsCompleted, "It does not connect");
+            True(typing.IsCompletedSuccessfully && two.Services.Library.Finds.Any(find => find.Pick.Title == "From One"), "The find did not come over: " + typing.Exception);
+            var changing = window.ChangeCode();
+            Until(() => changing.IsCompleted && shown.Count == 2, "The code was not changed: " + window.Status);
+            True(shown[0] != shown[1], "The code stayed the same");
+            var stopping = window.DisconnectCode();
+            Until(() => stopping.IsCompleted, "It does not disconnect");
+            Same("Your sync code is disconnected, and the copy is deleted.", window.Status);
+            over = true;
             window.Closed();
         }
 

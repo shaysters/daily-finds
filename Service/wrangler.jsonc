@@ -1,0 +1,16 @@
+{
+  // The small service for sync codes. It runs on Cloudflare's free plan.
+  "name": "dailyfinds",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // No logs, so nobody's address or place is written down.
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "COPIES", "class_name": "Copy" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Copy"] }],
+  "ratelimits": [
+    { "name": "OFTEN", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "NEW", "namespace_id": "1002", "simple": { "limit": 3, "period": 60 } }
+  ]
+}

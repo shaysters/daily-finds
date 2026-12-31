@@ -12,5 +12,6 @@
     <Using Include="Xunit" />
     <Compile Include="../Tests/FakeMusic.cs" />
     <Compile Include="../Tests/FakeWeb.cs" />
+    <Compile Include="../Tests/PretendShelf.cs" />
   </ItemGroup>
 </Project>
