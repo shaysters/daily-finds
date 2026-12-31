@@ -6,9 +6,9 @@ public sealed class SyncPage(Syncing syncing, TimeProvider time)
     private const int MostWrong = 5;
 
     public static string Title => Words.Of("Sync with other devices");
-    public static string About => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every five minutes. Picks that were already shown never change.");
+    public static string About => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself while Daily Finds is running: when it opens, after each change, when you come back to its window, and every few minutes. Picks that were already shown never change.");
     /// <summary>The same for a phone, where an app does not go on when it is left.</summary>
-    public static string AboutOnPhone => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself: when you open Daily Finds, after each change, and every five minutes while it is open. Picks that were already shown never change.");
+    public static string AboutOnPhone => Words.Of("Keep your finds, your Never again list, your picks, your listening streak and your music choices the same on all your devices. Turn on one way, or more than one at the same time. After that, syncing happens by itself: when you open Daily Finds, after each change, and every few minutes while it is open. Picks that were already shown never change.");
 
     public static string WifiTitle => Words.Of("Same Wi-Fi");
     public static string ShowHere => Words.Of("Sho&w a number here...");
